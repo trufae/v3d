@@ -1,0 +1,11 @@
+# Animation and movement
+
+## Animate objects
+
+Create an `Animation` with `v3d.animation(keys, loop)!` and assign it to `Object.animation`. The first `Keyframe.time` is zero, and later times increase in seconds. `animation.sample(seconds)` linearly interpolates position, Euler angles, and uniform scale. `scene.animate(seconds)` applies the sampled transforms to all attached objects so their meshes and colliders move together. The host controls time, including pausing and scrubbing.
+
+## Move the camera and query collisions
+
+`Camera.turn` takes yaw and pitch deltas in radians. `Camera.move_local` takes right, up, and forward distances. For movement with collisions, use `scene.move_camera(mut camera, movement, half_extents)`. It sweeps a world-aligned body, slides at contacts, and returns the first hit if one occurred. For a query without movement, call `scene.sweep(start, displacement, half_extents)` with a world-space displacement. Zero half extents sweep a point. Starting inside a collider returns `started_inside` so the caller can reposition before moving again.
+
+Colliders are optional local AABBs with positive volume. Rotated colliders use the enclosing world-space AABB, so collision can occur before the visible surface of a rotated mesh. Use `object.collision_bounds()` and `Aabb.overlaps` to check two objects independently of rendering.
