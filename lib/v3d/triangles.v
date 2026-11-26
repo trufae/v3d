@@ -1,0 +1,138 @@
+module v3d
+
+import math
+
+// Clipping a convex polygon against a plane can add at most one vertex.
+const clipped_capacity = 3 + 6 + 1
+
+struct ClipVertex {
+	vertex Vertex
+	view   Vec3
+}
+
+fn clip_polygon(input [clipped_capacity]ClipVertex, count int, plane Plane, mut output [clipped_capacity]ClipVertex) int {
+	mut n := 0
+	mut a := input[count - 1]
+	mut da := plane.distance(a.view)
+	for i in 0 .. count {
+		b := input[i]
+		db := plane.distance(b.view)
+		if (da < 0) != (db < 0) && da != 0 && db != 0 {
+			av, bv := a.vertex, b.vertex
+			t := f32(da / (da - db))
+			output[n] = ClipVertex{
+				view:   intersection(a.view, b.view, da, db)
+				vertex: Vertex{av.position.lerp(bv.position, t), av.normal.lerp(bv.normal, t), av.u + (bv.u - av.u) * t, av.v + (bv.v - av.v) * t}
+			}
+			n++
+		}
+		if db >= 0 {
+			output[n] = b
+			n++
+		}
+		a, da = b, db
+	}
+	return n
+}
+
+pub fn (mut f Frame) draw_triangle(triangle Triangle, material Material, object_id u32) {
+	context := RenderContext{ eye: f.view.eye, background: f.background }
+	surface := Surface{ material: material, id: object_id }
+	f.draw_surface(triangle, &surface, &context)
+}
+
+fn (mut f Frame) draw_surface(t Triangle, surface &Surface, context &RenderContext) {
+	if f.width == 0 {
+		return
+	}
+	mut vertices := [clipped_capacity]ClipVertex{}
+	for i, v in [t.a, t.b, t.c]! {
+		view := f.view.transform(v.position)
+		if !view.finite() {
+			return
+		}
+		vertices[i] = ClipVertex{v, view}
+	}
+	mut count := 3
+	mut clipped := [clipped_capacity]ClipVertex{}
+	if plane := context.clip {
+		count = clip_polygon(vertices, count, plane, mut clipped)
+		if count < 3 {
+			return
+		}
+		vertices = clipped
+	}
+	for plane in f.view.planes() {
+		count = clip_polygon(vertices, count, plane, mut clipped)
+		if count < 3 {
+			return
+		}
+		vertices = clipped
+	}
+	mut points := [clipped_capacity]ScreenVertex{}
+	for i in 0 .. count {
+		p := f.view.screen(vertices[i].view) or { return }
+		points[i] = ScreenVertex{vertices[i].vertex, p, 1.0 / p.depth}
+	}
+	tangents := t.bump_frame(&surface.material.bump)
+	for i in 1 .. count - 1 {
+		f.raster_triangle(points[0], points[i], points[i + 1], surface, tangents, context)
+	}
+}
+
+struct ScreenVertex {
+	vertex Vertex
+	point  Projection
+	inv_z  f32
+}
+
+fn edge(a Projection, b Projection, x f32, y f32) f32 {
+	return (x - a.x) * (b.y - a.y) - (y - a.y) * (b.x - a.x)
+}
+
+fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex, surface &Surface, tangents TangentFrame, context &RenderContext) {
+	pa, pb, pc := a.point, b.point, c.point
+	area := edge(pa, pb, pc.x, pc.y)
+	if math.abs(area) < 1e-6 {
+		return
+	}
+	left := math.max(0, int(math.floor(math.min(pa.x, math.min(pb.x, pc.x)))))
+	right := math.min(f.width, int(math.ceil(math.max(pa.x, math.max(pb.x, pc.x)))))
+	top := math.max(0, int(math.floor(math.min(pa.y, math.min(pb.y, pc.y)))))
+	bottom := math.min(f.height, int(math.ceil(math.max(pa.y, math.max(pb.y, pc.y)))))
+	inv_area := 1 / area
+	for y in top .. bottom {
+		for x in left .. right {
+			px, py := f32(x) + 0.5, f32(y) + 0.5
+			wa := edge(pb, pc, px, py) * inv_area
+			wb := edge(pc, pa, px, py) * inv_area
+			wc := edge(pa, pb, px, py) * inv_area
+			if wa < 0 || wb < 0 || wc < 0 {
+				continue
+			}
+			perspective := vec3(wa * a.inv_z, wb * b.inv_z, wc * c.inv_z)
+			inv_sum := 1 / (perspective.x + perspective.y + perspective.z)
+			depth := (wa + wb + wc) * inv_sum
+			at := y * f.width + x
+			if depth >= f.depths[at] {
+				continue
+			}
+			weights := perspective.scale(inv_sum)
+			f.colors[at] = surface.shade(context, fragment_at(a.vertex, b.vertex, c.vertex, weights,
+				depth, surface.id), tangents, at)
+			f.depths[at] = depth
+			f.ids[at] = surface.id
+		}
+	}
+}
+
+fn fragment_at(a Vertex, b Vertex, c Vertex, w Vec3, depth f32, id u32) Fragment {
+	return Fragment{
+		position:  a.position.scale(w.x) + b.position.scale(w.y) + c.position.scale(w.z)
+		normal:    (a.normal.scale(w.x) + b.normal.scale(w.y) + c.normal.scale(w.z)).normalized()
+		u:         a.u * w.x + b.u * w.y + c.u * w.z
+		v:         a.v * w.x + b.v * w.y + c.v * w.z
+		depth:     depth
+		object_id: id
+	}
+}

@@ -1,0 +1,53 @@
+module v3d
+
+import math
+
+pub struct MirrorPlane {
+pub:
+	point  Vec3
+	normal Vec3 = Vec3{0, 1, 0}
+}
+
+fn (mut f Frame) render_mirror(scene &Scene) ![]Color {
+	plane := scene.mirror or { return []Color{} }
+	if !scene.objects.any(it.material.reflection.mode == .planar && it.material.reflection.amount() > 0) {
+		return []Color{}
+	}
+	normal := plane.normal.normalized()
+	distance := normal.dot(f.view.eye - plane.point)
+	if distance == 0 || !math.is_finite(distance) {
+		return []Color{}
+	}
+	if isnil(f.mirror) {
+		mut mirror := &Frame{}
+		mirror.resize(f.width, f.height)!
+		f.mirror = mirror
+	}
+	mut mirror := f.mirror
+	view := View{
+		...f.view
+		eye:     f.view.eye - normal.scale(2 * distance)
+		right:   reflect_vector(f.view.right, normal)
+		up:      reflect_vector(f.view.up, normal)
+		forward: reflect_vector(f.view.forward, normal)
+	}
+	// Cast only from the same side of the plane as the real camera.
+	side := if distance < 0 { normal.scale(-1) } else { normal }
+	clip := Plane{
+		normal: vec3(side.dot(view.right), side.dot(view.up), side.dot(view.forward))
+		offset: side.dot(view.eye - plane.point) - 0.0001
+	}
+	context := RenderContext{
+		...scene.render_context(view)
+		clip: clip
+		fog:  Fog{}
+	}
+	mirror.view = view
+	mirror.clear(scene.background)
+	mirror.draw_objects(scene, &context)
+	return mirror.colors
+}
+
+fn reflect_vector(direction Vec3, normal Vec3) Vec3 {
+	return direction - normal.scale(2 * direction.dot(normal))
+}

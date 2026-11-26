@@ -1,0 +1,120 @@
+module v3d
+
+import math
+
+pub struct Lens {
+pub:
+	fov  f32 = 60 // Vertical field of view in degrees.
+	near f32 = 0.2
+	far  f32 = 20000
+}
+
+pub struct Camera {
+pub mut:
+	position Vec3
+	lens     Lens
+mut:
+	yaw   f32 // Radians. Zero looks down -Z. Positive yaw turns right.
+	pitch f32 // Radians. Positive pitch looks up.
+}
+
+pub fn look_at(position Vec3, target Vec3, lens Lens) Camera {
+	delta := target - position
+	horizontal := math.sqrt(f64(delta.x) * delta.x + f64(delta.z) * delta.z)
+	mut camera := Camera{ position: position, lens: lens }
+	if delta.finite() && (horizontal > 0 || delta.y != 0) {
+		yaw := if horizontal > 0 { f32(math.atan2(delta.x, -delta.z)) } else { f32(0) }
+		camera.turn(yaw, f32(math.atan2(delta.y, horizontal)))
+	}
+	return camera
+}
+
+// turn applies a relative yaw and pitch in radians while keeping the camera upright.
+pub fn (mut c Camera) turn(yaw f32, pitch f32) {
+	if math.is_finite(yaw) {
+		c.yaw = f32(math.fmod(f64(c.yaw) + yaw, 2 * math.pi))
+	}
+	if math.is_finite(pitch) {
+		c.pitch = f32(math.clamp(f64(c.pitch) + pitch, -math.pi / 2, math.pi / 2))
+	}
+}
+
+pub fn (c Camera) forward() Vec3 {
+	level := math.cosf(c.pitch)
+	return vec3(math.sinf(c.yaw) * level, math.sinf(c.pitch), -math.cosf(c.yaw) * level)
+}
+
+pub fn (c Camera) right() Vec3 {
+	return vec3(math.cosf(c.yaw), 0, math.sinf(c.yaw))
+}
+
+pub fn (c Camera) up() Vec3 {
+	return c.right().cross(c.forward())
+}
+
+// local_delta maps right, up and forward movement to world space.
+pub fn (c Camera) local_delta(right_up_forward Vec3) Vec3 {
+	return c.right().scale(right_up_forward.x) + c.up().scale(right_up_forward.y) +
+		c.forward().scale(right_up_forward.z)
+}
+
+pub fn (mut c Camera) move_local(right_up_forward Vec3) {
+	c.position = c.position + c.local_delta(right_up_forward)
+}
+
+struct View {
+	eye      Vec3
+	right    Vec3
+	up       Vec3
+	forward  Vec3
+	near     f32
+	far      f32
+	focal    f32
+	center_x f32
+	center_y f32
+}
+
+fn make_view(camera Camera, width int, height int) !View {
+	lens := camera.lens
+	if !camera.position.finite() || !math.is_finite(lens.fov) || lens.fov <= 0 || lens.fov >= 180
+		|| !math.is_finite(lens.near) || !math.is_finite(lens.far) || lens.near <= 0 || lens.far <= lens.near {
+		return error('invalid camera or perspective lens')
+	}
+	half_height := f32(height) * 0.5
+	scale := half_height / math.tanf(lens.fov * f32(math.pi / 360))
+	if !math.is_finite(scale) || scale <= 0 || !math.is_finite(f32(1) / lens.near) {
+		return error('invalid perspective scale')
+	}
+	return View{
+		eye:      camera.position
+		right:    camera.right()
+		up:       camera.up()
+		forward:  camera.forward()
+		near:     lens.near
+		far:      lens.far
+		focal:    scale
+		center_x: f32(width) * 0.5
+		center_y: half_height
+	}
+}
+
+fn (v View) transform(point Vec3) Vec3 {
+	delta := point - v.eye
+	return vec3(delta.dot(v.right), delta.dot(v.up), delta.dot(v.forward))
+}
+
+pub struct Projection {
+pub:
+	x     f32
+	y     f32
+	depth f32
+}
+
+fn (v View) screen(point Vec3) ?Projection {
+	x := v.center_x + (point.x / point.z) * v.focal
+	y := v.center_y - (point.y / point.z) * v.focal
+	if math.is_finite(x) && math.is_finite(y) {
+		return Projection{x, y, point.z}
+	}
+	return none
+}

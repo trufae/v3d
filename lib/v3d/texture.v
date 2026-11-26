@@ -1,0 +1,83 @@
+module v3d
+
+import math
+
+pub enum TextureFilter {
+	nearest
+	linear
+}
+
+pub struct Texture {
+	width  int
+	height int
+	rgb    []u8
+}
+
+// texture copies packed, row-major RGB8 texels. Values are treated as linear RGB.
+pub fn texture(width int, height int, rgb []u8) !Texture {
+	if width < 1 || height < 1 || i64(width) * height != rgb.len / 3 || rgb.len % 3 != 0 {
+		return error('texture dimensions do not match the RGB buffer')
+	}
+	return Texture{width, height, rgb.clone()}
+}
+
+// sample uses nearest-neighbor filtering with UVs that repeat in both directions.
+pub fn (t &Texture) sample(u f32, v f32) Color {
+	if t.rgb.len == 0 || !math.is_finite(u) || !math.is_finite(v) {
+		return Color{1, 1, 1}
+	}
+	x := math.min(int(wrap(u) * t.width), t.width - 1)
+	y := math.min(int(wrap(v) * t.height), t.height - 1)
+	return t.texel(x, y)
+}
+
+// sample_linear bilinearly filters the texture with repeating UVs.
+pub fn (t &Texture) sample_linear(u f32, v f32) Color {
+	return t.bilinear(u, v, false)
+}
+
+fn (t &Texture) bilinear(u f32, v f32, clamp_v bool) Color {
+	if t.rgb.len == 0 || !math.is_finite(u) || !math.is_finite(v) {
+		return Color{1, 1, 1}
+	}
+	x0, x1, tx := texel_span(wrap(u), t.width, false)
+	y := if clamp_v { math.clamp(v, 0, 1) } else { wrap(v) }
+	y0, y1, ty := texel_span(y, t.height, clamp_v)
+	return t.texel(x0, y0).mix(t.texel(x1, y0), tx).mix(t.texel(x0, y1).mix(t.texel(x1, y1), tx),
+		ty)
+}
+
+fn wrap(value f32) f64 {
+	return f64(value) - math.floor(value)
+}
+
+fn texel_span(uv f64, size int, clamp_edge bool) (int, int, f32) {
+	p := uv * size - 0.5
+	base := int(math.floor(p))
+	weight := f32(p - base)
+	if clamp_edge {
+		return math.max(0, base), math.min(size - 1, base + 1), weight
+	}
+	return (base + size) % size, (base + 1) % size, weight
+}
+
+fn (t &Texture) texel(x int, y int) Color {
+	at := (y * t.width + x) * 3
+	return color(f32(t.rgb[at]) / 255, f32(t.rgb[at + 1]) / 255, f32(t.rgb[at + 2]) / 255)
+}
+
+// height_gradient differentiates the same bilinear surface used by sample_linear.
+fn (t &Texture) height_gradient(u f32, v f32) (f32, f32) {
+	if !math.is_finite(u) || !math.is_finite(v) {
+		return 0, 0
+	}
+	x0, x1, tx := texel_span(wrap(u), t.width, false)
+	y0, y1, ty := texel_span(wrap(v), t.height, false)
+	h00 := f32(t.rgb[(y0 * t.width + x0) * 3])
+	h10 := f32(t.rgb[(y0 * t.width + x1) * 3])
+	h01 := f32(t.rgb[(y1 * t.width + x0) * 3])
+	h11 := f32(t.rgb[(y1 * t.width + x1) * 3])
+	du := ((1 - ty) * (h10 - h00) + ty * (h11 - h01)) * t.width / 255
+	dv := ((1 - tx) * (h01 - h00) + tx * (h11 - h10)) * t.height / 255
+	return du, dv
+}

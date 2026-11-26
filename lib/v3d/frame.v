@@ -1,0 +1,119 @@
+module v3d
+
+import math
+
+const max_dimension = 4096
+const empty_depth = math.max_f32
+
+pub struct Frame {
+pub:
+	width  int
+	height int
+mut:
+	view       View
+	background Color
+	colors     []Color
+	depths     []f32
+	ids        []u32
+	pixels     []u8
+	bloom      []Color
+	scratch    []Color
+	mirror     &Frame = unsafe { nil }
+}
+
+pub fn new_frame(width int, height int) !Frame {
+	if width < 1 || height < 1 || width > max_dimension || height > max_dimension {
+		return error('frame dimensions must be between 1 and ${max_dimension}')
+	}
+	count := width * height
+	return Frame{
+		width:  width
+		height: height
+		view:   make_view(Camera{}, width, height)!
+		colors: []Color{len: count}
+		depths: []f32{len: count, init: empty_depth}
+		ids:    []u32{len: count}
+		pixels: []u8{len: count * 3}
+	}
+}
+
+pub fn (mut f Frame) resize(width int, height int) ! {
+	if width != f.width || height != f.height || f.width == 0 {
+		f = new_frame(width, height)!
+	}
+}
+
+// begin sets the camera and clears color, depth and picking for the next frame.
+pub fn (mut f Frame) begin(camera Camera, background Color) ! {
+	if f.width == 0 {
+		return error('create or resize the frame before drawing')
+	}
+	f.view = make_view(camera, f.width, f.height)!
+	f.clear(background)
+}
+
+fn (mut f Frame) clear(background Color) {
+	f.background = background
+	for i in 0 .. f.colors.len {
+		f.colors[i] = background
+		f.depths[i] = empty_depth
+		f.ids[i] = 0
+	}
+}
+
+// rgb returns a read-only view of packed, row-major RGB8 pixels after finish or render.
+pub fn (f &Frame) rgb() []u8 {
+	return f.pixels
+}
+
+// present calls a frontend chosen by the host at compile time.
+pub fn (f &Frame) present[T](mut frontend T) ! {
+	frontend.present(f)!
+}
+
+// project returns pixel coordinates relative to the top-left of the frame.
+pub fn (f &Frame) project(point Vec3) ?Projection {
+	p := f.view.transform(point)
+	if !p.finite() || p.z < f.view.near || p.z > f.view.far || f.width == 0 {
+		return none
+	}
+	return f.view.screen(p)
+}
+
+pub struct PixelHit {
+pub:
+	object_id u32 // Zero means the surface has no picking ID.
+	depth     f32
+}
+
+pub fn (f &Frame) pick(x int, y int) ?PixelHit {
+	if !f.contains(x, y) {
+		return none
+	}
+	at := y * f.width + x
+	if f.depths[at] == empty_depth {
+		return none
+	}
+	return PixelHit{f.ids[at], f.depths[at]}
+}
+
+fn (f &Frame) contains(x int, y int) bool {
+	return x >= 0 && x < f.width && y >= 0 && y < f.height
+}
+
+fn (mut f Frame) write_pixel(x int, y int, z f32, color Color, stroke Stroke) {
+	if !f.contains(x, y) {
+		return
+	}
+	at := y * f.width + x
+	if z > f.depths[at] {
+		return
+	}
+	if stroke.additive {
+		f.colors[at] = f.colors[at] + color
+		return
+	}
+	f.colors[at] = color
+	f.depths[at] = z
+	f.ids[at] = stroke.object_id
+}
