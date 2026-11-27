@@ -12,12 +12,12 @@ The examples show a textured donut, a glazed teapot, and a bouncing red-and-whit
 
 ## Image files
 
-`make ppm` writes `build/demo.ppm`. Build the image presenter to choose the output format by extension. The optional second argument sets the animation pose in seconds.
+`v run examples/render` writes `v3d.ppm`. Pass an output filename to choose the format by extension. The optional second argument sets the animation pose in seconds. `make ppm` writes `build/demo.ppm`.
 
 ```sh
+v run examples/render
+v run examples/render /tmp/gallery.png 1.1
 make render BACKEND=image
-./build/image /tmp/gallery.ppm
-./build/image /tmp/gallery.png 1.1
 ./build/image /tmp/gallery.jpg 1.1
 ```
 
@@ -49,7 +49,7 @@ make render BACKEND=vui
 ./build/vui 1.1
 ```
 
-Each build of `examples/render` includes the selected presenter. For direct `v` builds, use `-d v3d_stiv`, `-d v3d_sdl`, or `-d v3d_vui` with the [module search path](rendering.md). The image presenter is the default.
+Each build of `examples/render` includes the selected presenter. For direct `v` builds, use `-d v3d_stiv`, `-d v3d_sdl`, or `-d v3d_vui`. The image presenter is the default.
 
 ## Native viewer
 

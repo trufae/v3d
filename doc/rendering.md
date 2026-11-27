@@ -1,6 +1,6 @@
 # Rendering and frontends
 
-The library lives in `lib/v3d/`. Import `v3d` and add the repository's `lib/` directory to the V module search path with `-path '/path/to/v3d/lib|@vlib|@vmodules'`.
+The library lives in `lib/v3d/`. Code in this repository can use `import v3d` through the [module alias](../v3d/alias.v). From a separate project, you can import this checkout by adding its `lib/` directory to the V module search path with `-path '/path/to/v3d/lib|@vlib|@vmodules'`.
 
 ## Render a scene
 
