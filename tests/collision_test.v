@@ -71,3 +71,68 @@ fn test_transformed_collider_contact_and_tangency() {
 	assert math.abs(hit.fraction - 0.5) < 1e-5
 	assert scene.sweep(v3d.vec3(-2, 1, 0), delta, v3d.Vec3{}) == none
 }
+
+fn test_axis_aligned_collider_with_negative_scale() {
+	object := v3d.Object{
+		collider:  v3d.aabb(v3d.vec3(-2, 1, 0), v3d.vec3(1, 3, 4))
+		transform: v3d.Transform{ position: v3d.vec3(4, -2, 12), scale: -2 }
+	}
+	bounds := object.collision_bounds() or { panic('missing scaled collider') }
+	assert bounds.min == v3d.vec3(2, -8, 4)
+	assert bounds.max == v3d.vec3(8, -4, 12)
+}
+
+fn test_sweep_distinguishes_corner_grazes_endpoint_hits_and_thin_boxes() {
+	point := v3d.Vec3{}
+	mut scene := v3d.Scene{
+		objects: [v3d.Object{ collider: v3d.aabb(point, v3d.vec3(1, 1, 1)) }]
+	}
+	assert scene.sweep(v3d.vec3(-1, 0, 0.5), v3d.vec3(2, 2, 0), point) == none
+	start := v3d.vec3(-1, 0.5, 0.5)
+	hit := scene.sweep(start, v3d.vec3(1, 0, 0), point) or { panic('expected endpoint contact') }
+	assert hit.fraction == 1 && hit.normal == v3d.vec3(-1, 0, 0)
+	assert scene.sweep(v3d.vec3(0, 0.5, 0.5), v3d.vec3(-1, 0, 0), point) == none
+	inside := scene.sweep(v3d.vec3(0.5, 0.5, 0.5), point, point) or { panic('expected overlap') }
+	assert inside.started_inside
+	scene.objects[0].collider = v3d.aabb(point, v3d.vec3(4e-16, 1, 1))
+	thin := scene.sweep(start, v3d.vec3(2, 0, 0), point) or { panic('expected thin collider hit') }
+	assert thin.fraction == 0.5 && thin.normal.x == -1
+}
+
+fn test_camera_slides_along_the_remaining_axis_at_two_wall_contacts() {
+	x_wall := v3d.Object{
+		id:       1
+		collider: v3d.aabb(v3d.vec3(2, -10, -10), v3d.vec3(3, 10, 10))
+	}
+	z_wall := v3d.Object{
+		id:       2
+		collider: v3d.aabb(v3d.vec3(-10, -10, -7), v3d.vec3(10, 10, -4))
+	}
+	half := v3d.vec3(0.25, 0.25, 0.25)
+	mut results := []v3d.Vec3{}
+	for objects in [[x_wall, z_wall], [z_wall, x_wall]] {
+		scene := v3d.Scene{ objects: objects }
+		mut camera := v3d.Camera{}
+		hit := scene.move_camera(mut camera, v3d.vec3(3.5, 2, 7.5), half) or { panic('expected corner contact') }
+		assert hit.fraction == 0.5 && hit.object_id == objects[0].id
+		assert math.abs(camera.position.y - 2) < 1e-5
+		assert camera.position.x > 1.749 && camera.position.x < 1.75
+		assert camera.position.z > -3.75 && camera.position.z < -3.749
+		results << camera.position
+	}
+	assert results[0] == results[1]
+}
+
+fn test_camera_contact_rounds_away_from_large_coordinate_colliders() {
+	scene := v3d.Scene{
+		objects: [v3d.Object{
+			collider: v3d.aabb(v3d.vec3(1e8, -10, -10), v3d.vec3(1e8 + 128, 10, 10))
+		}]
+	}
+	mut camera := v3d.Camera{}
+	half := v3d.vec3(0.25, 0.25, 0.25)
+	hit := scene.move_camera(mut camera, v3d.vec3(2e8, 0, 0), half) or { panic('expected high-speed contact') }
+	assert hit.normal.x == -1
+	assert camera.position.x == math.nextafter32(1e8, 0)
+	assert scene.sweep(camera.position, v3d.Vec3{}, half) == none
+}

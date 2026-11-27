@@ -9,6 +9,13 @@ struct Ray {
 	direction Vec3
 }
 
+struct RaySlab {
+	min   f32
+	max   f32
+	start f32
+	delta f32
+}
+
 struct RayScene {
 	objects   []RayMesh
 	triangles []Triangle
@@ -78,9 +85,9 @@ fn (s &RayScene) trace(ray Ray, max_distance f32) ?RayHit {
 
 fn (r Ray) crosses(bounds Aabb, limit f32) bool {
 	mut near, mut far := min_ray_distance, limit
-	for axis in [Slab{bounds.min.x, bounds.max.x, r.origin.x, r.direction.x, Vec3{}},
-		Slab{bounds.min.y, bounds.max.y, r.origin.y, r.direction.y, Vec3{}},
-		Slab{bounds.min.z, bounds.max.z, r.origin.z, r.direction.z, Vec3{}}]! {
+	for axis in [RaySlab{bounds.min.x, bounds.max.x, r.origin.x, r.direction.x},
+		RaySlab{bounds.min.y, bounds.max.y, r.origin.y, r.direction.y},
+		RaySlab{bounds.min.z, bounds.max.z, r.origin.z, r.direction.z}]! {
 		if axis.delta == 0 {
 			if axis.start < axis.min || axis.start > axis.max {
 				return false

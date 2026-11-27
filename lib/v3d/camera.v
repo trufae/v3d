@@ -49,13 +49,22 @@ pub fn (c Camera) right() Vec3 {
 }
 
 pub fn (c Camera) up() Vec3 {
-	return c.right().cross(c.forward())
+	_, up, _ := c.basis()
+	return up
+}
+
+fn (c Camera) basis() (Vec3, Vec3, Vec3) {
+	right := c.right()
+	level := math.cosf(c.pitch)
+	forward := vec3(right.z * level, math.sinf(c.pitch), -right.x * level)
+	return right, right.cross(forward), forward
 }
 
 // local_delta maps right, up and forward movement to world space.
 pub fn (c Camera) local_delta(right_up_forward Vec3) Vec3 {
-	return c.right().scale(right_up_forward.x) + c.up().scale(right_up_forward.y) +
-		c.forward().scale(right_up_forward.z)
+	right, up, forward := c.basis()
+	return right.scale(right_up_forward.x) + up.scale(right_up_forward.y) +
+		forward.scale(right_up_forward.z)
 }
 
 pub fn (mut c Camera) move_local(right_up_forward Vec3) {
@@ -85,11 +94,12 @@ fn make_view(camera Camera, width int, height int) !View {
 	if !math.is_finite(scale) || scale <= 0 || !math.is_finite(f32(1) / lens.near) {
 		return error('invalid perspective scale')
 	}
+	right, up, forward := camera.basis()
 	return View{
 		eye:      camera.position
-		right:    camera.right()
-		up:       camera.up()
-		forward:  camera.forward()
+		right:    right
+		up:       up
+		forward:  forward
 		near:     lens.near
 		far:      lens.far
 		focal:    scale
