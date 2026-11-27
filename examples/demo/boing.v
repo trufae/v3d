@@ -17,9 +17,9 @@ fn boing_ball() !v3d.Object {
 	for i in 0 .. 17 {
 		phase := f32(i) / 16
 		fall := 2 * math.min(phase, 1 - phase)
-		height := radius + 0.66 * (1 - fall * fall)
+		height := radius + 1.4 * (1 - fall * fall)
 		keys << v3d.Keyframe{
-			time:      f64(phase) * 2.2
+			time:      f64(phase) * 1.7
 			transform: v3d.Transform{
 				position: v3d.vec3(2.62, height, 0.26)
 				rotation: v3d.vec3(0.2, 0.12 + phase * f32(2 * math.pi), -0.34)

@@ -8,7 +8,7 @@ make ppm
 make native
 ```
 
-The examples show a textured donut, a glazed teapot, and a bouncing red-and-white Amiga Boing Ball over a reflective checkerboard floor.
+The examples show a textured donut, a glazed teapot, and a bouncing red-and-white Amiga Boing Ball over a reflective checkerboard floor. White columns recede into the fog on both sides of the gallery.
 
 ## Image files
 

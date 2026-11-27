@@ -14,9 +14,9 @@ pub fn scene() !v3d.Scene {
 	pot := teapot()
 	donut_pose := v3d.Transform{ position: v3d.vec3(-2.62, 0.83, 0.08), rotation: v3d.vec3(0.62, 0, 0.13) }
 	pot_pose := v3d.Transform{ position: v3d.vec3(-0.12, 0, -0.48), rotation: v3d.vec3(0, -0.32, 0) }
-	return v3d.Scene{
+	mut gallery := v3d.Scene{
 		background:  background
-		fog:         v3d.Fog{ color: background, density: 0.04 }
+		fog:         v3d.Fog{ color: background, density: 0.06 }
 		environment: studio()!
 		mirror:      v3d.MirrorPlane{}
 		lights:      [v3d.Light{ direction: v3d.vec3(-1.5, 3, 2), intensity: 1.4 }, v3d.Light{
@@ -52,9 +52,31 @@ pub fn scene() !v3d.Scene {
 				collider:  pot.bounds()
 			},
 			boing_ball()!,
-			checker_floor(),
 		]
 	}
+	gallery.objects << fog_columns()
+	gallery.objects << checker_floor()
+	return gallery
+}
+
+fn fog_columns() []v3d.Object {
+	size := v3d.vec3(0.55, 3.2, 0.55)
+	mesh := v3d.box(size)
+	bounds := mesh.bounds()
+	material := v3d.Material{ color: v3d.color(0.92, 0.92, 0.92) }
+	mut columns := []v3d.Object{cap: 6}
+	for z in [f32(-3.2), -8, -13] {
+		for x in [f32(-4.4), 4.4] {
+			columns << v3d.Object{
+				id:        u32(5 + columns.len)
+				mesh:      mesh
+				material:  material
+				collider:  bounds
+				transform: v3d.Transform{ position: v3d.vec3(x, size.y * 0.5, z) }
+			}
+		}
+	}
+	return columns
 }
 
 fn rotate(start v3d.Transform, seconds f64) !v3d.Animation {
