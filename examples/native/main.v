@@ -5,11 +5,13 @@ import gg
 import math
 import os
 import v3d
+import v3d.ggframe
 
 struct App {
 mut:
 	frame     v3d.Frame
-	window    WindowPresenter
+	context   &gg.Context = unsafe { nil }
+	window    ggframe.Presenter
 	scene     v3d.Scene
 	camera    v3d.Camera
 	keys      map[int]bool
@@ -30,35 +32,35 @@ fn main() {
 	}
 	mut app := &App{
 		frame:  v3d.new_frame(480, 320) or { panic(err) }
-		window: WindowPresenter{ filter: filter }
+		window: ggframe.Presenter{ filter: filter }
 		scene:  demo.scene() or { panic(err) }
 		camera: demo.camera()
 	}
-	app.window.context = gg.new_context(
+	app.context = gg.new_context(
 		width:         960
 		height:        640
 		create_window: true
 		window_title:  viewer_title(filter)
 		user_data:     app
-		init_fn:       init
+		cleanup_fn:    cleanup
 		update_fn:     update
 		frame_fn:      draw
 		event_fn:      event
 		ui_mode:       true
 		swap_interval: 2
 	)
-	app.window.context.run()
+	app.context.run()
 }
 
-fn init(mut app App) {
-	app.window.init(app.frame.width, app.frame.height)
+fn cleanup(mut app App) {
+	app.window.release(mut app.context)
 }
 
 fn event(e &gg.Event, mut app App) {
 	match e.typ {
 		.key_down {
 			match e.key_code {
-				.escape { app.window.context.quit() }
+				.escape { app.context.quit() }
 				.space {
 					if !e.key_repeat {
 						app.playing = !app.playing
@@ -71,6 +73,7 @@ fn event(e &gg.Event, mut app App) {
 						} else {
 							.nearest
 						}
+						gg.set_window_title(viewer_title(app.window.filter))
 						app.redraw.window_dirty = true
 					}
 				}
@@ -98,7 +101,7 @@ fn (app &App) axis(negative gg.KeyCode, positive gg.KeyCode) f32 {
 
 fn update(seconds f32, mut app App) {
 	if app.advance(seconds) {
-		app.window.context.refresh_ui()
+		app.context.refresh_ui()
 	}
 }
 
@@ -140,11 +143,17 @@ fn (mut app App) advance(seconds f32) bool {
 
 fn draw(mut app App) {
 	match app.redraw.next() {
-		.skip {}
-		.present { app.window.repaint(app.frame.width, app.frame.height) }
+		.skip { return }
+		.present {}
 		.render {
 			app.frame.render(&app.scene, app.camera, v3d.PostProcess{}) or { panic(err) }
 			app.frame.present(mut app.window) or { panic(err) }
 		}
+	}
+	size := app.context.window_size()
+	if size.width > 0 && size.height > 0 {
+		app.context.begin()
+		app.window.draw(mut app.context, gg.Rect{0, 0, size.width, size.height})
+		app.context.end()
 	}
 }

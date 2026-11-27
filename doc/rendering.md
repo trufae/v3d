@@ -32,6 +32,34 @@ For immediate-mode rendering, call `begin`, issue `draw_triangle`, `draw_line`, 
 
 ## Attach a frontend
 
-Define `fn (mut your_frontend YourFrontend) present(frame &v3d.Frame) !` in your application and call `frame.present(mut your_frontend)!` after rendering. V specializes `present` for the concrete frontend type at compile time. You can also consume `frame.rgb()` directly from your host's draw callback. The pixels are packed RGB8 in row-major order from the top-left, with no row padding. Treat the returned buffer as read-only and upload or copy it before rendering again if the host needs to retain it.
+Call `frame.present(mut presenter)!` after rendering. V specializes the call for the concrete presenter type at compile time. Each presenter lives in a separate V module. Import the one your application uses.
 
-The native example uploads an RGBA texture using a reusable conversion buffer and scales its 480×320 render with the selected display filter. A VUI host can use the same boundary in its viewport's draw callback and delegate windowing and input to the application. [Native presenter source](../examples/native/presenter.v)
+| Module | Output |
+| --- | --- |
+| [`v3d.image`](../lib/v3d/image/image.v) | PPM, PNG, and JPEG files |
+| [`v3d.stiv`](../lib/v3d/stiv/stiv.v) | Truecolor Braille, monochrome Braille, and ASCII |
+| [`v3d.sdl`](../lib/v3d/sdl/sdl.c.v) | Resizable SDL2 window |
+| [`v3d.vui`](../lib/v3d/vui/vui.v) | Canvas widget for a `gg`-backed V UI window |
+| [`v3d.ggframe`](../lib/v3d/ggframe/ggframe.v) | Texture presenter used by the native `gg` example and V UI |
+
+### Save a rendered scene
+
+```v
+import v3d.image
+
+fn save_scene() ! {
+	frame := draw()!
+	mut output := image.Presenter{path: 'scene.png'}
+	frame.present(mut output)!
+}
+```
+
+PPM uses the binary P6 format. V ships PNG and JPEG writers in its `stbi` standard-library module, backed by the bundled stb C library. Set `jpeg_quality` from 1 to 100 for JPEG output. The default is 90. [V `stbi` documentation](https://modules.vlang.io/stbi.html)
+
+### Embed or display a frame
+
+- For terminal output, use `stiv.Presenter{}` or pass `.braille_mono` or `.ascii` in its `mode` field. `stiv.render(frame.rgb(), frame.width, frame.height, .braille)` returns the text for embedding. The pure-V implementation follows radare2's `r_cons_image` Braille rendering. [radare2 STIV source](https://github.com/radareorg/radare2/blob/master/libr/cons/stiv.c)
+- For SDL2, call `sdl.open(title, width, height)!` on the main thread, present the frame, and `defer` a call to `window.close()`. For an SDL2 viewer displaying a single frame, call `window.wait_until_closed()!`. For your own event loop, call `window.repaint()!` on window expose and resize events.
+- For V UI, create a `&vui.Presenter{}` and place `presenter.canvas('scene')` in the window layout. `frame.present` stages the latest pixels for the next draw. Call it on the UI thread and refresh the window when you have new content.
+
+To write your own presenter, define `fn (mut p YourPresenter) present(frame &v3d.Frame) !`. `frame.rgb()` returns packed RGB8 in row-major order from the top-left. Treat the buffer as read-only and copy or upload it before the next render if the presenter needs to retain it.

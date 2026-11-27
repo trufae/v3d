@@ -8,15 +8,48 @@ make ppm
 make native
 ```
 
-Both examples show a textured donut, a glazed teapot, and a bouncing red-and-white Amiga Boing Ball over a black-and-white checkerboard floor that reflects all three objects.
+The examples show a textured donut, a glazed teapot, and a bouncing red-and-white Amiga Boing Ball over a reflective checkerboard floor.
 
-## PPM renderer
+## Image files
 
-`make ppm` writes `build/demo.ppm`. Pass an output path and a clip time in seconds to render another pose.
+`make ppm` writes `build/demo.ppm`. Build the image presenter to choose the output format by extension. The optional second argument sets the animation pose in seconds.
 
 ```sh
-./build/ppm /tmp/gallery.ppm 1.1
+make render BACKEND=image
+./build/image /tmp/gallery.ppm
+./build/image /tmp/gallery.png 1.1
+./build/image /tmp/gallery.jpg 1.1
 ```
+
+## Terminal
+
+```sh
+make render BACKEND=stiv
+./build/stiv
+./build/stiv mono 1.1
+./build/stiv ascii > /tmp/gallery.txt
+```
+
+STIV fits the scene to the terminal. The default uses ANSI 24-bit color with Unicode Braille. Use `mono` for Braille without escape codes or `ascii` for plain text.
+
+## SDL2 and V UI viewers
+
+Install the SDL2 development package and make sure `pkg-config` can find `sdl2`. Close the SDL2 window with Escape or the window close button.
+
+```sh
+make render BACKEND=sdl
+./build/sdl 1.1
+```
+
+The V UI viewer needs the `ui` module from `vlang/ui`. Its Make target omits `-prod` by default because V 0.5.2 treats upstream deprecation warnings as production errors. [V UI installation](https://github.com/vlang/ui#installation)
+
+```sh
+v install ui
+make render BACKEND=vui
+./build/vui 1.1
+```
+
+Each build of `examples/render` includes the selected presenter. For direct `v` builds, use `-d v3d_stiv`, `-d v3d_sdl`, or `-d v3d_vui` with the [module search path](rendering.md). The image presenter is the default.
 
 ## Native viewer
 

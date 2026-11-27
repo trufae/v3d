@@ -1,6 +1,6 @@
 # V3D
 
-V3D is a software 3D engine for V. The library depends only on the V standard library. The host owns input, the event loop, and display or file output.
+V3D is a software 3D engine for V. Its core depends only on the V standard library and renders to an RGB framebuffer. Optional presenter modules write PPM, PNG, and JPEG or display frames through STIV, SDL2, `gg`, or V UI.
 
 ![V3D demo with a donut, teapot, and red-and-white Amiga Boing Ball reflected in a checkerboard floor](v3d.jpg)
 
