@@ -17,6 +17,16 @@ fn (v View) planes() [6]Plane {
 		Plane{vec3(0, 1, vertical), 0}, Plane{vec3(0, -1, vertical), 0}]!
 }
 
+// frustum_outcode identifies the planes outside a view-space point.
+@[inline]
+fn (f &Frame) frustum_outcode(point Vec3) u8 {
+	x := f64(f.planes[2].normal.z) * point.z
+	y := f64(f.planes[4].normal.z) * point.z
+	return u8(point.z < f.view.near) | (u8(point.z > f.view.far) << 1) |
+		(u8(point.x < -x) << 2) | (u8(point.x > x) << 3) |
+		(u8(point.y < -y) << 4) | (u8(point.y > y) << 5)
+}
+
 fn intersection(a Vec3, b Vec3, da f64, db f64) Vec3 {
 	// Evaluate from both endpoints so the smaller weight survives long segments.
 	span := da - db

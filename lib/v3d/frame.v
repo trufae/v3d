@@ -11,6 +11,7 @@ pub:
 	height int
 mut:
 	view       View
+	planes     [6]Plane
 	background Color
 	colors     []Color
 	depths     []f32
@@ -26,10 +27,12 @@ pub fn new_frame(width int, height int) !Frame {
 		return error('frame dimensions must be between 1 and ${max_dimension}')
 	}
 	count := width * height
+	view := make_view(Camera{}, width, height)!
 	return Frame{
 		width:  width
 		height: height
-		view:   make_view(Camera{}, width, height)!
+		view:   view
+		planes: view.planes()
 		colors: []Color{len: count}
 		depths: []f32{len: count, init: empty_depth}
 		ids:    []u32{len: count}
@@ -49,6 +52,7 @@ pub fn (mut f Frame) begin(camera Camera, background Color) ! {
 		return error('create or resize the frame before drawing')
 	}
 	f.view = make_view(camera, f.width, f.height)!
+	f.planes = f.view.planes()
 	f.clear(background)
 }
 

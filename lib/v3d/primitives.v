@@ -18,7 +18,7 @@ pub fn (mut f Frame) draw_line(start Vec3, end Vec3, width f32, stroke Stroke) {
 	if !a.finite() || !b.finite() {
 		return
 	}
-	clipped := clip_segment(f.view.planes(), a, b) or { return }
+	clipped := clip_segment(f.planes, a, b) or { return }
 	p := f.view.screen(clipped[0]) or { return }
 	q := f.view.screen(clipped[1]) or { return }
 	dx, dy := q.x - p.x, q.y - p.y

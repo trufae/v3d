@@ -58,7 +58,7 @@ fn texel_span(uv f64, size int, clamp_edge bool) (int, int, f32) {
 	if clamp_edge {
 		return math.max(0, base), math.min(size - 1, base + 1), weight
 	}
-	return (base + size) % size, (base + 1) % size, weight
+	return if base < 0 { size - 1 } else { base }, if base + 1 == size { 0 } else { base + 1 }, weight
 }
 
 fn (t &Texture) texel(x int, y int) Color {

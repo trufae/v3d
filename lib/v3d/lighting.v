@@ -17,11 +17,18 @@ pub:
 	range     f32 = 10 // Point lights fade to zero at this world-space distance.
 }
 
+fn (l Light) prepared() Light {
+	if l.kind == .directional {
+		return Light{ ...l, direction: l.direction.normalized() }
+	}
+	return l
+}
+
 fn (l Light) at(f Fragment) Color {
 	if l.intensity <= 0 {
 		return Color{}
 	}
-	mut direction := l.direction.normalized()
+	mut direction := l.direction
 	mut strength := l.intensity
 	if l.kind == .point {
 		offset := l.position - f.position

@@ -22,24 +22,37 @@ pub mut:
 	fog         Fog
 }
 
-// render builds one complete frame with the selected camera.
-pub fn (mut f Frame) render(scene &Scene, camera Camera, options PostProcess) ! {
-	f.begin(camera, scene.background)!
-	mirror := f.render_mirror(scene)!
-	context := RenderContext{
-		...scene.render_context(f.view)
-		ray_scene: build_ray_scene(scene)
-		mirror:    mirror
-	}
-	f.draw_objects(scene, &context)
-	f.finish(options)
+pub struct RenderOptions {
+pub mut:
+	reflections       bool = true
+	bump_mapping      bool = true
+	bilinear_textures bool = true
+	fog               bool = true
+	post_process      PostProcess
 }
 
-fn (s &Scene) render_context(view View) RenderContext {
+// render builds one complete frame with the selected camera.
+pub fn (mut f Frame) render(scene &Scene, camera Camera, options PostProcess) ! {
+	f.render_with_options(scene, camera, RenderOptions{ post_process: options })!
+}
+
+// render_with_options selects render features for this frame without changing the scene.
+pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options RenderOptions) ! {
+	f.begin(camera, scene.background)!
+	mut context := scene.render_context(f.view, options)
+	if options.reflections {
+		context.mirror = f.render_mirror(scene, context, options)!
+		context.ray_scene = build_ray_scene(scene, options)
+	}
+	f.draw_objects(scene, &context, options)
+	f.finish(options.post_process)
+}
+
+fn (s &Scene) render_context(view View, options RenderOptions) RenderContext {
 	return RenderContext{
 		ambient:     s.ambient
-		lights:      s.lights
-		fog:         s.fog
+		lights:      s.lights.map(it.prepared())
+		fog:         if options.fog { s.fog } else { Fog{} }
 		background:  s.background
 		environment: s.environment
 		eye:         view.eye
@@ -47,17 +60,23 @@ fn (s &Scene) render_context(view View) RenderContext {
 	}
 }
 
-fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext) {
+fn (options RenderOptions) material(m Material) Material {
+	return Material{
+		...m
+		reflection: if options.reflections { m.reflection } else { Reflection{} }
+		bump:       if options.bump_mapping { m.bump } else { BumpMap{} }
+		filter:     if options.bilinear_textures { m.filter } else { .nearest }
+	}
+}
+
+fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options RenderOptions) {
 	for obj in scene.objects {
-		if context.clip != none && obj.material.reflection.mode == .planar
-			&& obj.material.reflection.amount() > 0 {
+		material := options.material(obj.material)
+		surface := new_surface(material, obj.id)
+		if context.clip != none && material.reflection.mode == .planar && surface.reflection_strength > 0 {
 			continue
 		}
 		pose := obj.transform.pose()
-		surface := Surface{
-			material: obj.material
-			id:       obj.id
-		}
 		for triangle in obj.mesh.triangles {
 			f.draw_surface(pose.triangle(triangle), &surface, context)
 		}

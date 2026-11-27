@@ -8,7 +8,7 @@ pub:
 	normal Vec3 = Vec3{0, 1, 0}
 }
 
-fn (mut f Frame) render_mirror(scene &Scene) ![]Color {
+fn (mut f Frame) render_mirror(scene &Scene, main_context RenderContext, options RenderOptions) ![]Color {
 	plane := scene.mirror or { return []Color{} }
 	if !scene.objects.any(it.material.reflection.mode == .planar && it.material.reflection.amount() > 0) {
 		return []Color{}
@@ -38,13 +38,15 @@ fn (mut f Frame) render_mirror(scene &Scene) ![]Color {
 		offset: side.dot(view.eye - plane.point) - 0.0001
 	}
 	context := RenderContext{
-		...scene.render_context(view)
+		...main_context
+		eye:  view.eye
 		clip: clip
 		fog:  Fog{}
 	}
 	mirror.view = view
+	mirror.planes = f.planes
 	mirror.clear(scene.background)
-	mirror.draw_objects(scene, &context)
+	mirror.draw_objects(scene, &context, options)
 	return mirror.colors
 }
 

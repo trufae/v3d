@@ -102,11 +102,14 @@ fn test_scene_shaders_lights_fog_and_transform() {
 	scene.lights << v3d.Light{ kind: .point, position: v3d.vec3(0, 0, -1), range: 6 }
 	frame.render(&scene, v3d.Camera{}, v3d.PostProcess{})!
 	assert sample(&frame, 32, 24)[0] > red
+	unfogged := sample(&frame, 32, 24)
 	scene.fog = v3d.Fog{ color: v3d.color(0, 0, 1), density: 1 }
 	frame.render(&scene, v3d.Camera{}, v3d.PostProcess{})!
 	assert sample(&frame, 32, 24)[2] > 175
 	assert sample(&frame, 32, 24)[0] < 5
 	assert (frame.pick(32, 24) or { panic('missing object') }).object_id == 12
+	frame.render_with_options(&scene, v3d.Camera{}, v3d.RenderOptions{ fog: false })!
+	assert sample(&frame, 32, 24) == unfogged
 }
 
 fn test_texture_repeat_and_bloom() {

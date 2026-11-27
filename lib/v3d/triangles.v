@@ -10,13 +10,26 @@ struct ClipVertex {
 	view   Vec3
 }
 
-fn clip_polygon(input [clipped_capacity]ClipVertex, count int, plane Plane, mut output [clipped_capacity]ClipVertex) int {
-	mut n := 0
-	mut a := input[count - 1]
-	mut da := plane.distance(a.view)
+fn clip_polygon(mut vertices [clipped_capacity]ClipVertex, count int, plane Plane) int {
+	mut distances := [clipped_capacity]f64{}
+	mut inside := 0
 	for i in 0 .. count {
-		b := input[i]
-		db := plane.distance(b.view)
+		distances[i] = plane.distance(vertices[i].view)
+		inside += int(distances[i] >= 0)
+	}
+	if inside == count {
+		return count
+	}
+	if inside == 0 {
+		return 0
+	}
+	mut output := [clipped_capacity]ClipVertex{}
+	mut n := 0
+	mut a := vertices[count - 1]
+	mut da := distances[count - 1]
+	for i in 0 .. count {
+		b := vertices[i]
+		db := distances[i]
 		if (da < 0) != (db < 0) && da != 0 && db != 0 {
 			av, bv := a.vertex, b.vertex
 			t := f32(da / (da - db))
@@ -32,12 +45,15 @@ fn clip_polygon(input [clipped_capacity]ClipVertex, count int, plane Plane, mut 
 		}
 		a, da = b, db
 	}
+	for i in 0 .. n {
+		vertices[i] = output[i]
+	}
 	return n
 }
 
 pub fn (mut f Frame) draw_triangle(triangle Triangle, material Material, object_id u32) {
 	context := RenderContext{ eye: f.view.eye, background: f.background }
-	surface := Surface{ material: material, id: object_id }
+	surface := new_surface(material, object_id)
 	f.draw_surface(triangle, &surface, &context)
 }
 
@@ -54,20 +70,28 @@ fn (mut f Frame) draw_surface(t Triangle, surface &Surface, context &RenderConte
 		vertices[i] = ClipVertex{v, view}
 	}
 	mut count := 3
-	mut clipped := [clipped_capacity]ClipVertex{}
 	if plane := context.clip {
-		count = clip_polygon(vertices, count, plane, mut clipped)
+		count = clip_polygon(mut vertices, count, plane)
 		if count < 3 {
 			return
 		}
-		vertices = clipped
 	}
-	for plane in f.view.planes() {
-		count = clip_polygon(vertices, count, plane, mut clipped)
-		if count < 3 {
-			return
+	mut outside, mut common := u8(0), u8(0x3f)
+	for i in 0 .. count {
+		mask := f.frustum_outcode(vertices[i].view)
+		outside |= mask
+		common &= mask
+	}
+	if common != 0 {
+		return
+	}
+	if outside != 0 {
+		for plane in f.planes {
+			count = clip_polygon(mut vertices, count, plane)
+			if count < 3 {
+				return
+			}
 		}
-		vertices = clipped
 	}
 	mut points := [clipped_capacity]ScreenVertex{}
 	for i in 0 .. count {

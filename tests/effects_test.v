@@ -38,6 +38,16 @@ fn test_bilinear_material_filters_albedo_and_wraps() {
 	frame.draw_triangle(triangle, v3d.Material{ texture: tex, filter: .linear }, 1)
 	frame.finish(v3d.PostProcess{})
 	assert center_rgb(&frame) == [u8(147), 0, 147]!
+	scene := v3d.Scene{
+		objects: [v3d.Object{
+			mesh:     v3d.Mesh{ triangles: [triangle] }
+			material: v3d.Material{ texture: tex, filter: .linear, unlit: true }
+		}]
+	}
+	frame.render_with_options(&scene, v3d.Camera{}, v3d.RenderOptions{ bilinear_textures: false })!
+	assert center_rgb(&frame) == [u8(0), 0, 180]!
+	frame.render_with_options(&scene, v3d.Camera{}, v3d.RenderOptions{})!
+	assert center_rgb(&frame) == [u8(147), 0, 147]!
 }
 
 fn test_bump_perturbs_lighting_and_preserves_geometry() {
@@ -56,6 +66,9 @@ fn test_bump_perturbs_lighting_and_preserves_geometry() {
 	assert center_rgb(&frame)[0] > 155
 	bumped := frame.pick(32, 32) or { panic('missing bumped surface') }
 	assert bumped == flat
+	frame.render_with_options(&scene, v3d.Camera{}, v3d.RenderOptions{ bump_mapping: false })!
+	assert center_rgb(&frame)[0] == 0
+	assert (frame.pick(32, 32) or { panic('missing surface with bump mapping off') }) == flat
 	scene.objects[0].material = v3d.Material{ bump: v3d.BumpMap{ texture: heights, strength: -0.75 } }
 	frame.render(&scene, v3d.Camera{}, v3d.PostProcess{})!
 	assert center_rgb(&frame)[0] == 0
@@ -108,6 +121,11 @@ fn test_planar_reflection_clips_behind_the_mirror_and_reuses_its_frame() {
 	frame.render(&scene, v3d.Camera{}, v3d.PostProcess{})!
 	assert center_rgb(&frame) == [u8(180), 0, 0]!
 	assert (frame.pick(32, 32) or { panic('missing planar mirror') }).object_id == 1
+	frame.render_with_options(&scene, v3d.Camera{}, v3d.RenderOptions{ reflections: false })!
+	assert center_rgb(&frame) == [u8(114), 114, 114]!
+	assert (frame.pick(32, 32) or { panic('missing surface with reflections off') }).object_id == 1
+	frame.render_with_options(&scene, v3d.Camera{}, v3d.RenderOptions{})!
+	assert center_rgb(&frame) == [u8(180), 0, 0]!
 	scene.objects[0].transform.position = v3d.vec3(8, 0, 2)
 	frame.render(&scene, v3d.Camera{}, v3d.PostProcess{})!
 	assert center_rgb(&frame) == [u8(0), 0, 180]!

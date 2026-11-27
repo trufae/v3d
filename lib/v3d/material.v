@@ -32,21 +32,27 @@ struct RenderContext {
 	environment Texture
 	eye         Vec3
 	far         f32
-	ray_scene   RayScene
-	mirror      []Color
 	clip        ?Plane
+mut:
+	ray_scene RayScene
+	mirror    []Color
 }
 
 struct Surface {
-	material Material
-	id       u32
+	material            Material
+	id                  u32
+	reflection_strength f32
+}
+
+fn new_surface(material Material, id u32) Surface {
+	return Surface{material, id, material.reflection.amount()}
 }
 
 fn (s &Surface) shade(context &RenderContext, fragment Fragment, tangents TangentFrame, pixel int) Color {
 	material := &s.material
 	f := material.bump_fragment(fragment, tangents)
 	mut lit := context.shade_local(material, f)
-	strength := material.reflection.amount()
+	strength := s.reflection_strength
 	if strength > 0 && material.reflection.mode == .planar && context.mirror.len > 0 {
 		lit = lit.mix(context.mirror[pixel], strength)
 	} else if strength > 0 {

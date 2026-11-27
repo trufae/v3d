@@ -28,6 +28,8 @@ fn draw() !v3d.Frame {
 
 Reuse the frame between renders. `resize` takes pixel dimensions, and projection uses the frame's aspect ratio. Set `Transform` on an object to translate, rotate, or uniformly scale its mesh and collider. Keep separate `Camera` values for different views and pass the one you want to render.
 
+Call `frame.render_with_options(&scene, camera, v3d.RenderOptions{reflections: false})!` to skip planar, environment, and ray-traced reflections for a frame. `RenderOptions` also controls bump mapping, bilinear material texture filtering, fog, and post-processing. These switches leave scene material settings intact, so you can restore an effect on the next frame.
+
 For immediate-mode rendering, call `begin`, issue `draw_triangle`, `draw_line`, or `draw_point` calls, and call `finish`. `project` maps a world position to pixel coordinates. `pick` returns the depth and object ID of the opaque surface at a pixel. Use nonzero object IDs to identify scene objects. Additive lines and points blend into the color buffer and leave depth and picking intact.
 
 ## Attach a frontend

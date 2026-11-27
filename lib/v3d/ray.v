@@ -30,7 +30,7 @@ struct RayHit {
 	id       u32
 }
 
-fn build_ray_scene(scene &Scene) RayScene {
+fn build_ray_scene(scene &Scene, options RenderOptions) RayScene {
 	mut trace_geometry := false
 	for obj in scene.objects {
 		if obj.material.reflection.mode == .scene && obj.material.reflection.amount() > 0 {
@@ -54,7 +54,7 @@ fn build_ray_scene(scene &Scene) RayScene {
 		for t in obj.mesh.triangles {
 			triangles << pose.triangle(t)
 		}
-		meshes << RayMesh{bounds, start, triangles.len, obj.material, obj.id}
+		meshes << RayMesh{bounds, start, triangles.len, options.material(obj.material), obj.id}
 	}
 	return RayScene{meshes, triangles}
 }
