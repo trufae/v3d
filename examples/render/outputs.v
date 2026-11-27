@@ -3,7 +3,6 @@ module main
 import strconv
 
 $if v3d_stiv ? {
-	import math
 	import term
 	import v3d.stiv
 } $else $if v3d_sdl ? {
@@ -17,26 +16,31 @@ $if v3d_stiv ? {
 }
 
 $if v3d_stiv ? {
-	const usage = 'Usage: stiv [braille|mono|ascii] [seconds]'
+	const usage = 'Usage: stiv [--interactive] [braille|fg|mono|ascii|ascii-color|ascii-bg] [seconds]'
 
 	fn run(args []string) ! {
-		if args.len > 2 {
+		interactive := args.len > 0 && args[0] == '--interactive'
+		params := if interactive { args[1..] } else { args }
+		if params.len > 2 {
 			return error(usage)
 		}
-		mode := match args[0] or { 'braille' } {
+		mode := match params[0] or { 'braille' } {
 			'braille' { stiv.Mode.braille }
+			'fg' { stiv.Mode.braille_foreground }
 			'mono' { stiv.Mode.braille_mono }
 			'ascii' { stiv.Mode.ascii }
+			'ascii-color' { stiv.Mode.ascii_color }
+			'ascii-bg' { stiv.Mode.ascii_background }
 			else { return error(usage) }
 		}
-		seconds := if args.len == 2 { strconv.atof64(args[1])! } else { 0.0 }
+		seconds := if params.len == 2 { strconv.atof64(params[1])! } else { 0.0 }
+		if interactive {
+			run_stiv_viewer(mode, seconds)!
+			return
+		}
 		columns, rows := term.get_terminal_size()
-		cell_width := if mode == .ascii { 1 } else { 2 }
-		cell_height := cell_width * 2
-		width_limit := math.min(demo_width, math.max(1, columns - 1)) * cell_width
-		height_limit := math.min(demo_height, math.max(1, rows - 1)) * cell_height
-		width := math.min(demo_width, math.min(width_limit, height_limit * demo_width / demo_height))
-		frame := snapshot(width, math.max(1, width * demo_height / demo_width), seconds)!
+		width, height := stiv_frame_size(columns, rows - 1, mode)
+		frame := snapshot(width, height, seconds)!
 		mut output := stiv.Presenter{ mode: mode }
 		frame.present(mut output)!
 	}

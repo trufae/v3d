@@ -124,13 +124,7 @@ fn (mut app App) advance(seconds f32) bool {
 		return true
 	}
 	before := app.camera
-	app.camera.turn(yaw * 1.6 * dt, pitch * 1.6 * dt)
-	if moving {
-		// Project world up onto the camera basis so altitude keys work at any pitch.
-		local := v3d.vec3(strafe, rise * app.camera.up().y, forward + rise * app.camera.forward().y)
-		app.scene.move_camera(mut app.camera, local.scale(4 * dt / math.max(f32(1), local.length())),
-			v3d.vec3(0.25, 0.25, 0.25))
-	}
+	demo.move_camera(&app.scene, mut app.camera, v3d.vec3(strafe, rise, forward), yaw, pitch, dt)
 	if app.playing {
 		app.clip_time += dt
 		app.scene.animate(app.clip_time)

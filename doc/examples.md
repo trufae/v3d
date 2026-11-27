@@ -25,12 +25,25 @@ make render BACKEND=image
 
 ```sh
 make render BACKEND=stiv
+./build/stiv --interactive
+./build/stiv --interactive mono 1.1
+```
+
+The interactive viewer starts with animation running and fits the scene to the terminal as you resize it. The footer shows the measured render FPS. Hold **W/S** to move, **A/D** to turn, **Q/E** to strafe, and **N/P** to change altitude. Use **K/J** to look up/down, or use the arrow keys. **Space** jumps, **T** toggles animation, and **Escape** quits.
+
+Movement uses key press and release events on Windows and terminals that support the Kitty keyboard protocol. On legacy terminals, auto-repeat keeps movement active and a short timeout stops it. The terminal patch updates changed spans on each row and keeps the controls in place. [Kitty keyboard protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/)
+
+Press **`,`** to open render options. Press **1** to toggle reflections, **2** for bump mapping, **3** for bilinear texture filtering, or **4** for fog. Press **5** for a smaller raster or **6** for a larger one. The presets wrap through 100%, 90%, 80%, 75%, 67%, 60%, 50%, 40%, 33%, and 25%. STIV scales the framebuffer to the same terminal area. Changes appear immediately. Press **`,`** or **Escape** to close the menu.
+
+Press **7** to toggle background color for truecolor Braille and ASCII, **8** to switch between Braille and ASCII, and **9** to switch between truecolor and monochrome.
+
+Run without `--interactive` to print one frame. The default uses ANSI 24-bit color with Unicode Braille. Use `fg` for foreground-only Braille, `mono` for monochrome Braille, `ascii` for monochrome ASCII, `ascii-color` for foreground-only ASCII, or `ascii-bg` for ASCII with both colors.
+
+```sh
 ./build/stiv
 ./build/stiv mono 1.1
 ./build/stiv ascii > /tmp/gallery.txt
 ```
-
-STIV fits the scene to the terminal. The default uses ANSI 24-bit color with Unicode Braille. Use `mono` for Braille without escape codes or `ascii` for plain text.
 
 ## SDL2 and V UI viewers
 
