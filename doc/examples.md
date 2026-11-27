@@ -37,6 +37,8 @@ Press **`,`** to open render options. Press **1** to toggle reflections, **2** f
 
 Press **7** to toggle background color for truecolor Braille and ASCII, **8** to switch between Braille and ASCII, and **9** to switch between truecolor and monochrome.
 
+Press **0** to cycle the FPS cap through **Max**, **10**, **20**, **30**, and **60**. The viewer starts capped at 30 FPS and sleeps between capped frames. Max renders as fast as the renderer and terminal can keep up.
+
 Run without `--interactive` to print one frame. The default uses ANSI 24-bit color with Unicode Braille. Use `fg` for foreground-only Braille, `mono` for monochrome Braille, `ascii` for monochrome ASCII, `ascii-color` for foreground-only ASCII, or `ascii-bg` for ASCII with both colors.
 
 ```sh
