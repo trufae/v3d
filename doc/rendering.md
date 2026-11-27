@@ -60,7 +60,7 @@ PPM uses the binary P6 format. V ships PNG and JPEG writers in its `stbi` standa
 
 ### Embed or display a frame
 
-- For terminal output, use `stiv.Presenter{}` or pass `.braille_mono` or `.ascii` in its `mode` field. `stiv.render(frame.rgb(), frame.width, frame.height, .braille)` returns the text for embedding. The pure-V implementation follows radare2's `r_cons_image` Braille rendering. [radare2 STIV source](https://github.com/radareorg/radare2/blob/master/libr/cons/stiv.c)
+- For terminal output, use `stiv.Presenter{}` for truecolor Braille or set its `mode` to `.ascii_background` for truecolor ASCII with a background. Use `.braille_foreground` or `.ascii_color` for foreground-only color, and `.braille_mono` or `.ascii` for monochrome text. `stiv.render(frame.rgb(), frame.width, frame.height, .braille)` returns the text for embedding. Use `stiv.render_scaled` to sample a smaller RGB framebuffer at the display dimensions. The pure-V implementation follows radare2's `r_cons_image` Braille rendering. [radare2 STIV source](https://github.com/radareorg/radare2/blob/master/libr/cons/stiv.c)
 - For SDL2, call `sdl.open(title, width, height)!` on the main thread, present the frame, and `defer` a call to `window.close()`. For an SDL2 viewer displaying a single frame, call `window.wait_until_closed()!`. For your own event loop, call `window.repaint()!` on window expose and resize events.
 - For V UI, create a `&vui.Presenter{}` and place `presenter.canvas('scene')` in the window layout. `frame.present` stages the latest pixels for the next draw. Call it on the UI thread and refresh the window when you have new content.
 

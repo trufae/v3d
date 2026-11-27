@@ -26,3 +26,86 @@ fn test_ascii_averages_vertical_pairs_and_uses_last_row_twice() {
 	assert render(rgb, 1, 1, .ascii) == none
 	assert render(rgb, 0, 3, .ascii) == none
 }
+
+fn test_scaled_render_matches_nearest_neighbor_pixels_with_partial_cells() {
+	colors := [[u8(250), 220, 200]!, [u8(10), 30, 50]!, [u8(40), 220, 80]!, [u8(180), 20, 210]!]
+	mut source := []u8{}
+	for color in colors {
+		source << color[..]
+	}
+	mut expanded := []u8{}
+	for row in [0, 0, 1, 1, 1] {
+		for col in [0, 0, 1, 1, 1] {
+			color := colors[row * 2 + col]
+			expanded << color[..]
+		}
+	}
+	for mode in [Mode.braille, .braille_foreground, .braille_mono, .ascii, .ascii_color,
+		.ascii_background] {
+		assert render_scaled(source, 2, 2, 5, 5, mode)! == render(expanded, 5, 5, mode)!
+	}
+	assert render_scaled(source, 2, 2, 0, 5, .ascii) == none
+}
+
+fn test_color_ascii_draws_the_same_glyphs_as_monochrome_ascii() {
+	rgb := [u8(0), 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255]
+	assert render(rgb, 2, 2, .ascii)! == ' ,\n'
+	assert render(rgb, 2, 2, .ascii_color)! == '\x1b[0m \x1b[38;2;127;0;127m,\x1b[0m\n'
+}
+
+fn test_ascii_background_covers_blank_glyphs_and_toggles_off() {
+	rgb := [u8(20), 10, 0, 255, 0, 0, 20, 10, 0, 0, 0, 255]
+	mut screen := Screen{}
+	background := screen.update(rgb, 2, 2, 2, 2, .ascii_background)!
+	assert background == '\x1b[1;1H\x1b[38;2;20;10;0m\x1b[48;2;10;5;0m \x1b[38;2;127;0;127m\x1b[48;2;63;0;63m,\x1b[0m'
+	assert screen.update(rgb, 2, 2, 2, 2, .ascii_color)! == '\x1b[1;1H \x1b[38;2;127;0;127m,\x1b[0m'
+}
+
+fn test_foreground_braille_draws_solid_color_without_setting_the_background() {
+	mut rgb := []u8{}
+	for _ in 0 .. 8 {
+		rgb << [u8(180), 0, 0]
+	}
+	assert render(rgb, 2, 4, .braille_foreground)! == '\x1b[0m\x1b[38;2;180;0;0m⠅\x1b[0m\n'
+	mut screen := Screen{}
+	assert screen.update(rgb, 2, 4, 2, 4, .braille)!.contains('\x1b[48;2;180;0;0m')
+	assert screen.update(rgb, 2, 4, 2, 4, .braille_foreground)! == '\x1b[1;1H\x1b[38;2;180;0;0m⠅\x1b[0m'
+	assert screen.update(rgb, 2, 4, 2, 4, .braille_mono)! == '\x1b[1;1H⠀'
+}
+
+fn test_screen_updates_only_the_changed_cells_and_repaints_after_invalidation() {
+	mut screen := Screen{}
+	mut rgb := []u8{len: 4 * 4 * 3}
+	assert screen.update(rgb, 4, 4, 4, 4, .ascii)! == '\x1b[1;1H    \x1b[2;1H    '
+	assert screen.line_count() == 2
+	assert screen.update(rgb, 4, 4, 4, 4, .ascii)! == ''
+	for y in 2 .. 4 {
+		for channel in 0 .. 3 {
+			rgb[(y * 4 + 2) * 3 + channel] = 255
+		}
+	}
+	assert screen.update(rgb, 4, 4, 4, 4, .ascii)! == '\x1b[2;3H#'
+	screen.invalidate()
+	assert screen.update(rgb, 4, 4, 4, 4, .ascii)! == '\x1b[1;1H    \x1b[2;1H  # '
+}
+
+fn test_color_screen_patch_sets_both_colors_at_the_start_of_a_span() {
+	mut screen := Screen{}
+	mut rgb := []u8{len: 4 * 4 * 3}
+	screen.update(rgb, 4, 4, 4, 4, .braille)!
+	rgb[6] = 255
+	assert screen.update(rgb, 4, 4, 4, 4, .braille)! == '\x1b[1;2H\x1b[38;2;255;0;0m\x1b[48;2;0;0;0m⠁\x1b[0m'
+	assert screen.update(rgb, 4, 4, 4, 4, .braille)! == ''
+}
+
+fn test_screen_coalesces_short_gaps_and_skips_long_gaps() {
+	mut screen := Screen{}
+	mut rgb := []u8{len: 20 * 3}
+	screen.update(rgb, 20, 1, 20, 1, .ascii)!
+	for x in [1, 3, 17] {
+		for channel in 0 .. 3 {
+			rgb[x * 3 + channel] = 255
+		}
+	}
+	assert screen.update(rgb, 20, 1, 20, 1, .ascii)! == '\x1b[1;2H# #\x1b[1;18H#'
+}

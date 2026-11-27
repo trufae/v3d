@@ -1,18 +1,36 @@
 module stiv
 
+import math
 import os
 import strings
 import v3d
 
 // Braille layout and color split follow radare2's libr/cons/stiv.c (pancake, MIT).
 const braille_dots = [u8(1), 8, 2, 16, 4, 32, 64, 128]!
+const foreground_thresholds = [16, 144, 208, 80, 48, 176, 240, 112]!
 const ascii_ramp = ' `.,-:+*%$#'
 const reset = '\x1b[0m'
+const max_scaled_dimension = 4096
 
 pub enum Mode {
 	braille
 	braille_mono
 	ascii
+	braille_foreground
+	ascii_color
+	ascii_background
+}
+
+pub fn (mode Mode) is_ascii() bool {
+	return mode in [.ascii, .ascii_color, .ascii_background]
+}
+
+fn (mode Mode) uses_color() bool {
+	return mode in [.braille, .braille_foreground, .ascii_color, .ascii_background]
+}
+
+fn (mode Mode) uses_background() bool {
+	return mode == .braille || mode == .ascii_background
 }
 
 pub struct Presenter {
@@ -29,77 +47,217 @@ pub fn (mut p Presenter) present(frame &v3d.Frame) ! {
 // render converts packed RGB8 to terminal text. Braille cells cover 2×4 pixels.
 // ASCII cells cover 1×2 pixels. Both modes include a newline after each row.
 pub fn render(rgb []u8, width int, height int, mode Mode) !string {
-	if width <= 0 || height <= 0 || height > rgb.len / 3 / width
-		|| width * height * 3 != rgb.len {
+	return render_raster(rgb, width, height, width, height, mode)
+}
+
+// render_scaled samples packed RGB8 directly at the output pixel dimensions.
+// It uses nearest-neighbor scaling without allocating an upscaled RGB buffer.
+pub fn render_scaled(rgb []u8, width int, height int, output_width int, output_height int, mode Mode) !string {
+	check_scaled_size(output_width, output_height)!
+	return render_raster(rgb, width, height, output_width, output_height, mode)
+}
+
+fn check_scaled_size(output_width int, output_height int) ! {
+	if output_width < 1 || output_height < 1 || output_width > max_scaled_dimension
+		|| output_height > max_scaled_dimension {
+		return error('scaled STIV dimensions must be between 1 and ${max_scaled_dimension}')
+	}
+}
+
+struct Raster {
+	rgb           []u8
+	source_width  int
+	source_height int
+	width         int
+	height        int
+	x_offsets     []int
+}
+
+fn new_raster(rgb []u8, source_width int, source_height int, width int, height int) !Raster {
+	if source_width <= 0 || source_height <= 0 || source_height > rgb.len / 3 / source_width
+		|| source_width * source_height * 3 != rgb.len {
 		return error('RGB data must contain three bytes per pixel')
 	}
-	if mode == .ascii {
-		return render_ascii(rgb, width, height)
-	}
-	return render_braille(rgb, width, height, mode == .braille)
-}
-
-fn render_ascii(rgb []u8, width int, height int) string {
-	mut out := strings.new_builder((width + 1) * ((height + 1) / 2))
-	for y := 0; y < height; y += 2 {
-		bottom := if y + 1 < height { y + 1 } else { y }
-		for x in 0 .. width {
-			top_rgb := pixel(rgb, width, x, y)
-			bottom_rgb := pixel(rgb, width, x, bottom)
-			mut sum := 0
-			for c in 0 .. 3 {
-				sum += int(top_rgb[c]) + int(bottom_rgb[c])
-			}
-			idx := sum / (6 * (255 / ascii_ramp.len))
-			out.write_u8(ascii_ramp[if idx < ascii_ramp.len { idx } else { ascii_ramp.len - 1 }])
+	return Raster{
+		rgb:           rgb
+		source_width:  source_width
+		source_height: source_height
+		width:         width
+		height:        height
+		x_offsets:     if width == source_width {
+			[]int{}
+		} else {
+			[]int{len: width, init: nearest_index(index, source_width, width) * 3}
 		}
-		out.write_u8(`\n`)
 	}
-	return out.str()
 }
 
-fn pixel(rgb []u8, width int, x int, y int) [3]u8 {
-	i := (y * width + x) * 3
-	return [rgb[i], rgb[i + 1], rgb[i + 2]]!
-}
-
-fn render_braille(rgb []u8, width int, height int, color bool) string {
-	mut out := strings.new_builder((((width + 1) / 2) * 3 + 1) * ((height + 3) / 4))
-	if color {
+fn render_raster(rgb []u8, source_width int, source_height int, width int, height int, mode Mode) !string {
+	raster := new_raster(rgb, source_width, source_height, width, height)!
+	columns, rows := raster.cell_grid(mode)
+	mut cells := []Cell{len: columns}
+	bytes_per_cell := if mode.is_ascii() { 1 } else { 3 }
+	mut out := strings.new_builder((columns * bytes_per_cell + 1) * rows)
+	if mode.uses_color() {
 		out.write_string(reset)
 	}
-	for y := 0; y < height; y += 4 {
-		mut previous := [2][3]u8{}
-		for x := 0; x < width; x += 2 {
-			mut pixels := [8][3]u8{}
-			for dy in 0 .. 4 {
-				for dx in 0 .. 2 {
-					if x + dx < width && y + dy < height {
-						pixels[dy * 2 + dx] = pixel(rgb, width, x + dx, y + dy)
-					}
-				}
-			}
-			mask := if color {
-				dots, colors := color_cell(pixels)
-				if x == 0 || colors[1] != previous[1] {
-					write_color(mut out, 38, colors[1])
-				}
-				if x == 0 || colors[0] != previous[0] {
-					write_color(mut out, 48, colors[0])
-				}
-				previous = colors
-				dots
-			} else {
-				mono_cell(pixels)
-			}
-			out.write_rune(rune(0x2800 + int(mask)))
-		}
-		if color {
+	for row in 0 .. rows {
+		raster.fill_row(row, mode, mut cells)
+		write_cells(mut out, cells, mode)
+		if mode.uses_color() {
 			out.write_string(reset)
 		}
 		out.write_u8(`\n`)
 	}
 	return out.str()
+}
+
+struct Cell {
+	glyph  u8
+	colors [2][3]u8
+}
+
+fn (r &Raster) cell_grid(mode Mode) (int, int) {
+	if mode.is_ascii() {
+		return r.width, (r.height + 1) / 2
+	}
+	return (r.width + 1) / 2, (r.height + 3) / 4
+}
+
+fn (r &Raster) fill_row(row int, mode Mode, mut cells []Cell) {
+	if mode.is_ascii() {
+		r.fill_ascii_row(row * 2, mode, mut cells)
+	} else {
+		r.fill_braille_row(row * 4, mode, mut cells)
+	}
+}
+
+fn nearest_index(at int, source_size int, output_size int) int {
+	return int((i64(at) * source_size + source_size / 2) / output_size)
+}
+
+fn (r &Raster) row_offset(y int) int {
+	row := if r.source_height == r.height { y } else { nearest_index(y, r.source_height, r.height) }
+	return row * r.source_width * 3
+}
+
+fn (r &Raster) column_offset(x int) int {
+	return if r.x_offsets.len == 0 { x * 3 } else { r.x_offsets[x] }
+}
+
+fn (r &Raster) fill_ascii_row(y int, mode Mode, mut cells []Cell) {
+	top := r.row_offset(y)
+	bottom := r.row_offset(math.min(y + 1, r.height - 1))
+	color := mode.uses_color()
+	background := mode.uses_background()
+	for x in 0 .. cells.len {
+		column := r.column_offset(x)
+		top_rgb := r.pixel(top + column)
+		bottom_rgb := r.pixel(bottom + column)
+		mut sum := 0
+		for c in 0 .. 3 {
+			sum += int(top_rgb[c]) + int(bottom_rgb[c])
+		}
+		idx := math.min(sum / (6 * (255 / ascii_ramp.len)), ascii_ramp.len - 1)
+		glyph := ascii_ramp[idx]
+		mut colors := [2][3]u8{}
+		if color && (background || glyph != ` `) {
+			for c in 0 .. 3 {
+				colors[1][c] = u8((int(top_rgb[c]) + int(bottom_rgb[c])) / 2)
+				if background {
+					// Darken the same hue so the foreground glyph remains legible.
+					colors[0][c] = colors[1][c] / 2
+				}
+			}
+		}
+		cells[x] = Cell{glyph, colors}
+	}
+}
+
+fn (r &Raster) pixel(at int) [3]u8 {
+	return [r.rgb[at], r.rgb[at + 1], r.rgb[at + 2]]!
+}
+
+fn (r &Raster) fill_braille_row(y int, mode Mode, mut cells []Cell) {
+	rows := math.min(4, r.height - y)
+	mut offsets := [4]int{}
+	for dy in 0 .. rows {
+		offsets[dy] = r.row_offset(y + dy)
+	}
+	for column in 0 .. cells.len {
+		x := column * 2
+		left := r.column_offset(x)
+		right := if x + 1 < r.width { r.column_offset(x + 1) } else { -1 }
+		mut pixels := [8][3]u8{}
+		for dy in 0 .. rows {
+			pixels[dy * 2] = r.pixel(offsets[dy] + left)
+			if right >= 0 {
+				pixels[dy * 2 + 1] = r.pixel(offsets[dy] + right)
+			}
+		}
+		cells[column] = match mode {
+			.braille {
+				glyph, colors := color_cell(pixels)
+				Cell{glyph, colors}
+			}
+			.braille_foreground { foreground_cell(pixels) }
+			else { Cell{ glyph: mono_cell(pixels) } }
+		}
+	}
+}
+
+fn write_cells(mut out strings.Builder, cells []Cell, mode Mode) {
+	if mode == .ascii {
+		for cell in cells {
+			out.write_u8(cell.glyph)
+		}
+		return
+	}
+	mut previous := [2][3]u8{}
+	mut color_set := false
+	ascii := mode.is_ascii()
+	color := mode.uses_color()
+	background := mode.uses_background()
+	for cell in cells {
+		if color && (background || !ascii || cell.glyph != ` `) {
+			if !color_set || cell.colors[1] != previous[1] {
+				write_color(mut out, '\x1b[38;2;', cell.colors[1])
+			}
+			if background && (!color_set || cell.colors[0] != previous[0]) {
+				write_color(mut out, '\x1b[48;2;', cell.colors[0])
+			}
+			previous = cell.colors
+			color_set = true
+		}
+		if ascii {
+			out.write_u8(cell.glyph)
+		} else {
+			out.write_rune(rune(0x2800 + int(cell.glyph)))
+		}
+	}
+}
+
+fn foreground_cell(pixels [8][3]u8) Cell {
+	// Dither brightness into dots so solid colors still have visible foreground.
+	mut mask := u8(0)
+	mut sums := [3]int{}
+	mut count := 0
+	for i, rgb in pixels {
+		if 3 * int(rgb[0]) + 6 * int(rgb[1]) + int(rgb[2]) >= 10 * foreground_thresholds[i] {
+			mask |= braille_dots[i]
+			count++
+			for c in 0 .. 3 {
+				sums[c] += rgb[c]
+			}
+		}
+	}
+	mut colors := [2][3]u8{}
+	if count > 0 {
+		for c in 0 .. 3 {
+			colors[1][c] = u8(sums[c] / count)
+		}
+	}
+	return Cell{mask, colors}
 }
 
 fn mono_cell(pixels [8][3]u8) u8 {
@@ -158,6 +316,12 @@ fn color_cell(pixels [8][3]u8) (u8, [2][3]u8) {
 	return mask, colors
 }
 
-fn write_color(mut out strings.Builder, code int, color [3]u8) {
-	out.write_string('\x1b[${code};2;${color[0]};${color[1]};${color[2]}m')
+fn write_color(mut out strings.Builder, prefix string, color [3]u8) {
+	out.write_string(prefix)
+	out.write_u_decimal(color[0])
+	out.write_u8(`;`)
+	out.write_u_decimal(color[1])
+	out.write_u8(`;`)
+	out.write_u_decimal(color[2])
+	out.write_u8(`m`)
 }
