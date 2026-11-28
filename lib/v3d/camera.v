@@ -16,6 +16,7 @@ pub mut:
 mut:
 	yaw   f32 // Radians. Zero looks down -Z. Positive yaw turns right.
 	pitch f32 // Radians. Positive pitch looks up.
+	roll  f32
 }
 
 pub fn look_at(position Vec3, target Vec3, lens Lens) Camera {
@@ -25,6 +26,17 @@ pub fn look_at(position Vec3, target Vec3, lens Lens) Camera {
 	if delta.finite() && (horizontal > 0 || delta.y != 0) {
 		yaw := if horizontal > 0 { f32(math.atan2(delta.x, -delta.z)) } else { f32(0) }
 		camera.turn(yaw, f32(math.atan2(delta.y, horizontal)))
+	}
+	return camera
+}
+
+// look_at_with_up keeps the view aligned to the supplied up direction.
+pub fn look_at_with_up(position Vec3, target Vec3, up Vec3, lens Lens) Camera {
+	mut camera := look_at(position, target, lens)
+	right, upright, _ := camera.basis()
+	x, y := -up.dot(right), up.dot(upright)
+	if up.finite() && x * x + y * y > 1e-12 {
+		camera.roll = f32(math.atan2(x, y))
 	}
 	return camera
 }
@@ -45,7 +57,8 @@ pub fn (c Camera) forward() Vec3 {
 }
 
 pub fn (c Camera) right() Vec3 {
-	return vec3(math.cosf(c.yaw), 0, math.sinf(c.yaw))
+	right, _, _ := c.basis()
+	return right
 }
 
 pub fn (c Camera) up() Vec3 {
@@ -54,10 +67,15 @@ pub fn (c Camera) up() Vec3 {
 }
 
 fn (c Camera) basis() (Vec3, Vec3, Vec3) {
-	right := c.right()
+	right := vec3(math.cosf(c.yaw), 0, math.sinf(c.yaw))
 	level := math.cosf(c.pitch)
 	forward := vec3(right.z * level, math.sinf(c.pitch), -right.x * level)
-	return right, right.cross(forward), forward
+	up := right.cross(forward)
+	if c.roll == 0 {
+		return right, up, forward
+	}
+	sine, cosine := math.sinf(c.roll), math.cosf(c.roll)
+	return right.scale(cosine) + up.scale(sine), up.scale(cosine) - right.scale(sine), forward
 }
 
 // local_delta maps right, up and forward movement to world space.
