@@ -38,14 +38,18 @@ mut:
 }
 
 pub fn (mut jump CameraJump) start() {
-	if jump.height == 0 && jump.velocity == 0 {
+	if !jump.active() {
 		jump.velocity = jump_speed
 	}
 }
 
+pub fn (jump CameraJump) active() bool {
+	return jump.height != 0 || jump.velocity != 0
+}
+
 // advance adds a jump arc to the free camera's current movement.
 pub fn (mut jump CameraJump) advance(scene &v3d.Scene, mut camera v3d.Camera, dt f32) {
-	if (jump.height == 0 && jump.velocity == 0) || dt <= 0 {
+	if !jump.active() || dt <= 0 {
 		return
 	}
 	delta := math.max(-jump.height, (jump.velocity - 0.5 * jump_gravity * dt) * dt)

@@ -49,7 +49,21 @@ Run without `--interactive` to print one frame. The default uses ANSI 24-bit col
 
 ## SDL2 and V UI viewers
 
-Install the SDL2 development package and make sure `pkg-config` can find `sdl2`. Close the SDL2 window with Escape or the window close button.
+Both viewers start with animation running. The optional `seconds` argument sets the starting point on the animation timeline.
+
+| Input | Action |
+| --- | --- |
+| W / S | Move forward / backward |
+| A / D | Turn left / right |
+| Q / E | Strafe left / right |
+| N / P | Descend / rise |
+| K / J | Look up / down |
+| Arrow keys or left mouse drag | Look around |
+| Space | Jump |
+| T | Pause or resume animation |
+| Escape | Close the window |
+
+Install the SDL2 development package and make sure `pkg-config` can find `sdl2`.
 
 ```sh
 make render BACKEND=sdl

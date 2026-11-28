@@ -5,13 +5,7 @@ import strconv
 $if v3d_stiv ? {
 	import term
 	import v3d.stiv
-} $else $if v3d_sdl ? {
-	import v3d.sdl
-} $else $if v3d_vui ? {
-	import gg
-	import ui
-	import v3d.vui
-} $else {
+} $else $if !v3d_sdl ?&& !v3d_vui ? {
 	import v3d.image
 }
 
@@ -52,11 +46,7 @@ $if v3d_stiv ? {
 			return error(usage)
 		}
 		seconds := if args.len == 1 { strconv.atof64(args[0])! } else { 0.0 }
-		frame := snapshot(demo_width, demo_height, seconds)!
-		mut window := sdl.open('V3D · SDL2', 960, 640)!
-		defer { window.close() }
-		frame.present(mut window)!
-		window.wait_until_closed()!
+		run_sdl_viewer(seconds)!
 	}
 } $else $if v3d_vui ? {
 	const usage = 'Usage: vui [seconds]'
@@ -66,21 +56,7 @@ $if v3d_stiv ? {
 			return error(usage)
 		}
 		seconds := if args.len == 1 { strconv.atof64(args[0])! } else { 0.0 }
-		frame := snapshot(demo_width, demo_height, seconds)!
-		mut viewport := &vui.Presenter{}
-		frame.present(mut viewport)!
-		window := ui.window(
-			title:    'V3D · V UI'
-			width:    960
-			height:   640
-			bg_color: gg.black
-			layout:   ui.column(
-				widths:   [ui.stretch]
-				heights:  [ui.stretch]
-				children: [viewport.canvas('scene')]
-			)
-		)
-		ui.run(window)
+		run_vui_viewer(seconds)!
 	}
 } $else {
 	const usage = 'Usage: image [output.ppm|output.png|output.jpg] [seconds]'
