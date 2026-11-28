@@ -94,7 +94,12 @@ fn wheel_direction(event &tui.Event) tui.Direction {
 	if event.modifiers.has(.shift) && direction in [.up, .down] {
 		return if direction == .up { .left } else { .right }
 	}
-	return direction
+	// Turn in the direction of the swipe for horizontal terminal scrolling.
+	return match direction {
+		.left { .right }
+		.right { .left }
+		else { direction }
+	}
 }
 
 fn terminal_draw(data voidptr) {

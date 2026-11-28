@@ -172,9 +172,13 @@ fn test_throttle_fire_alias_and_both_wheel_axes() {
 	flight.scroll(&tui.Event{ typ: .mouse_scroll, utf8: '\x1b[<65;10;10M' })
 	assert math.abs(flight.plane.pitch - pitch) < 0.0001
 	flight.scroll(&tui.Event{ typ: .mouse_scroll, utf8: '\x1b[<67;10;10M' })
-	assert flight.plane.heading == wheel_turn_step
+	assert flight.plane.heading == -wheel_turn_step
 	flight.scroll(&tui.Event{ typ: .mouse_scroll, utf8: '\x1b[<66;10;10M' })
 	assert flight.plane.heading == 0
+	assert wheel_direction(&tui.Event{ direction: .left }) == .right
+	assert wheel_direction(&tui.Event{ direction: .right }) == .left
+	assert wheel_direction(&tui.Event{ direction: .up, modifiers: .shift }) == .left
+	assert wheel_direction(&tui.Event{ direction: .down, modifiers: .shift }) == .right
 }
 
 fn test_pitch_matches_yaw_through_turn_acceleration() {
