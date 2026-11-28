@@ -23,7 +23,9 @@ The example writes `cube.png` by default. It builds a cube from eight shared cor
 make flight
 ```
 
-The simulator opens in STIV with a chase camera. Each new game uses a fresh system seed to generate seas, forests, rocks, snow, and clouds at different altitudes. The sun sits low on the horizon. Terrain and clouds stream in as you fly. The 25 nearest chunks stay in memory, and revisiting an area generates the same landscape for that flight. The sea reflects the plane, and the camera frames the reflection on low approaches.
+The simulator opens in STIV with a chase camera. Use `make flight-sdl` for SDL2 or `make flight-vui` for V UI. The flight README covers the SDL2 resolution and controller bindings. [Flight README](../examples/flight/README.md)
+
+Each new game uses a fresh system seed to generate seas, forests, rocks, snow, and clouds at different altitudes. The sun sits low on the horizon. Terrain and clouds stream in as you fly. The 25 nearest chunks stay in memory, and revisiting an area generates the same landscape for that flight. The sea reflects the plane, and the camera frames the reflection on low approaches.
 
 | Keys | Action |
 | --- | --- |

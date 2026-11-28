@@ -66,15 +66,3 @@ fn minimap_index(delta v3d.Vec3) ?int {
 	}
 	return (mid_y + y) * minimap_width + mid_x + x
 }
-
-fn (mut flight Flight) write_minimap() {
-	if flight.rows < minimap_height || flight.columns < minimap_width + 18 {
-		return
-	}
-	cells := flight.minimap()
-	column := flight.columns - minimap_width + 1
-	for row in 0 .. minimap_height {
-		flight.terminal.set_cursor_position(column, row + 2)
-		flight.terminal.write(cells[row * minimap_width..(row + 1) * minimap_width].bytestr())
-	}
-}

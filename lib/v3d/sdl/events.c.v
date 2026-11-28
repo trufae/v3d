@@ -27,14 +27,37 @@ struct C.SDL_MouseMotionEvent {
 }
 
 @[typedef]
+struct C.SDL_MouseWheelEvent {
+	windowID  u32
+	x         int
+	y         int
+	direction u32
+}
+
+@[typedef]
+struct C.SDL_ControllerButtonEvent {
+	which  int
+	button u8
+}
+
+@[typedef]
+struct C.SDL_ControllerDeviceEvent {
+	which int
+}
+
+@[typedef]
 union C.SDL_Event {
-	type   u32
-	window C.SDL_WindowEvent
-	key    C.SDL_KeyboardEvent
-	motion C.SDL_MouseMotionEvent
+	type    u32
+	window  C.SDL_WindowEvent
+	key     C.SDL_KeyboardEvent
+	motion  C.SDL_MouseMotionEvent
+	wheel   C.SDL_MouseWheelEvent
+	cbutton C.SDL_ControllerButtonEvent
+	cdevice C.SDL_ControllerDeviceEvent
 }
 
 fn C.SDL_ClearError()
+fn C.SDL_GetModState() int
 fn C.SDL_WaitEvent(event &C.SDL_Event) int
 fn C.SDL_WaitEventTimeout(event &C.SDL_Event, timeout_ms int) int
 
@@ -48,6 +71,11 @@ pub enum EventKind {
 	focus_lost
 	minimized
 	restored
+	scroll
+	controller_down
+	controller_up
+	controller_added
+	controller_removed
 }
 
 pub struct Event {
@@ -55,8 +83,11 @@ pub:
 	kind     EventKind
 	key      int // SDL_Keycode, for key events.
 	repeated bool
-	dx       int // Relative motion while the left mouse button is down.
+	dx       int // Relative mouse drag or wheel motion.
 	dy       int
+	shift    bool
+	button   int // SDL_GameControllerButton.
+	device   int // Device index when added, instance ID for other controller events.
 }
 
 // wait_event reads one SDL event on the video thread. A negative timeout waits
@@ -95,6 +126,41 @@ pub fn (w &Window) wait_event(timeout_ms int) !Event {
 			motion := unsafe { event.motion }
 			if motion.windowID == window_id && motion.state & C.SDL_BUTTON_LMASK != 0 {
 				return Event{ kind: .drag, dx: motion.xrel, dy: motion.yrel }
+			}
+		}
+		C.SDL_MOUSEWHEEL {
+			wheel := unsafe { event.wheel }
+			if wheel.windowID == window_id {
+				sign := if wheel.direction == C.SDL_MOUSEWHEEL_FLIPPED { -1 } else { 1 }
+				return Event{
+					kind:  .scroll
+					dx:    wheel.x * sign
+					dy:    wheel.y * sign
+					shift: C.SDL_GetModState() & C.KMOD_SHIFT != 0
+				}
+			}
+		}
+		C.SDL_CONTROLLERBUTTONDOWN, C.SDL_CONTROLLERBUTTONUP {
+			button := unsafe { event.cbutton }
+			return Event{
+				kind:   if kind == C.SDL_CONTROLLERBUTTONDOWN {
+					.controller_down
+				} else {
+					.controller_up
+				}
+				button: int(button.button)
+				device: button.which
+			}
+		}
+		C.SDL_CONTROLLERDEVICEADDED, C.SDL_CONTROLLERDEVICEREMOVED {
+			device := unsafe { event.cdevice }
+			return Event{
+				kind:   if kind == C.SDL_CONTROLLERDEVICEADDED {
+					.controller_added
+				} else {
+					.controller_removed
+				}
+				device: device.which
 			}
 		}
 		C.SDL_WINDOWEVENT {

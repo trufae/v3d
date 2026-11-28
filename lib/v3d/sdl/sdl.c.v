@@ -42,14 +42,29 @@ mut:
 	height   int
 }
 
+@[params]
+pub struct WindowConfig {
+pub:
+	fullscreen bool
+}
+
 // open creates a resizable SDL2 window. Call SDL video operations on the main thread.
 pub fn open(title string, width int, height int) !&Window {
+	return open_with_config(title, width, height)
+}
+
+// open_with_config can start the window in desktop fullscreen mode.
+pub fn open_with_config(title string, width int, height int, config WindowConfig) !&Window {
 	C.SDL_SetMainReady()
 	if C.SDL_InitSubSystem(C.SDL_INIT_VIDEO) != 0 {
 		return sdl_error('initialize SDL video')
 	}
+	mut flags := u32(C.SDL_WINDOW_RESIZABLE | C.SDL_WINDOW_ALLOW_HIGHDPI)
+	if config.fullscreen {
+		flags |= u32(C.SDL_WINDOW_FULLSCREEN_DESKTOP)
+	}
 	window := C.SDL_CreateWindow(title.str, C.SDL_WINDOWPOS_CENTERED, C.SDL_WINDOWPOS_CENTERED,
-		width, height, C.SDL_WINDOW_RESIZABLE | C.SDL_WINDOW_ALLOW_HIGHDPI)
+		width, height, flags)
 	if window == unsafe { nil } {
 		err := sdl_error('create window')
 		C.SDL_QuitSubSystem(C.SDL_INIT_VIDEO)
@@ -81,18 +96,25 @@ pub fn (mut w Window) close() {
 
 // present uploads the packed RGB8 pixels and displays them with the frame's aspect ratio.
 pub fn (mut w Window) present(frame &v3d.Frame) ! {
-	if w.window == unsafe { nil } || frame.width <= 0 || frame.height <= 0 {
+	w.present_rgb(frame.rgb(), frame.width, frame.height)!
+}
+
+// present_rgb uploads a packed RGB8 image and preserves its aspect ratio.
+pub fn (mut w Window) present_rgb(rgb []u8, width int, height int) ! {
+	if w.window == unsafe { nil } || width <= 0 || height <= 0 {
 		return error('open a window and create a frame before presenting')
 	}
-	rgb := frame.rgb()
-	if frame.width != w.width || frame.height != w.height {
+	if rgb.len % 3 != 0 || i64(width) * height != rgb.len / 3 {
+		return error('frame dimensions do not match the RGB buffer')
+	}
+	if width != w.width || height != w.height {
 		texture := C.SDL_CreateTexture(w.renderer, C.SDL_PIXELFORMAT_RGB24,
-			C.SDL_TEXTUREACCESS_STREAMING, frame.width, frame.height)
+			C.SDL_TEXTUREACCESS_STREAMING, width, height)
 		if texture == unsafe { nil } {
 			return sdl_error('create RGB texture')
 		}
-		if C.SDL_UpdateTexture(texture, unsafe { nil }, &rgb[0], frame.width * 3) != 0
-			|| C.SDL_RenderSetLogicalSize(w.renderer, frame.width, frame.height) != 0 {
+		if C.SDL_UpdateTexture(texture, unsafe { nil }, &rgb[0], width * 3) != 0
+			|| C.SDL_RenderSetLogicalSize(w.renderer, width, height) != 0 {
 			err := sdl_error('set up frame texture')
 			C.SDL_DestroyTexture(texture)
 			return err
@@ -101,8 +123,8 @@ pub fn (mut w Window) present(frame &v3d.Frame) ! {
 			C.SDL_DestroyTexture(w.texture)
 		}
 		w.texture = texture
-		w.width, w.height = frame.width, frame.height
-	} else if C.SDL_UpdateTexture(w.texture, unsafe { nil }, &rgb[0], frame.width * 3) != 0 {
+		w.width, w.height = width, height
+	} else if C.SDL_UpdateTexture(w.texture, unsafe { nil }, &rgb[0], width * 3) != 0 {
 		return sdl_error('update frame texture')
 	}
 	w.repaint()!

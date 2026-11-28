@@ -4,12 +4,9 @@ import crypto.rand
 import examples.stivsettings
 import examples.termkeys
 import math
-import os
-import term
 import term.ui as tui
 import time
 import v3d
-import v3d.stiv
 
 const sky_color = v3d.Color{0.56, 0.85, 1.18}
 const fog_density = f32(0.003)
@@ -25,7 +22,6 @@ struct Flight {
 mut:
 	terrain_material v3d.Material
 	sun              v3d.Vec3
-	terminal         &tui.Context = unsafe { nil }
 	clock            time.StopWatch
 	keys             termkeys.Keys
 	settings         stivsettings.Settings
@@ -35,20 +31,23 @@ mut:
 	scene            v3d.Scene
 	frame            v3d.Frame
 	pixels           []u8
-	screen           stiv.Screen
-	columns          int
-	rows             int
 	combat           Combat
 }
 
 fn main() {
-	if os.is_atty(0) <= 0 || os.is_atty(1) <= 0 || os.getenv('TERM') == 'dumb' {
-		eprintln('Flight requires an interactive terminal on stdin and stdout.')
-		exit(1)
-	}
-	run_flight() or {
+	run() or {
 		eprintln(err)
 		exit(1)
+	}
+}
+
+fn run() ! {
+	$if v3d_sdl ? {
+		run_sdl_flight()!
+	} $else $if v3d_vui ? {
+		run_vui_flight()!
+	} $else {
+		run_terminal_flight()!
 	}
 }
 
@@ -103,82 +102,30 @@ fn fresh_seed() !u64 {
 	return rand.int_u64(u64(0xffffffffffffffff))
 }
 
-fn run_flight() ! {
-	mut flight := new_flight(fresh_seed()!)!
-	flight.terminal = tui.init(
-		user_data:        flight
-		init_fn:          start
-		frame_fn:         draw
-		event_fn:         event
-		cleanup_fn:       cleanup
-		frame_rate:       1_000_000
-		window_title:     'V3D Flight'
-		hide_cursor:      true
-		capture_events:   true
-		mouse_enabled:    true
-		skip_init_checks: true
-	)
-	flight.terminal.window_width, flight.terminal.window_height = term.get_terminal_size()
-	flight.terminal.run()!
-}
-
-fn start(data voidptr) {
-	mut flight := unsafe { &Flight(data) }
-	flight.keys.start(mut flight.terminal)
-	flight.clock = time.new_stopwatch()
-}
-
-fn cleanup(data voidptr) {
-	mut flight := unsafe { &Flight(data) }
-	termkeys.stop(mut flight.terminal)
-}
-
-fn event(event &tui.Event, data voidptr) {
-	mut flight := unsafe { &Flight(data) }
-	if event.typ == .mouse_scroll {
-		flight.scroll(event)
-		return
-	}
-	quit, presses := flight.keys.event(event, mut flight.terminal)
-	if quit {
-		cleanup(data)
-		exit(0)
-	}
-	now := time.sys_mono_now()
-	for code in presses {
-		flight.key_down(code, now) or {
-			cleanup(data)
-			eprintln(err)
-			exit(1)
-		}
-	}
-}
-
-fn (mut flight Flight) key_down(code tui.KeyCode, now u64) ! {
+fn (mut flight Flight) key_down(code tui.KeyCode, now u64) !bool {
 	if code in [.comma, .escape, .q] {
 		if !flight.keys.down(code, now) {
-			return
+			return false
 		}
 		if code == .q || (code == .escape && !flight.menu_open) {
-			termkeys.stop(mut flight.terminal)
-			exit(0)
+			return true
 		}
 		flight.menu_open = !flight.menu_open
 		flight.keys.stop_movement(flight_keys)
 		flight.clock.restart()
-		return
+		return false
 	}
 	if flight.menu_open {
 		if code in [._0, ._1, ._2, ._3, ._4, ._5, ._6, ._7, ._8, ._9] && flight.keys.down(code, now) {
 			flight.settings.adjust(code)
 		}
-		return
+		return false
 	}
 	if code in [.plus, .equal, .minus] && flight.plane.status == .flying {
 		change := if code == .minus { f32(-10) } else { f32(10) }
 		flight.plane.throttle = f32(math.clamp(flight.plane.throttle + change, min_cruise_speed,
 			max_cruise_speed))
-		return
+		return false
 	}
 	if code == .r && flight.plane.crashed() && flight.keys.down(code, now) {
 		flight.restart(fresh_seed()!)!
@@ -186,13 +133,13 @@ fn (mut flight Flight) key_down(code tui.KeyCode, now u64) ! {
 	if code in flight_keys && flight.keys.down(code, now) {
 		flight.keys.tap(code)
 	}
+	return false
 }
 
-fn (mut flight Flight) scroll(event &tui.Event) {
+fn (mut flight Flight) turn_with_wheel(direction tui.Direction) {
 	if flight.menu_open || flight.plane.status != .flying {
 		return
 	}
-	direction := wheel_direction(event)
 	match direction {
 		.up, .down {
 			turn := if direction == .up { wheel_turn_step } else { -wheel_turn_step }
@@ -204,33 +151,6 @@ fn (mut flight Flight) scroll(event &tui.Event) {
 			flight.plane.bank = f32(math.clamp(flight.plane.bank + turn * 2, -0.95, 0.95))
 		}
 		else {}
-	}
-}
-
-fn wheel_direction(event &tui.Event) tui.Direction {
-	mut direction := event.direction
-	// V 0.5.2 reports SGR horizontal wheel events as vertical. Read the raw button.
-	if event.utf8.starts_with('\x1b[<') {
-		button := event.utf8[3..].all_before(';').int()
-		direction = match button & 3 {
-			0 { tui.Direction.up }
-			1 { tui.Direction.down }
-			2 { tui.Direction.left }
-			else { tui.Direction.right }
-		}
-	}
-	if event.modifiers.has(.shift) && direction in [.up, .down] {
-		return if direction == .up { .left } else { .right }
-	}
-	return direction
-}
-
-fn draw(data voidptr) {
-	mut flight := unsafe { &Flight(data) }
-	flight.draw() or {
-		cleanup(data)
-		eprintln(err)
-		exit(1)
 	}
 }
 
@@ -264,97 +184,25 @@ fn (mut flight Flight) step(controls Controls, dt f32, firing bool) {
 	}
 }
 
-fn (mut flight Flight) draw() ! {
-	now := time.sys_mono_now()
-	if !flight.settings.frame_due(now) {
-		return
-	}
-	if !flight.menu_open {
-		flight.advance(now)
-	}
-	columns := math.min(flight.terminal.window_width - 1, 240)
-	total_rows := flight.terminal.window_height
-	if columns < 1 || total_rows < 1 {
-		time.sleep(10 * time.millisecond)
-		return
-	}
-	footer := if flight.menu_open { stivsettings.menu_rows } else { 2 }
-	rows := math.min(math.max(total_rows - footer - 1, 0), 100)
-	resized := columns != flight.columns || rows != flight.rows
-	if resized {
-		flight.screen.invalidate()
-		flight.columns, flight.rows = columns, rows
-	}
-	patch := flight.draw_scene(now)!
-	flight.terminal.write('\x1b[?2026h')
-	if resized {
-		flight.terminal.write('\x1b[2J')
-	}
-	flight.terminal.write(patch)
-	flight.write_hud()
-	flight.write_minimap()
-	flight.write_footer(total_rows)
-	flight.terminal.write('\x1b[?2026l')
-	flight.terminal.flush()
-}
-
-fn (mut flight Flight) draw_scene(now u64) !string {
-	if flight.rows < 1 {
-		return ''
-	}
-	mode := flight.settings.mode()
-	cell_width := if mode.is_ascii() { 1 } else { 2 }
-	width, height := flight.columns * cell_width, flight.rows * cell_width * 2
-	cap := math.max(1.0, math.max(f64(width) / 320, f64(height) / 200))
-	scale := f64(flight.settings.scale()) / (100 * cap)
-	flight.render(math.max(1, int(width * scale)), math.max(1, int(height * scale)))!
-	if !flight.menu_open && flight.plane.speed == boost_speed {
-		flight.paint_speed_lines(now)
-	}
-	return flight.screen.update_at(flight.pixels, flight.frame.width, flight.frame.height, width,
-		height, mode, 1)
-}
-
-fn (mut flight Flight) write_hud() {
+fn (flight &Flight) hud_text(counts_only bool) string {
 	combat := &flight.combat
 	gas := int(math.ceil(combat.gas))
-	bar := if flight.columns >= 70 {
-		' [' + '#'.repeat(combat.shield) + '-'.repeat(full_shield - combat.shield) + ']'
-	} else {
-		''
+	if counts_only {
+		return 'S ${combat.shield}/10 G ${gas}/10 B ${combat.ammo} Score ${combat.score} Lives ${combat.lives}'
 	}
-	mut line := 'Shield ${combat.shield}/10${bar}  Gas ${gas}/10  Bullets ${combat.ammo}  Score ${combat.score}  Lives ${combat.lives}'
-	if line.len > flight.columns {
-		line = 'S ${combat.shield}/10 G ${gas}/10 B ${combat.ammo} Score ${combat.score} Lives ${combat.lives}'
-	}
-	flight.status_line(1, line)
+	return 'Shield ${combat.shield}/10  Gas ${gas}/10  Bullets ${combat.ammo}  Score ${combat.score}  Lives ${combat.lives}'
 }
 
-fn (mut flight Flight) write_footer(total_rows int) {
-	first := flight.rows + 2
-	if first > total_rows {
-		return
-	}
-	if flight.menu_open {
-		flight.status_line(first, 'Graphics settings  (, or Esc to close)')
-		lines := flight.settings.lines()
-		for i in 0 .. math.min(lines.len, total_rows - first) {
-			flight.status_line(first + i + 1, lines[i])
-		}
-		return
-	}
-	if flight.combat.lives == 0 {
-		flight.status_line(first, 'GAME OVER  Final score ${flight.combat.score}  R new game')
-		if first < total_rows {
-			flight.status_line(first + 1, '')
-		}
-		return
-	}
+fn (flight &Flight) game_over_text() string {
+	return 'GAME OVER  Final score ${flight.combat.score}  R new game'
+}
+
+fn (flight &Flight) status_message() string {
 	mut status := match flight.plane.status {
-		.sea_crash { 'CRASHED INTO THE SEA  R restart' }
-		.terrain_crash { 'CRASHED INTO TERRAIN  R restart' }
-		.shot_down { 'SHOT DOWN  R restart' }
-		.midair_crash { 'MIDAIR COLLISION  R restart' }
+		.sea_crash { 'CRASHED INTO THE SEA' }
+		.terrain_crash { 'CRASHED INTO TERRAIN' }
+		.shot_down { 'SHOT DOWN' }
+		.midair_crash { 'MIDAIR COLLISION' }
 		.stalled { 'STALL  Recovering at ${int(service_ceiling - stall_drop)} m' }
 		.flying {
 			if flight.plane.speed == boost_speed {
@@ -370,16 +218,16 @@ fn (mut flight Flight) write_footer(total_rows int) {
 		&& flight.terrain.ground_at(flight.plane.chunk, flight.plane.position) <= 0 {
 		status += if status.len > 0 { '  LOW WATER' } else { 'LOW WATER' }
 	}
-	flight.status_line(first, 'Altitude ${math.max(0, int(flight.plane.position.y))} m  Speed ${int(flight.plane.speed)} m/s  ${status}')
-	if first < total_rows {
-		flight.status_line(first + 1, 'S/J climb  W/K dive  A/D turn  H/L bank  F/P fire  +/- speed  Space boost  , graphics  Q quit')
-	}
+	return status
 }
 
-fn (mut flight Flight) status_line(row int, text string) {
-	flight.terminal.set_cursor_position(1, row)
-	flight.terminal.write(text[..math.min(text.len, flight.columns)])
-	flight.terminal.write('\x1b[K')
+fn (flight &Flight) telemetry_text() string {
+	return 'Altitude ${math.max(0, int(flight.plane.position.y))} m  Speed ${int(flight.plane.speed)} m/s'
+}
+
+fn (flight &Flight) status_text() string {
+	restart := if flight.plane.crashed() { '  R restart' } else { '' }
+	return flight.telemetry_text() + '  ' + flight.status_message() + restart
 }
 
 fn (mut flight Flight) render(width int, height int) ! {
@@ -428,5 +276,12 @@ fn (mut flight Flight) render(width int, height int) ! {
 	flight.paint_airbursts(camera)
 	if flight.plane.crashed() {
 		flight.paint_crash(camera)
+	}
+}
+
+fn (mut flight Flight) render_at(width int, height int, now u64) ! {
+	flight.render(width, height)!
+	if !flight.menu_open && flight.plane.speed == boost_speed {
+		flight.paint_speed_lines(now)
 	}
 }

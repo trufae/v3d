@@ -30,11 +30,20 @@ pub fn stop(mut terminal tui.Context) {
 	}
 }
 
-fn (mut keys Keys) enable_releases() {
+pub fn (mut keys Keys) enable_releases() {
 	if !keys.releases {
 		keys.pressed.clear()
 		keys.releases = true
 	}
+}
+
+pub fn (mut keys Keys) up(code tui.KeyCode) {
+	keys.pressed.delete(int(code))
+}
+
+pub fn (mut keys Keys) clear() {
+	keys.pressed.clear()
+	keys.clear_taps()
 }
 
 // down returns true for a new press. Legacy repeats renew the hold timeout.
@@ -72,8 +81,7 @@ pub fn (mut keys Keys) stop_movement(codes []tui.KeyCode) {
 pub fn (mut keys Keys) event(event &tui.Event, mut terminal tui.Context) (bool, []tui.KeyCode) {
 	if event.code == .null {
 		if event.utf8 == '\x1b[O' {
-			keys.pressed.clear()
-			keys.clear_taps()
+			keys.clear()
 		} else if event.utf8 == '\x1b[I' {
 			terminal.hide_cursor()
 			terminal.flush()
@@ -87,7 +95,7 @@ pub fn (mut keys Keys) event(event &tui.Event, mut terminal tui.Context) (bool, 
 	}
 	if event.typ == .key_up {
 		keys.enable_releases()
-		keys.pressed.delete(int(event.code))
+		keys.up(event.code)
 		return false, []tui.KeyCode{}
 	}
 	if event.typ != .key_down {

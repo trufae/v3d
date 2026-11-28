@@ -88,15 +88,19 @@ pub fn (settings &Settings) lines() []string {
 	]
 }
 
-pub fn (mut settings Settings) frame_due(now u64) bool {
+pub fn (settings &Settings) frame_wait(now u64) time.Duration {
+	if settings.fps_cap() == 0 || now >= settings.next_frame {
+		return 0
+	}
+	return time.Duration(settings.next_frame - now)
+}
+
+pub fn (mut settings Settings) begin_frame(now u64) bool {
 	cap := settings.fps_cap()
 	if cap == 0 {
 		return true
 	}
 	if now < settings.next_frame {
-		// Wake periodically to service input even at low frame rates.
-		wait := time.Duration(i64(settings.next_frame - now))
-		time.sleep(math.max(time.millisecond, math.min(wait, 10 * time.millisecond)))
 		return false
 	}
 	interval := u64(time.second) / u64(cap)
@@ -106,6 +110,15 @@ pub fn (mut settings Settings) frame_due(now u64) bool {
 		settings.next_frame += interval
 	}
 	return true
+}
+
+pub fn (mut settings Settings) frame_due(now u64) bool {
+	if settings.begin_frame(now) {
+		return true
+	}
+	// Wake periodically to service input even at low frame rates.
+	time.sleep(math.max(time.millisecond, math.min(settings.frame_wait(now), 10 * time.millisecond)))
+	return false
 }
 
 fn on_off(enabled bool) string {

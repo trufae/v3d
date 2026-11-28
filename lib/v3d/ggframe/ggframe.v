@@ -19,20 +19,27 @@ mut:
 
 // present copies the frame into a reusable upload buffer. The next draw uploads it.
 pub fn (mut p Presenter) present(frame &v3d.Frame) ! {
-	if frame.width <= 0 || frame.height <= 0 {
+	p.present_rgb(frame.rgb(), frame.width, frame.height)!
+}
+
+// present_rgb stages a packed RGB8 image for the next draw.
+pub fn (mut p Presenter) present_rgb(rgb []u8, width int, height int) ! {
+	if width <= 0 || height <= 0 {
 		return error('create a frame before presenting')
 	}
-	count := frame.width * frame.height
+	if rgb.len % 3 != 0 || i64(width) * height != rgb.len / 3 {
+		return error('frame dimensions do not match the RGB buffer')
+	}
+	count := width * height
 	if p.rgba.len != count * 4 {
 		p.rgba = []u8{len: count * 4, init: 255}
 	}
-	rgb := frame.rgb()
 	for i in 0 .. count {
 		p.rgba[i * 4] = rgb[i * 3]
 		p.rgba[i * 4 + 1] = rgb[i * 3 + 1]
 		p.rgba[i * 4 + 2] = rgb[i * 3 + 2]
 	}
-	p.width, p.height = frame.width, frame.height
+	p.width, p.height = width, height
 	p.dirty = true
 }
 

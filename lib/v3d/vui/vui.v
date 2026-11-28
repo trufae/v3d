@@ -18,6 +18,11 @@ pub fn (mut p Presenter) present(frame &v3d.Frame) ! {
 	p.texture.present(frame)!
 }
 
+// present_rgb stages a packed RGB8 image for the next V UI redraw.
+pub fn (mut p Presenter) present_rgb(rgb []u8, width int, height int) ! {
+	p.texture.present_rgb(rgb, width, height)!
+}
+
 // canvas creates the widget for this presenter in a gg-backed V UI window.
 pub fn (mut p Presenter) canvas(id string) &ui.Canvas {
 	mut widget := ui.canvas(id: id, draw_fn: draw, clipping: true)
