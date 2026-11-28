@@ -2,7 +2,10 @@ module sdl
 
 import v3d
 
-#pkgconfig sdl2
+$if !v3d_sdl_explicit ? {
+	#pkgconfig sdl2
+}
+
 #flag -DSDL_MAIN_HANDLED
 #include <SDL.h>
 

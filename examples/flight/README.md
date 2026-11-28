@@ -25,6 +25,28 @@ Edit [sdl_config_d_v3d_sdl.c.v](sdl_config_d_v3d_sdl.c.v) and rebuild the SDL bi
 
 Flight uses the first SDL GameController it finds and supports plugging it in after launch. For a controller that exposes only a joystick interface, SDL can load a device mapping from `SDL_GAMECONTROLLERCONFIG`.
 
+## Build for Linux arm64
+
+The GKD Bubble workflow in `../cheapbin/Makefile.sdl` targets AArch64 Linux with an SDL2 development sysroot. Use an SDK or sysroot compatible with your firmware. The build uses SDL2 headers from that SDK or compatible upstream headers and links against an AArch64 Linux SDL2 library. Only the runtime library must be on the handheld. Flight has no direct ALSA dependency.
+
+With an AArch64 GNU toolchain and the target `pkg-config` wrapper from the Cheapbin workflow:
+
+```sh
+make flight-sdl-arm64
+```
+
+With Zig and a sysroot containing the SDL2 headers in `usr/include/SDL2` and the library in `usr/lib/aarch64-linux-gnu` or `usr/lib`:
+
+```sh
+make flight-sdl-arm64 \
+  ARM64_CC='zig cc -target aarch64-linux-gnu' \
+  SYSROOT=/path/to/gkd-sysroot
+```
+
+The target looks for `libSDL2.so` or the versioned `libSDL2-2.0.so.0` in those directories. You can override `ARM64_SDL_CFLAGS` and `ARM64_SDL_LIBS` for a different SDK layout. Use the same firmware-compatible libc and dynamic loader as your working handheld build.
+
+Copy `build/flight-sdl-aarch64` to the handheld and run it from the same SDL environment as Cheapbin. Flight generates its assets at runtime. If your launcher bundles shared libraries in a sibling `lib` directory, set `LD_LIBRARY_PATH` to include that directory before launching, as Cheapbin's launcher does.
+
 ## Controls
 
 | Action | Keyboard | Default SDL GameController | Binding |

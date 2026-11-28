@@ -2,13 +2,28 @@ V ?= v
 VFLAGS ?= -prod
 VUI_FLAGS ?= $(filter-out -prod,$(VFLAGS))
 BACKEND ?= image
+ARM64_CC ?= aarch64-linux-gnu-gcc
+ARM64_PKG_CFG ?= aarch64-linux-gnu-pkg-config
+SYSROOT ?=
 SOURCES = $(wildcard lib/v3d/*.v examples/demo/*.v) v3d/alias.v v.mod Makefile
 RENDER_SOURCES = $(SOURCES) $(wildcard examples/render/*.v)
 STIV_SOURCES = $(wildcard lib/v3d/stiv/*.v examples/termkeys/*.v examples/stivsettings/*.v)
 FLIGHT_SOURCES = $(wildcard lib/v3d/*.v examples/flight/*.v) $(STIV_SOURCES) v3d/alias.v v.mod Makefile
 FLIGHT_SDL_SOURCES = $(FLIGHT_SOURCES) $(wildcard lib/v3d/sdl/*.v)
 
-.PHONY: all check flight flight-sdl flight-vui native ppm render
+ifneq ($(strip $(SYSROOT)),)
+ARM64_SYSFLAGS = --sysroot="$(SYSROOT)"
+ARM64_SDL_DIRS = $(SYSROOT)/usr/lib/aarch64-linux-gnu $(SYSROOT)/usr/lib
+ARM64_SDL_LIB = $(firstword $(wildcard $(addsuffix /libSDL2.so,$(ARM64_SDL_DIRS))) \
+	$(wildcard $(addsuffix /libSDL2-2.0.so.0,$(ARM64_SDL_DIRS))))
+ARM64_SDL_CFLAGS ?= -I"$(SYSROOT)/usr/include/SDL2"
+ARM64_SDL_LIBS ?= $(if $(ARM64_SDL_LIB),"$(ARM64_SDL_LIB)",-lSDL2)
+else
+ARM64_SDL_CFLAGS ?= $(shell $(ARM64_PKG_CFG) --cflags sdl2)
+ARM64_SDL_LIBS ?= $(shell $(ARM64_PKG_CFG) --libs sdl2)
+endif
+
+.PHONY: all check flight flight-sdl flight-sdl-arm64 flight-vui native ppm render
 
 all: build/native build/demo.ppm
 
@@ -54,6 +69,15 @@ flight-sdl: build/flight-sdl
 build/flight-sdl: $(FLIGHT_SDL_SOURCES)
 	@mkdir -p build
 	$(V) $(VFLAGS) -d v3d_sdl -o $@ examples/flight
+
+flight-sdl-arm64:
+	@mkdir -p build
+	@printf '%s\n' '#!/bin/sh' 'exec $(ARM64_CC) "$$@"' > build/flight-sdl-aarch64-cc
+	@chmod +x build/flight-sdl-aarch64-cc
+	$(V) $(VFLAGS) -os linux -arch arm64 -d v3d_sdl -d v3d_sdl_explicit \
+		-cc "$(CURDIR)/build/flight-sdl-aarch64-cc" \
+		-cflags '$(ARM64_SYSFLAGS) $(ARM64_SDL_CFLAGS)' -ldflags '$(ARM64_SDL_LIBS)' \
+		-o build/flight-sdl-aarch64 examples/flight
 
 flight-vui: build/flight-vui
 	./build/flight-vui
