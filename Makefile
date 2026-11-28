@@ -27,6 +27,9 @@ build/stiv build/sdl: $(RENDER_SOURCES)
 	@mkdir -p build
 	$(V) $(VFLAGS) -d v3d_$(@F) -o $@ examples/render
 
+clean:
+	rm -rf build
+
 render: build/$(BACKEND)
 
 check:
