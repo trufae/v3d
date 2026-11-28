@@ -1,6 +1,6 @@
 # V3D Flight
 
-Fly a chase-camera plane over procedurally generated terrain and sea. Shoot down enemy aircraft and collect the shield, gas, and ammo they drop. You have three lives per game.
+Fly a chase-camera plane over procedurally generated terrain and sea. Shoot down enemy aircraft and collect the shield, gas, and ammo they drop. Enemy shots cost one shield point and ramming costs two. You have three lives per game.
 
 ## Run locally
 

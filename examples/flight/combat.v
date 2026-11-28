@@ -171,7 +171,10 @@ fn (mut combat Combat) check_ramming(mut player Plane, previous WorldPoint, terr
 	current := enemy.plane.location().relative_to(old.chunk)
 	combat.enemy_destroyed(old.moved((current - old.position).scale(nearest)), terrain)
 	combat.enemies.delete(first)
-	player.crash(Impact{.midair_crash, from + (player.position - from).scale(nearest)})
+	combat.shield = math.max(0, combat.shield - 2)
+	if combat.shield == 0 {
+		player.crash(Impact{.midair_crash, from + (player.position - from).scale(nearest)})
+	}
 }
 
 fn (mut combat Combat) spawn_enemy(player &Plane, terrain &Terrain) {

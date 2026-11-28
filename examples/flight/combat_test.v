@@ -115,24 +115,36 @@ fn test_minimap_is_north_up_across_chunk_boundaries() {
 	assert cells[4 * minimap_width + 12] == `B`
 }
 
-fn test_midair_collision_destroys_both_planes_and_keeps_drops_after_respawn() {
-	for gap in [f32(14), 0] {
+fn test_midair_collision_costs_two_shield_points_and_keeps_drops_after_respawn() {
+	for shield in [full_shield, 2, 1] {
 		mut flight := new_flight(123)!
 		flight.plane = Plane{ position: v3d.vec3(96, 280, 95) }
-		enemy := Plane{ position: v3d.vec3(96, 280 + gap, 75), heading: f32(math.pi), speed: enemy_speed }
+		flight.combat.shield = shield
+		enemy := Plane{ position: v3d.vec3(96, 280, 75), heading: f32(math.pi), speed: enemy_speed }
 		flight.combat.enemies = [Enemy{ plane: enemy, previous: enemy.location() }]
 		flight.step(Controls{}, 0.15, false)
-		if gap > 0 {
-			assert flight.plane.status == .flying && flight.combat.enemies.len == 1
-			continue
-		}
-		assert flight.plane.status == .midair_crash && flight.combat.lives == 2
+		assert flight.combat.shield == math.max(0, shield - 2)
 		assert flight.combat.enemies.len == 0 && flight.combat.score == 100
 		drops := flight.combat.pickups.len
 		assert drops >= 1 && drops <= 3
-		flight.combat.next_life()
-		assert flight.combat.pickups.len == drops && flight.combat.score == 100
+		if shield <= 2 {
+			assert flight.plane.status == .midair_crash && flight.combat.lives == 2
+			flight.restart(456)!
+			assert flight.combat.pickups.len == drops && flight.combat.score == 100
+		} else {
+			assert flight.plane.status == .flying && flight.combat.lives == 3
+		}
 	}
+}
+
+fn test_midair_near_miss_preserves_shield() {
+	mut flight := new_flight(123)!
+	flight.plane = Plane{ position: v3d.vec3(96, 280, 95) }
+	enemy := Plane{ position: v3d.vec3(96, 294, 75), heading: f32(math.pi), speed: enemy_speed }
+	flight.combat.enemies = [Enemy{ plane: enemy, previous: enemy.location() }]
+	flight.step(Controls{}, 0.15, false)
+	assert flight.plane.status == .flying && flight.combat.enemies.len == 1
+	assert flight.combat.shield == full_shield
 }
 
 fn test_throttle_fire_alias_and_both_wheel_axes() {

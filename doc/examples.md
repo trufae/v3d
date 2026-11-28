@@ -47,7 +47,7 @@ The plane starts and respawns on a course with a clear stretch of terrain ahead.
 
 Hold a pitch key to fly a full vertical loop. Release it to level out. The aircraft descends more slowly near the sea, and the altitude readout shows a LOW WATER warning below 22 m.
 
-Red enemy planes turn toward you and fire red-orange tracers. Each hit takes one shield point, flashes at the impact, and knocks your plane slightly off course. It takes three hits to destroy an enemy and earn 100 points. Ramming destroys both planes. Each destroyed enemy explodes and drops one to three floating supplies. Fly through cyan boxes for shield, green for gas, and yellow for bullets.
+Red enemy planes turn toward you and fire red-orange tracers. Each hit takes one shield point, flashes at the impact, and knocks your plane slightly off course. It takes three hits to destroy an enemy and earn 100 points. Ramming destroys the enemy and costs two shield points. Your plane crashes if its shield reaches zero. Each destroyed enemy explodes and drops one to three floating supplies. Fly through cyan boxes for shield, green for gas, and yellow for bullets.
 
 The top row shows shield, gas, bullets, score, and lives. The north-up minimap uses dots for enemies, an arrow for your plane, and `S`, `G`, and `B` for shield, gas, and bullet drops. Gas drains in flight, burns faster during boost, and leaves the plane gliding when empty. You start with three lives and lose one each time the plane is destroyed. A new life starts at a different position in the current world, with replenished supplies and your score and dropped items available. The game ends when the lives counter reaches zero.
 
