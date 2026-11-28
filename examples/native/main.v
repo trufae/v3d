@@ -16,7 +16,7 @@ mut:
 	camera    v3d.Camera
 	keys      map[int]bool
 	redraw    Redraw
-	playing   bool
+	playing   bool = true
 	clip_time f64
 }
 

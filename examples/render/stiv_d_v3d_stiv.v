@@ -2,7 +2,6 @@ module main
 
 import examples.demo
 import math
-import os
 import term
 import term.ui as tui
 import time
@@ -46,9 +45,6 @@ mut:
 }
 
 fn run_stiv_viewer(mode stiv.Mode, seconds f64) ! {
-	if os.is_atty(0) <= 0 || os.is_atty(1) <= 0 || os.getenv('TERM') == 'dumb' {
-		return error('interactive STIV requires a terminal on stdin and stdout')
-	}
 	mut viewer := &StivViewer{
 		ascii:            mode.is_ascii()
 		color:            mode !in [.braille_mono, .ascii]

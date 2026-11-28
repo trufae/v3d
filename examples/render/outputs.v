@@ -3,6 +3,7 @@ module main
 import strconv
 
 $if v3d_stiv ? {
+	import os
 	import term
 	import v3d.stiv
 } $else $if !v3d_sdl ?&& !v3d_vui ? {
@@ -10,11 +11,11 @@ $if v3d_stiv ? {
 }
 
 $if v3d_stiv ? {
-	const usage = 'Usage: stiv [--interactive] [braille|fg|mono|ascii|ascii-color|ascii-bg] [seconds]'
+	const usage = 'Usage: stiv [--once] [braille|fg|mono|ascii|ascii-color|ascii-bg] [seconds]'
 
 	fn run(args []string) ! {
-		interactive := args.len > 0 && args[0] == '--interactive'
-		params := if interactive { args[1..] } else { args }
+		flag := args[0] or { '' }
+		params := if flag in ['--once', '--interactive'] { args[1..] } else { args }
 		if params.len > 2 {
 			return error(usage)
 		}
@@ -28,9 +29,14 @@ $if v3d_stiv ? {
 			else { return error(usage) }
 		}
 		seconds := if params.len == 2 { strconv.atof64(params[1])! } else { 0.0 }
-		if interactive {
-			run_stiv_viewer(mode, seconds)!
-			return
+		if flag != '--once' {
+			if os.is_atty(0) > 0 && os.is_atty(1) > 0 && os.getenv('TERM') != 'dumb' {
+				run_stiv_viewer(mode, seconds)!
+				return
+			}
+			if flag == '--interactive' {
+				return error('interactive STIV requires a terminal on stdin and stdout')
+			}
 		}
 		columns, rows := term.get_terminal_size()
 		width, height := stiv_frame_size(columns, rows - 1, mode)

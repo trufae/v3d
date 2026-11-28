@@ -25,8 +25,8 @@ make render BACKEND=image
 
 ```sh
 make render BACKEND=stiv
-./build/stiv --interactive
-./build/stiv --interactive mono 1.1
+./build/stiv
+./build/stiv mono 1.1
 ```
 
 The interactive viewer starts with animation running and fits the scene to the terminal as you resize it. The footer shows the measured render FPS. Hold **W/S** to move, **A/D** to turn, **Q/E** to strafe, and **N/P** to change altitude. Use **K/J** to look up/down, or use the arrow keys. **Space** jumps, **T** toggles animation, and **Escape** quits.
@@ -39,11 +39,10 @@ Press **7** to toggle background color for truecolor Braille and ASCII, **8** to
 
 Press **0** to cycle the FPS cap through **Max**, **10**, **20**, **30**, and **60**. The viewer starts capped at 30 FPS and sleeps between capped frames. Max renders as fast as the renderer and terminal can keep up.
 
-Run without `--interactive` to print one frame. The default uses ANSI 24-bit color with Unicode Braille. Use `fg` for foreground-only Braille, `mono` for monochrome Braille, `ascii` for monochrome ASCII, `ascii-color` for foreground-only ASCII, or `ascii-bg` for ASCII with both colors.
+Use `--once` to print a single frame. STIV also prints a single frame automatically when running without an interactive terminal. The default uses ANSI 24-bit color with Unicode Braille. Use `fg` for foreground-only Braille, `mono` for monochrome Braille, `ascii` for monochrome ASCII, `ascii-color` for foreground-only ASCII, or `ascii-bg` for ASCII with both colors.
 
 ```sh
-./build/stiv
-./build/stiv mono 1.1
+./build/stiv --once mono 1.1
 ./build/stiv ascii > /tmp/gallery.txt
 ```
 
@@ -82,7 +81,7 @@ Each build of `examples/render` includes the selected presenter. For direct `v` 
 
 ## Native viewer
 
-The native `gg` viewer starts paused and renders again when the camera or animation changes. Resizing reuses the uploaded texture. Active rendering targets 30 fps.
+The native `gg` viewer starts with animation running and renders again when the camera or animation changes. Resizing reuses the uploaded texture. Active rendering targets 30 fps.
 
 | Keys | Action |
 | --- | --- |

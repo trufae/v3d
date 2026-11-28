@@ -25,16 +25,16 @@ fn test_redraw_only_when_needed() {
 fn test_viewer_only_schedules_updates_while_moving() {
 	mut app := App{ scene: demo.scene()!, camera: demo.camera() }
 	assert app.redraw.next() == .render
-	assert !app.advance(1.0 / 30)
-	assert app.redraw.next() == .skip
-	app.playing = true
 	assert app.advance(1.0 / 30)
 	assert app.clip_time > 0 && app.redraw.next() == .render
 	app.redraw.hidden = true
 	assert !app.advance(1.0 / 30)
 	assert app.redraw.next() == .skip
 	app.redraw.hidden = false
-	app.playing = false
+	event(&gg.Event{ typ: .key_down, key_code: .space }, mut app)
+	paused_at := app.clip_time
+	assert !app.advance(1.0 / 30)
+	assert app.clip_time == paused_at && app.redraw.next() == .skip
 	event(&gg.Event{ typ: .key_down, key_code: .a }, mut app)
 	assert app.advance(1.0 / 30)
 	assert app.redraw.next() == .render
