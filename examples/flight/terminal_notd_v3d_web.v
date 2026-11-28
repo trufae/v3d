@@ -43,7 +43,7 @@ fn run_terminal_flight() ! {
 fn terminal_start(data voidptr) {
 	mut flight := unsafe { &TerminalFlight(data) }
 	flight.game.keys.start(mut flight.terminal)
-	flight.game.clock = time.new_stopwatch()
+	flight.game.last_tick = time.sys_mono_now()
 }
 
 fn terminal_cleanup(data voidptr) {

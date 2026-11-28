@@ -14,6 +14,15 @@ Run these commands from the repository root with V 0.5.2.
 
 SDL2 needs its development headers and library. For a native build, check that `pkg-config --cflags --libs sdl2` resolves the SDL2 installation for your host. V UI needs the `ui` module, installed with `v install ui`. The terminal build uses V's standard library and an interactive terminal.
 
+## Run in a browser
+
+With Emscripten's `emcc` on your path, run `make flight-web` from the repository root. The build uses V's `wasm32_emscripten` target and writes `flight.wasm` and its loader into `examples/flight/web/`. Serve the folder over HTTP and open `http://localhost:4001/`.
+
+```sh
+cd examples/flight/web
+v -http
+```
+
 ## Configure SDL2 for a handheld
 
 Edit [sdl_config_d_v3d_sdl.c.v](sdl_config_d_v3d_sdl.c.v) and rebuild the SDL binary.

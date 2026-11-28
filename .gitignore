@@ -1,2 +1,4 @@
 /build/
 /v3d.ppm
+/examples/flight/web/flight-runtime.js
+/examples/flight/web/flight.wasm

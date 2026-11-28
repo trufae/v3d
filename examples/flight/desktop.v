@@ -2,11 +2,13 @@ module main
 
 import math
 import term.ui as tui
-import time
 
-$if v3d_sdl ?|| v3d_vui ? {
+$if v3d_sdl ?|| v3d_vui ?|| v3d_web ? {
 	const desktop_width = 384
 	const desktop_height = 256
+}
+
+$if v3d_sdl ?|| v3d_vui ? {
 	const desktop_window_width = 960
 	const desktop_window_height = 640
 }
@@ -25,14 +27,13 @@ mut:
 	selection int
 }
 
-$if v3d_sdl ?|| v3d_vui ? {
+$if v3d_sdl ?|| v3d_vui ?|| v3d_web ? {
 	fn new_desktop_flight(width int, height int, restart_label string) !DesktopFlight {
 		if width < 240 || height < 160 || width > 4096 || height > 4096 {
 			return error('Flight framebuffer must be between 240x160 and 4096x4096')
 		}
 		mut game := new_flight(fresh_seed()!)!
 		game.keys.enable_releases()
-		game.clock = time.new_stopwatch()
 		return DesktopFlight{
 			width:         width
 			height:        height
@@ -50,10 +51,10 @@ fn (flight &DesktopFlight) active() bool {
 fn (mut flight DesktopFlight) set_hidden(hidden bool) {
 	flight.hidden = hidden
 	flight.game.keys.clear()
-	flight.game.clock.restart()
+	flight.game.last_tick = 0
 }
 
-fn (mut flight DesktopFlight) key_down(code tui.KeyCode, repeated bool) !bool {
+fn (mut flight DesktopFlight) key_down(code tui.KeyCode, repeated bool, now u64) !bool {
 	if code == .null || (repeated && code !in [.plus, .equal, .minus]) {
 		return false
 	}
@@ -78,7 +79,7 @@ fn (mut flight DesktopFlight) key_down(code tui.KeyCode, repeated bool) !bool {
 			else {}
 		}
 	}
-	quit := flight.game.key_down(code, time.sys_mono_now())!
+	quit := flight.game.key_down(code, now)!
 	flight.dirty = true
 	return quit
 }
@@ -95,6 +96,11 @@ fn (mut flight DesktopFlight) scroll(x f32, y f32, shift bool) {
 }
 
 fn (mut flight DesktopFlight) draw[T](mut output T, now u64) ! {
+	flight.draw_frame(now)!
+	output.present_rgb(flight.pixels, flight.width, flight.height)!
+}
+
+fn (mut flight DesktopFlight) draw_frame(now u64) ! {
 	if !flight.game.menu_open {
 		flight.game.advance(now)
 	}
@@ -117,7 +123,6 @@ fn (mut flight DesktopFlight) draw[T](mut output T, now u64) ! {
 		}
 	}
 	flight.draw_hud()
-	output.present_rgb(flight.pixels, flight.width, flight.height)!
 	flight.dirty = false
 }
 

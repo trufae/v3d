@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>V3D Flight</title>
+  <style>
+    :root { color-scheme: dark; font: 1rem system-ui, sans-serif; }
+    body { margin: 0; background: #0d151e; color: #eef5fb; }
+    main { min-height: 100svh; display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 1rem; box-sizing: border-box; }
+    .viewport { width: min(100%, max(20rem, calc((100svh - 8rem) * 1.5))); position: relative; }
+    canvas { display: block; width: 100%; height: auto; background: #172a3b; image-rendering: pixelated; }
+    .overlay { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; padding: 1rem; background: #0d151ebd; }
+    [hidden] { display: none; }
+    h1, p { margin: 0; }
+    h1 { font-size: clamp(1.5rem, 6vw, 3rem); }
+    button { font: inherit; color: #0d151e; background: #c4eaff; border: 0; border-radius: .25rem; padding: .65rem 1.2rem; cursor: pointer; font-weight: 650; }
+    button:disabled { cursor: wait; opacity: .65; }
+    .controls { text-align: center; color: #c1d0dc; line-height: 1.5; }
+    kbd { color: #eef5fb; font-size: 1em; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="viewport">
+      <canvas id="flight" width="384" height="256" tabindex="0" aria-label="V3D Flight game screen" aria-describedby="controls"></canvas>
+      <section class="overlay" id="overlay" aria-labelledby="title">
+        <h1 id="title">V3D Flight</h1>
+        <p id="status" role="status">Loading game…</p>
+        <button id="start" disabled>Start flight</button>
+      </section>
+    </div>
+    <p class="controls" id="controls">
+      <kbd>Arrow keys</kbd> steer · <kbd>F</kbd> fires · <kbd>Space</kbd> boosts ·
+      <kbd>R</kbd> restarts after a crash · <kbd>,</kbd> opens graphics settings
+    </p>
+  </main>
+  <script>
+    if (location.protocol === 'file:') {
+      document.querySelector('#status').textContent = 'Run v -http in this folder, then open http://localhost:4001/.';
+    } else {
+      import('./flight.js').catch((error) => {
+        document.querySelector('#status').textContent = 'Could not load flight.js.';
+        console.error(error);
+      });
+    }
+  </script>
+</body>
+</html>

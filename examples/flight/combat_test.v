@@ -73,7 +73,6 @@ fn test_boost_uses_more_gas_and_flying_through_drops_restores_supplies() {
 
 fn test_each_crash_costs_one_life_and_game_over_resets_score() {
 	mut flight := new_flight(123)!
-	flight.clock = time.new_stopwatch()
 	flight.combat.score = 200
 	for remaining in [2, 1, 0] {
 		flight.plane.position = v3d.vec3(96, -1, 96)
@@ -150,7 +149,6 @@ fn test_midair_near_miss_preserves_shield() {
 fn test_throttle_fire_alias_and_both_wheel_axes() {
 	mut flight := new_flight(123)!
 	flight.plane = Plane{ position: v3d.vec3(96, 200, 96) }
-	flight.clock = time.new_stopwatch()
 	now := time.sys_mono_now()
 	flight.key_down(.plus, now)!
 	flight.key_down(.plus, now)!
@@ -197,7 +195,6 @@ fn test_pitch_matches_yaw_through_turn_acceleration() {
 
 fn test_new_game_rebuilds_world_and_encounters_from_the_new_seed() {
 	mut flight := new_flight(123)!
-	flight.clock = time.new_stopwatch()
 	old_texture := flight.terrain_material.texture.sample(0.15, 0.27)
 	flight.terrain.stream(ChunkCoord{})
 	player := Plane{ position: v3d.vec3(96, 160, 96) }

@@ -53,7 +53,7 @@ fn run_vui_flight() ! {
 		}
 	}
 	window.ui.gg.window.swap_interval = window.ui.gg.config.swap_interval
-	app.flight.game.clock.restart()
+	app.flight.game.last_tick = time.sys_mono_now()
 	ui.run(window)
 	if failure := app.failure {
 		return failure
@@ -63,7 +63,8 @@ fn run_vui_flight() ! {
 fn (mut app VuiFlight) event(e &gg.Event, window &ui.Window) ! {
 	match e.typ {
 		.key_down {
-			if !app.flight.hidden && app.flight.key_down(vui_flight_key(e.key_code), e.key_repeat)! {
+			if !app.flight.hidden
+				&& app.flight.key_down(vui_flight_key(e.key_code), e.key_repeat, time.sys_mono_now())! {
 				window.ui.gg.quit()
 			}
 		}

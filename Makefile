@@ -2,6 +2,10 @@ V ?= v
 VFLAGS ?= -prod
 VUI_FLAGS ?= $(filter-out -prod,$(VFLAGS))
 BACKEND ?= image
+EMCC ?= emcc
+WEB_LIBGC ?= $(shell $(V) env VROOT)/thirdparty/libgc
+WEB_DIR = examples/flight/web
+WEB_BUILD = build/flight-web
 ARM64_CC ?= aarch64-linux-gnu-gcc
 ARM64_PKG_CFG ?= aarch64-linux-gnu-pkg-config
 SYSROOT ?=
@@ -23,7 +27,7 @@ ARM64_SDL_CFLAGS ?= $(shell $(ARM64_PKG_CFG) --cflags sdl2)
 ARM64_SDL_LIBS ?= $(shell $(ARM64_PKG_CFG) --libs sdl2)
 endif
 
-.PHONY: all check flight flight-sdl flight-sdl-arm64 flight-vui native ppm render
+.PHONY: all check flight flight-sdl flight-sdl-arm64 flight-vui flight-web native ppm render
 
 all: build/native build/demo.ppm
 
@@ -85,6 +89,25 @@ flight-vui: build/flight-vui
 build/flight-vui: $(FLIGHT_SOURCES) $(wildcard lib/v3d/vui/*.v lib/v3d/ggframe/*.v)
 	@mkdir -p build
 	$(V) $(VUI_FLAGS) -d v3d_vui -o $@ examples/flight
+
+flight-web:
+	@mkdir -p $(WEB_BUILD)
+	$(V) $(VFLAGS) -os wasm32_emscripten -cc "$(EMCC)" -gc none -enable-globals \
+		-d v3d_web -d no_segfault_handler -o $(WEB_BUILD)/generated.c examples/flight
+	# The V C preamble can include ptrace.h, which the Emscripten SDK lacks.
+	sed '/^#include <sys\/ptrace.h>$$/d' $(WEB_BUILD)/generated.c > $(WEB_BUILD)/game.c
+	$(EMCC) -O2 -I"$(WEB_LIBGC)/include" -include examples/flight/web_heap.h \
+		-c $(WEB_BUILD)/game.c -o $(WEB_BUILD)/game.o
+	$(EMCC) -O2 -I"$(WEB_LIBGC)/include" -c examples/flight/web_heap.c -o $(WEB_BUILD)/heap.o
+	# Emscripten 3.1.67's clang crashes when optimizing the bundled collector.
+	$(EMCC) -O0 -I"$(WEB_LIBGC)/include" -DALL_INTERIOR_POINTERS=1 -DGC_BUILTIN_ATOMIC=1 \
+		-c "$(WEB_LIBGC)/gc.c" -o $(WEB_BUILD)/gc.o
+	$(EMCC) -O2 $(WEB_BUILD)/game.o $(WEB_BUILD)/heap.o $(WEB_BUILD)/gc.o \
+		-sMODULARIZE=1 -sEXPORT_ES6=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1048576 \
+		-sEXPORTED_FUNCTIONS='["_main","_flight_init","_flight_width","_flight_height","_flight_frame","_flight_key","_flight_scroll","_flight_visibility","_flight_collect"]' \
+		-o $(WEB_BUILD)/flight.mjs
+	cp $(WEB_BUILD)/flight.mjs $(WEB_DIR)/flight-runtime.js
+	cp $(WEB_BUILD)/flight.wasm $(WEB_DIR)/flight.wasm
 
 build/demo.ppm: build/ppm
 	./build/ppm $@

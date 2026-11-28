@@ -1,10 +1,8 @@
 module stivsettings
 
-import math
 import term.ui as tui
 import time
 import v3d
-import v3d.stiv
 
 pub const menu_rows = 10
 const raster_scales = [100, 90, 80, 75, 67, 60, 50, 40, 33, 25]!
@@ -22,30 +20,12 @@ mut:
 	next_frame       u64
 }
 
-pub fn from_mode(mode stiv.Mode) Settings {
-	return Settings{
-		ascii:            mode.is_ascii()
-		color:            mode !in [.braille_mono, .ascii]
-		background_color: mode !in [.braille_foreground, .ascii_color]
-	}
-}
-
 pub fn (settings &Settings) scale() int {
 	return raster_scales[settings.scale_index]
 }
 
 pub fn (settings &Settings) fps_cap() int {
 	return fps_caps[settings.cap_index]
-}
-
-pub fn (settings &Settings) mode() stiv.Mode {
-	if !settings.color {
-		return if settings.ascii { .ascii } else { .braille_mono }
-	}
-	if settings.ascii {
-		return if settings.background_color { .ascii_background } else { .ascii_color }
-	}
-	return if settings.background_color { .braille } else { .braille_foreground }
 }
 
 pub fn (mut settings Settings) adjust(code tui.KeyCode) bool {
@@ -110,15 +90,6 @@ pub fn (mut settings Settings) begin_frame(now u64) bool {
 		settings.next_frame += interval
 	}
 	return true
-}
-
-pub fn (mut settings Settings) frame_due(now u64) bool {
-	if settings.begin_frame(now) {
-		return true
-	}
-	// Wake periodically to service input even at low frame rates.
-	time.sleep(math.max(time.millisecond, math.min(settings.frame_wait(now), 10 * time.millisecond)))
-	return false
 }
 
 fn on_off(enabled bool) string {

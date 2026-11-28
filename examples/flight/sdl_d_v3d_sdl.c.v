@@ -63,11 +63,11 @@ fn (mut input SdlFlightInput) press(mut flight DesktopFlight, id i64, code tui.K
 		if id !in input.held {
 			return false
 		}
-		return flight.key_down(code, true)
+		return flight.key_down(code, true, time.sys_mono_now())
 	}
 	already_held := code in input.held.values()
 	input.held[id] = code
-	return !already_held && flight.key_down(code, false)!
+	return !already_held && flight.key_down(code, false, time.sys_mono_now())!
 }
 
 fn run_sdl_flight() ! {
@@ -90,7 +90,7 @@ fn run_sdl_flight() ! {
 	now := time.sys_mono_now()
 	flight.draw(mut window, now)!
 	flight.game.settings.begin_frame(now)
-	flight.game.clock.restart()
+	flight.game.last_tick = time.sys_mono_now()
 	for {
 		wait := flight.game.settings.frame_wait(time.sys_mono_now())
 		timeout := if flight.active() {

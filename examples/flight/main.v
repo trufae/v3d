@@ -1,6 +1,5 @@
 module main
 
-import crypto.rand
 import examples.stivsettings
 import examples.termkeys
 import math
@@ -22,7 +21,7 @@ struct Flight {
 mut:
 	terrain_material v3d.Material
 	sun              v3d.Vec3
-	clock            time.StopWatch
+	last_tick        u64
 	keys             termkeys.Keys
 	settings         stivsettings.Settings
 	menu_open        bool
@@ -32,23 +31,6 @@ mut:
 	frame            v3d.Frame
 	pixels           []u8
 	combat           Combat
-}
-
-fn main() {
-	run() or {
-		eprintln(err)
-		exit(1)
-	}
-}
-
-fn run() ! {
-	$if v3d_sdl ? {
-		run_sdl_flight()!
-	} $else $if v3d_vui ? {
-		run_vui_flight()!
-	} $else {
-		run_terminal_flight()!
-	}
 }
 
 fn new_flight(seed u64) !&Flight {
@@ -95,11 +77,7 @@ fn (mut flight Flight) restart(seed u64) ! {
 		flight.combat.next_life()
 	}
 	flight.keys.stop_movement(flight_keys)
-	flight.clock.restart()
-}
-
-fn fresh_seed() !u64 {
-	return rand.int_u64(u64(0xffffffffffffffff))
+	flight.last_tick = 0
 }
 
 fn (mut flight Flight) key_down(code tui.KeyCode, now u64) !bool {
@@ -112,7 +90,7 @@ fn (mut flight Flight) key_down(code tui.KeyCode, now u64) !bool {
 		}
 		flight.menu_open = !flight.menu_open
 		flight.keys.stop_movement(flight_keys)
-		flight.clock.restart()
+		flight.last_tick = now
 		return false
 	}
 	if flight.menu_open {
@@ -129,6 +107,7 @@ fn (mut flight Flight) key_down(code tui.KeyCode, now u64) !bool {
 	}
 	if code == .r && flight.plane.crashed() && flight.keys.down(code, now) {
 		flight.restart(fresh_seed()!)!
+		flight.last_tick = now
 	}
 	if code in flight_keys && flight.keys.down(code, now) {
 		flight.keys.tap(code)
@@ -155,8 +134,12 @@ fn (mut flight Flight) turn_with_wheel(direction tui.Direction) {
 }
 
 fn (mut flight Flight) advance(now u64) {
-	dt := f32(math.min(flight.clock.elapsed().seconds(), 0.15))
-	flight.clock.restart()
+	dt := if flight.last_tick == 0 || now <= flight.last_tick {
+		f32(0)
+	} else {
+		f32(math.min(f64(now - flight.last_tick) / f64(time.second), 0.15))
+	}
+	flight.last_tick = now
 	keys := &flight.keys
 	has_gas := flight.combat.gas > 0
 	controls := Controls{
