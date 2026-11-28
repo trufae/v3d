@@ -4,6 +4,7 @@ VUI_FLAGS ?= $(filter-out -prod,$(VFLAGS))
 BACKEND ?= image
 SOURCES = $(wildcard lib/v3d/*.v examples/demo/*.v) v3d/alias.v v.mod Makefile
 RENDER_SOURCES = $(SOURCES) $(wildcard examples/render/*.v)
+STIV_SOURCES = $(wildcard lib/v3d/stiv/*.v examples/termkeys/*.v examples/stivsettings/*.v)
 
 .PHONY: all check native ppm render
 
@@ -17,7 +18,7 @@ build/image build/ppm: $(RENDER_SOURCES) $(wildcard lib/v3d/image/*.v)
 	@mkdir -p build
 	$(V) $(VFLAGS) -o $@ examples/render
 
-build/stiv: $(wildcard lib/v3d/stiv/*.v)
+build/stiv: $(STIV_SOURCES)
 build/sdl: $(wildcard lib/v3d/sdl/*.v)
 build/vui: $(RENDER_SOURCES) $(wildcard lib/v3d/vui/*.v lib/v3d/ggframe/*.v)
 	@mkdir -p build

@@ -1,6 +1,8 @@
 module main
 
 import examples.demo
+import examples.stivsettings
+import examples.termkeys
 import math
 import term
 import term.ui as tui
@@ -9,50 +11,39 @@ import v3d
 import v3d.stiv
 
 const stiv_controls = 'Space jump  T animate  , options  Esc quit  W/S move  Arrows look'
-const stiv_menu_rows = 10
-const stiv_raster_scales = [100, 90, 80, 75, 67, 60, 50, 40, 33, 25]!
-const stiv_fps_caps = [0, 10, 20, 30, 60]!
 const stiv_input_wait = 10 * time.millisecond
 
 struct StivViewer {
 mut:
-	terminal           &tui.Context = unsafe { nil }
-	ascii              bool
-	color              bool
-	background_color   bool = true
-	frame              v3d.Frame
-	screen             stiv.Screen
-	input              StivInput
-	scene              v3d.Scene
-	camera             v3d.Camera
-	jump               demo.CameraJump
-	options            v3d.RenderOptions
-	raster_scale_index int
-	fps_cap_index      int = 3
-	next_frame         u64
-	clip_time          f64
-	playing            bool = true
-	dirty              bool = true
-	menu_open          bool
-	layout_dirty       bool
-	footer_dirty       bool
-	clock              time.StopWatch
-	fps_since          u64
-	rendered_frames    int
-	fps                int
-	columns            int
-	rows               int
+	terminal        &tui.Context = unsafe { nil }
+	settings        stivsettings.Settings
+	frame           v3d.Frame
+	screen          stiv.Screen
+	input           termkeys.Keys
+	scene           v3d.Scene
+	camera          v3d.Camera
+	jump            demo.CameraJump
+	clip_time       f64
+	playing         bool = true
+	dirty           bool = true
+	menu_open       bool
+	layout_dirty    bool
+	footer_dirty    bool
+	clock           time.StopWatch
+	fps_since       u64
+	rendered_frames int
+	fps             int
+	columns         int
+	rows            int
 }
 
 fn run_stiv_viewer(mode stiv.Mode, seconds f64) ! {
 	mut viewer := &StivViewer{
-		ascii:            mode.is_ascii()
-		color:            mode !in [.braille_mono, .ascii]
-		background_color: mode !in [.braille_foreground, .ascii_color]
-		scene:            demo.scene()!
-		camera:           demo.camera()
-		clip_time:        seconds
-		clock:            time.new_stopwatch()
+		settings:  stivsettings.from_mode(mode)
+		scene:     demo.scene()!
+		camera:    demo.camera()
+		clip_time: seconds
+		clock:     time.new_stopwatch()
 	}
 	viewer.scene.animate(seconds)
 	viewer.terminal = tui.init(
@@ -73,19 +64,19 @@ fn run_stiv_viewer(mode stiv.Mode, seconds f64) ! {
 
 fn (mut viewer StivViewer) key_down(code tui.KeyCode, now u64) {
 	if code in stiv_movement_keys {
-		if !viewer.menu_open && viewer.input.press(code, now) {
-			viewer.input.taps[int(code)] = true
+		if !viewer.menu_open && viewer.input.down(code, now) {
+			viewer.input.tap(code)
 		}
 		return
 	}
 	if code !in [.comma, .escape, .space, .t, ._0, ._1, ._2, ._3, ._4, ._5, ._6, ._7, ._8, ._9]
-		|| !viewer.input.press(code, now) {
+		|| !viewer.input.down(code, now) {
 		return
 	}
 	if code == .comma || (code == .escape && viewer.menu_open) {
 		viewer.menu_open = !viewer.menu_open
 		viewer.layout_dirty = true
-		viewer.input.stop_movement()
+		viewer.input.stop_movement(stiv_movement_keys)
 		return
 	}
 	if code == .escape {
@@ -93,37 +84,18 @@ fn (mut viewer StivViewer) key_down(code tui.KeyCode, now u64) {
 		exit(0)
 	}
 	if viewer.menu_open {
-		match code {
-			._0 {
-				viewer.fps_cap_index = (viewer.fps_cap_index + 1) % stiv_fps_caps.len
-				viewer.next_frame = 0
-				viewer.fps = 0
-				viewer.rendered_frames = 0
-				viewer.fps_since = 0
-				viewer.footer_dirty = true
-				return
-			}
-			._1 { viewer.options.reflections = !viewer.options.reflections }
-			._2 { viewer.options.bump_mapping = !viewer.options.bump_mapping }
-			._3 { viewer.options.bilinear_textures = !viewer.options.bilinear_textures }
-			._4 { viewer.options.fog = !viewer.options.fog }
-			._5 {
-				viewer.raster_scale_index = (viewer.raster_scale_index + 1) % stiv_raster_scales.len
-			}
-			._6 {
-				viewer.raster_scale_index = (viewer.raster_scale_index + stiv_raster_scales.len - 1) %
-					stiv_raster_scales.len
-			}
-			._7 { viewer.background_color = !viewer.background_color }
-			._8 {
-				viewer.ascii = !viewer.ascii
-				viewer.layout_dirty = true
-			}
-			._9 { viewer.color = !viewer.color }
-			else { return }
+		if !viewer.settings.adjust(code) {
+			return
 		}
-		viewer.dirty = true
 		viewer.footer_dirty = true
+		if code == ._0 {
+			viewer.fps = 0
+			viewer.rendered_frames = 0
+			viewer.fps_since = 0
+			return
+		}
+		viewer.layout_dirty = code == ._8 || viewer.layout_dirty
+		viewer.dirty = true
 		return
 	}
 	if code == .space {
@@ -143,7 +115,7 @@ fn (mut viewer StivViewer) move_camera(dt f32, now u64) {
 		int(keys.active(.a, now) || keys.active(.left, now))
 	pitch := int(keys.active(.k, now) || keys.active(.up, now)) -
 		int(keys.active(.j, now) || keys.active(.down, now))
-	viewer.input.taps.clear()
+	viewer.input.clear_taps()
 	if strafe != 0 || rise != 0 || forward != 0 || yaw != 0 || pitch != 0 {
 		demo.move_camera(&viewer.scene, mut viewer.camera, v3d.vec3(strafe, rise, forward), yaw,
 			pitch, dt,
@@ -164,8 +136,8 @@ fn stiv_draw(data voidptr) {
 
 fn (mut viewer StivViewer) draw() ! {
 	now := time.sys_mono_now()
-	cap := stiv_fps_caps[viewer.fps_cap_index]
-	if !viewer.frame_due(now, cap) {
+	cap := viewer.settings.fps_cap()
+	if !viewer.settings.frame_due(now) {
 		return
 	}
 	frame_seconds := viewer.clock.elapsed().seconds()
@@ -197,18 +169,18 @@ fn (mut viewer StivViewer) draw() ! {
 		viewer.scene.animate(viewer.clip_time)
 		viewer.dirty = true
 	}
-	footer_rows := if viewer.menu_open { stiv_menu_rows } else { 1 }
-	raster_scale := stiv_raster_scales[viewer.raster_scale_index]
+	footer_rows := if viewer.menu_open { stivsettings.menu_rows } else { 1 }
+	raster_scale := viewer.settings.scale()
 	has_scene := rows > footer_rows
 	render_frame := has_scene && viewer.dirty
 	mut patch := ''
 	if render_frame {
-		mode := viewer.display_mode()
+		mode := viewer.settings.mode()
 		width, height := stiv_frame_size(columns, rows - footer_rows, mode)
 		raster_width := math.max(1, width * raster_scale / 100)
 		raster_height := math.max(1, height * raster_scale / 100)
 		viewer.frame.resize(raster_width, raster_height)!
-		viewer.frame.render_with_options(&viewer.scene, viewer.camera, viewer.options)!
+		viewer.frame.render_with_options(&viewer.scene, viewer.camera, viewer.settings.options)!
 		if viewer.fps_since == 0 {
 			viewer.fps_since = now
 		} else {
@@ -241,7 +213,7 @@ fn (mut viewer StivViewer) draw() ! {
 	viewer.terminal.write(patch)
 	if viewer.footer_dirty || fps_changed {
 		first_line := if has_scene { viewer.screen.line_count() + 1 } else { 1 }
-		viewer.write_footer(first_line, raster_scale, viewer.footer_dirty)
+		viewer.write_footer(first_line, viewer.footer_dirty)
 		viewer.footer_dirty = false
 	}
 	// Park the cursor in the unused rightmost column before presenting the patch.
@@ -250,57 +222,13 @@ fn (mut viewer StivViewer) draw() ! {
 	viewer.terminal.flush()
 }
 
-fn (mut viewer StivViewer) frame_due(now u64, cap int) bool {
-	if cap == 0 {
-		return true
-	}
-	if now < viewer.next_frame {
-		// Wake periodically to service input even at low frame rates.
-		wait := time.Duration(i64(viewer.next_frame - now))
-		time.sleep(math.max(time.millisecond, math.min(wait, stiv_input_wait)))
-		return false
-	}
-	interval := u64(time.second) / u64(cap)
-	// Keep the cadence after small sleep overshoots and skip missed frames.
-	if viewer.next_frame == 0 || now - viewer.next_frame >= interval / 2 {
-		viewer.next_frame = now + interval
-	} else {
-		viewer.next_frame += interval
-	}
-	return true
-}
-
-fn (viewer &StivViewer) display_mode() stiv.Mode {
-	if !viewer.color {
-		return if viewer.ascii { .ascii } else { .braille_mono }
-	}
-	if viewer.ascii {
-		return if viewer.background_color { .ascii_background } else { .ascii_color }
-	}
-	return if viewer.background_color { .braille } else { .braille_foreground }
-}
-
-fn (mut viewer StivViewer) write_footer(first_line int, raster_scale int, full bool) {
+fn (mut viewer StivViewer) write_footer(first_line int, full bool) {
 	if viewer.menu_open {
 		viewer.write_line(first_line, '${viewer.fps} FPS  Render options  (, or Esc to close)')
 		if !full {
 			return
 		}
-		glyphs := if viewer.ascii { 'ASCII' } else { 'Braille' }
-		color := if viewer.color { 'truecolor' } else { 'monochrome' }
-		cap := stiv_fps_caps[viewer.fps_cap_index]
-		cap_label := if cap == 0 { 'Max' } else { cap.str() }
-		lines := [
-			'1  Reflections: ${on_off(viewer.options.reflections)}',
-			'2  Bump mapping: ${on_off(viewer.options.bump_mapping)}',
-			'3  Bilinear textures: ${on_off(viewer.options.bilinear_textures)}',
-			'4  Fog: ${on_off(viewer.options.fog)}',
-			'5/6  Raster scale: ${raster_scale}%  (smaller/larger)',
-			'7  Background color: ${on_off(viewer.background_color)}',
-			'8  Glyphs: ${glyphs}',
-			'9  Color: ${color}',
-			'0  FPS cap: ${cap_label}',
-		]!
+		lines := viewer.settings.lines()
 		for i in 0 .. math.min(viewer.rows - first_line, lines.len) {
 			viewer.write_line(first_line + i + 1, lines[i])
 		}
@@ -313,10 +241,6 @@ fn (mut viewer StivViewer) write_line(row int, text string) {
 	viewer.terminal.set_cursor_position(1, row)
 	viewer.terminal.write(text[..math.min(viewer.columns - 1, text.len)])
 	viewer.terminal.write('\x1b[K')
-}
-
-fn on_off(enabled bool) string {
-	return if enabled { 'on' } else { 'off' }
 }
 
 fn stiv_frame_size(columns int, rows int, mode stiv.Mode) (int, int) {

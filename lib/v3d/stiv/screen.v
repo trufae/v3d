@@ -5,13 +5,14 @@ import strings
 // Screen tracks the terminal cells previously drawn at the upper-left corner.
 pub struct Screen {
 mut:
-	columns  int
-	rows     int
-	mode     Mode
-	valid    bool
-	previous []Cell
-	row      []Cell
-	output   strings.Builder
+	columns    int
+	rows       int
+	row_offset int
+	mode       Mode
+	valid      bool
+	previous   []Cell
+	row        []Cell
+	output     strings.Builder
 }
 
 // invalidate forces a complete repaint after the terminal is cleared.
@@ -26,6 +27,14 @@ pub fn (s &Screen) line_count() int {
 // update returns one ANSI patch at the given output dimensions. Clear the old
 // viewport if changing its size. An unchanged frame returns an empty string.
 pub fn (mut s Screen) update(rgb []u8, width int, height int, output_width int, output_height int, mode Mode) !string {
+	return s.update_at(rgb, width, height, output_width, output_height, mode, 0)
+}
+
+// update_at reserves row_offset lines above the image for caller-drawn text.
+pub fn (mut s Screen) update_at(rgb []u8, width int, height int, output_width int, output_height int, mode Mode, row_offset int) !string {
+	if row_offset < 0 || row_offset > max_scaled_dimension {
+		return error('STIV row offset is out of range')
+	}
 	check_scaled_size(output_width, output_height)!
 	raster := new_raster(rgb, width, height, output_width, output_height)!
 	columns, rows := raster.cell_grid(mode)
@@ -35,7 +44,8 @@ pub fn (mut s Screen) update(rgb []u8, width int, height int, output_width int, 
 		s.columns, s.rows = columns, rows
 		s.valid = false
 	}
-	redraw := !s.valid || mode != s.mode
+	redraw := !s.valid || mode != s.mode || s.row_offset != row_offset
+	s.row_offset = row_offset
 	// Keep short gaps in the span when a new cursor and color sequence costs more.
 	gap := match mode {
 		.ascii { 10 }
@@ -78,7 +88,7 @@ fn (mut s Screen) write_span(row int, first int, end int, mode Mode) {
 		return
 	}
 	s.output.write_string('\x1b[')
-	s.output.write_u_decimal(u64(row + 1))
+	s.output.write_u_decimal(u64(row + 1 + s.row_offset))
 	s.output.write_u8(`;`)
 	s.output.write_u_decimal(u64(first + 1))
 	s.output.write_u8(`H`)
