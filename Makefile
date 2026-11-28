@@ -5,8 +5,9 @@ BACKEND ?= image
 SOURCES = $(wildcard lib/v3d/*.v examples/demo/*.v) v3d/alias.v v.mod Makefile
 RENDER_SOURCES = $(SOURCES) $(wildcard examples/render/*.v)
 STIV_SOURCES = $(wildcard lib/v3d/stiv/*.v examples/termkeys/*.v examples/stivsettings/*.v)
+FLIGHT_SOURCES = $(wildcard lib/v3d/*.v examples/flight/*.v) $(STIV_SOURCES) v3d/alias.v v.mod Makefile
 
-.PHONY: all check native ppm render
+.PHONY: all check flight native ppm render
 
 all: build/native build/demo.ppm
 
@@ -34,10 +35,17 @@ clean:
 render: build/$(BACKEND)
 
 check:
-	$(V) test tests examples/native lib/v3d/image lib/v3d/stiv
+	$(V) test tests examples/flight examples/native lib/v3d/image lib/v3d/stiv
 
 native: build/native
 	./build/native
+
+flight: build/flight
+	./build/flight
+
+build/flight: $(FLIGHT_SOURCES)
+	@mkdir -p build
+	$(V) $(VFLAGS) -o $@ examples/flight
 
 build/demo.ppm: build/ppm
 	./build/ppm $@

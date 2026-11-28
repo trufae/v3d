@@ -17,6 +17,40 @@ v run examples/cube /tmp/cube.png
 
 The example writes `cube.png` by default. It builds a cube from eight shared corner positions and gives each face two triangles and its own solid material. The camera shows three faces at a time. [Cube source](../examples/cube/main.v)
 
+## Flight simulator
+
+```sh
+make flight
+```
+
+The simulator opens in STIV with a chase camera. Each new game uses a fresh system seed to generate seas, forests, rocks, snow, and clouds at different altitudes. The sun sits low on the horizon. Terrain and clouds stream in as you fly. The 25 nearest chunks stay in memory, and revisiting an area generates the same landscape for that flight. The sea reflects the plane, and the camera frames the reflection on low approaches.
+
+| Keys | Action |
+| --- | --- |
+| S / J / Up arrow | Pitch up |
+| W / K / Down arrow | Pitch down |
+| A / D / Left and Right arrows | Turn left / right |
+| H / L | Bank left / right |
+| F / P | Fire black-and-yellow tracers |
+| `+` / `-` | Raise or lower cruise speed in 10 m/s steps |
+| Mouse wheel up / down | Pitch up / down |
+| Mouse wheel left / right | Turn left / right |
+| Space | Hold to boost and show speed lines |
+| `,` | Pause flight and open the graphics settings |
+| R | Use the next life or start a new game after game over |
+| Q | Quit |
+| Escape | Close settings or quit |
+
+The plane starts and respawns on a course with a clear stretch of terrain ahead. It moves forward continuously. A terrain crash produces a red explosion and rising black smoke. A sea crash throws up a white splash. At 320 m the plane stalls and descends 45 m before the controls return.
+
+Hold a pitch key to fly a full vertical loop. Release it to level out. The aircraft descends more slowly near the sea, and the altitude readout shows a LOW WATER warning below 22 m.
+
+Red enemy planes turn toward you and fire red-orange tracers. Each hit takes one shield point, flashes at the impact, and knocks your plane slightly off course. It takes three hits to destroy an enemy and earn 100 points. Ramming destroys both planes. Each destroyed enemy explodes and drops one to three floating supplies. Fly through cyan boxes for shield, green for gas, and yellow for bullets.
+
+The top row shows shield, gas, bullets, score, and lives. The north-up minimap uses dots for enemies, an arrow for your plane, and `S`, `G`, and `B` for shield, gas, and bullet drops. Gas drains in flight, burns faster during boost, and leaves the plane gliding when empty. You start with three lives and lose one each time the plane is destroyed. A new life starts at a different position in the current world, with replenished supplies and your score and dropped items available. The game ends when the lives counter reaches zero.
+
+The graphics panel uses the same keys as the STIV gallery. On terminals with key-release events, boost ends when you release Space. Other terminals use key repeat and a short timeout. [Flight source](../examples/flight/main.v)
+
 ## Gallery
 
 The gallery examples show a textured donut, a glazed teapot, and a bouncing red-and-white Amiga Boing Ball over a reflective checkerboard floor. White columns recede into the fog on both sides of the gallery.
