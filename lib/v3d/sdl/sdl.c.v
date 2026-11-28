@@ -15,30 +15,6 @@ struct C.SDL_Renderer {}
 @[typedef]
 struct C.SDL_Texture {}
 
-@[typedef]
-struct C.SDL_WindowEvent {
-	windowID u32
-	event    u8
-}
-
-@[typedef]
-struct C.SDL_Keysym {
-	sym int
-}
-
-@[typedef]
-struct C.SDL_KeyboardEvent {
-	windowID u32
-	keysym   C.SDL_Keysym
-}
-
-@[typedef]
-union C.SDL_Event {
-	type   u32
-	window C.SDL_WindowEvent
-	key    C.SDL_KeyboardEvent
-}
-
 fn C.SDL_SetMainReady()
 fn C.SDL_InitSubSystem(flags u32) int
 fn C.SDL_QuitSubSystem(flags u32)
@@ -55,7 +31,6 @@ fn C.SDL_RenderSetLogicalSize(renderer &C.SDL_Renderer, width int, height int) i
 fn C.SDL_RenderClear(renderer &C.SDL_Renderer) int
 fn C.SDL_RenderCopy(renderer &C.SDL_Renderer, texture &C.SDL_Texture, src voidptr, dst voidptr) int
 fn C.SDL_RenderPresent(renderer &C.SDL_Renderer)
-fn C.SDL_WaitEvent(event &C.SDL_Event) int
 
 @[heap]
 pub struct Window {
@@ -150,30 +125,16 @@ pub fn (w &Window) wait_until_closed() ! {
 	if w.texture == unsafe { nil } {
 		return error('present a frame before waiting for window events')
 	}
-	window_id := C.SDL_GetWindowID(w.window)
-	mut event := C.SDL_Event{}
 	for {
-		if C.SDL_WaitEvent(&event) == 0 {
-			return sdl_error('wait for window event')
-		}
-		match unsafe { event.@type } {
-			C.SDL_QUIT { return }
-			C.SDL_KEYDOWN {
-				key := unsafe { event.key }
-				if key.windowID == window_id && key.keysym.sym == C.SDLK_ESCAPE {
+		event := w.wait_event(-1)!
+		match event.kind {
+			.quit { return }
+			.key_down {
+				if event.key == C.SDLK_ESCAPE {
 					return
 				}
 			}
-			C.SDL_WINDOWEVENT {
-				window := unsafe { event.window }
-				if window.windowID == window_id {
-					match window.event {
-						C.SDL_WINDOWEVENT_CLOSE { return }
-						C.SDL_WINDOWEVENT_EXPOSED, C.SDL_WINDOWEVENT_SIZE_CHANGED { w.repaint()! }
-						else {}
-					}
-				}
-			}
+			.redraw, .restored { w.repaint()! }
 			else {}
 		}
 	}
