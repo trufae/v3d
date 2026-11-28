@@ -8,9 +8,20 @@ make ppm
 make native
 ```
 
-The examples show a textured donut, a glazed teapot, and a bouncing red-and-white Amiga Boing Ball over a reflective checkerboard floor. White columns recede into the fog on both sides of the gallery.
+## Colored cube
 
-## Image files
+```sh
+v run examples/cube
+v run examples/cube /tmp/cube.png
+```
+
+The example writes `cube.png` by default. It builds a cube from eight shared corner positions and gives each face two triangles and its own solid material. The camera shows three faces at a time. [Cube source](../examples/cube/main.v)
+
+## Gallery
+
+The gallery examples show a textured donut, a glazed teapot, and a bouncing red-and-white Amiga Boing Ball over a reflective checkerboard floor. White columns recede into the fog on both sides of the gallery.
+
+### Image files
 
 `v run examples/render` writes `v3d.ppm`. Pass an output filename to choose the format by extension. The optional second argument sets the animation pose in seconds. `make ppm` writes `build/demo.ppm`.
 
@@ -21,7 +32,7 @@ make render BACKEND=image
 ./build/image /tmp/gallery.jpg 1.1
 ```
 
-## Terminal
+### Terminal
 
 ```sh
 make render BACKEND=stiv
@@ -46,7 +57,7 @@ Use `--once` to print a single frame. STIV also prints a single frame automatica
 ./build/stiv ascii > /tmp/gallery.txt
 ```
 
-## SDL2 and V UI viewers
+### SDL2 and V UI viewers
 
 Both viewers start with animation running. The optional `seconds` argument sets the starting point on the animation timeline.
 
@@ -79,7 +90,7 @@ make render BACKEND=vui
 
 Each build of `examples/render` includes the selected presenter. For direct `v` builds, use `-d v3d_stiv`, `-d v3d_sdl`, or `-d v3d_vui`. The image presenter is the default.
 
-## Native viewer
+### Native viewer
 
 The native `gg` viewer starts with animation running and renders again when the camera or animation changes. Resizing reuses the uploaded texture. Active rendering targets 30 fps.
 
