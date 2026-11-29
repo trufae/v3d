@@ -51,14 +51,16 @@ fn test_enemy_spawns_wait_until_the_sky_is_clear() {
 	mut player := Plane{ position: v3d.vec3(96, 290, 96) }
 	previous := player.location()
 	mut combat := Combat{}
-	combat.advance(mut player, previous, &terrain, 3.75, false)
+	first_delay := combat.spawn_wait
+	combat.advance(mut player, previous, &terrain, first_delay - 0.25, false)
 	assert combat.enemies.len == 0
 	combat.advance(mut player, previous, &terrain, 0.25, false)
 	assert combat.enemies.len == 1
+	next_delay := combat.spawn_wait
 	combat.advance(mut player, previous, &terrain, 1, false)
 	assert combat.enemies.len == 1
 	combat.enemies.clear()
-	combat.advance(mut player, previous, &terrain, 7.75, false)
+	combat.advance(mut player, previous, &terrain, next_delay - 0.25, false)
 	assert combat.enemies.len == 0
 	combat.advance(mut player, previous, &terrain, 0.25, false)
 	assert combat.enemies.len == 1

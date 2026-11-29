@@ -2,38 +2,149 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0d151e">
   <title>V3D Flight</title>
   <style>
     :root { color-scheme: dark; font: 1rem system-ui, sans-serif; }
-    body { margin: 0; background: #0d151e; color: #eef5fb; }
-    main { min-height: 100svh; display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 1rem; box-sizing: border-box; }
-    .viewport { width: min(100%, max(20rem, calc((100svh - 8rem) * 1.5))); position: relative; }
-    canvas { display: block; width: 100%; height: auto; background: #172a3b; image-rendering: pixelated; }
-    .overlay { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; padding: 1rem; background: #0d151ebd; }
-    [hidden] { display: none; }
+    html, body {
+      margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: none;
+      background: #0d151e; color: #eef5fb;
+    }
+    body { position: fixed; inset: 0; }
+    main {
+      --target: clamp(2.75rem, 13vw, 3.5rem);
+      --key-gap: .25rem;
+      --gap: .625rem;
+      box-sizing: border-box; height: 100%; height: 100dvh;
+      container-type: size; display: grid; place-items: center;
+      padding: max(.5rem, env(safe-area-inset-top)) max(.5rem, env(safe-area-inset-right))
+        max(.5rem, env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-left));
+      user-select: none; -webkit-user-select: none;
+    }
+    .stage {
+      --rail: calc(3 * var(--target) + 2 * var(--key-gap));
+      --portrait-screen: max(0px, calc(1.5 * (100cqh - var(--rail) - var(--gap))));
+      display: grid; gap: var(--gap);
+      grid-template-areas: "panel" "screen" "help";
+      grid-template-columns: minmax(0, 1fr);
+      width: min(100cqw, calc(1.5 * (100cqh - 6.5rem)));
+    }
+    .touch-active .stage {
+      grid-template-areas: "screen screen" "steering panel";
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: min(100cqw, max(calc(2 * var(--rail) + var(--gap)), var(--portrait-screen)));
+    }
+    .screen {
+      grid-area: screen; justify-self: center; position: relative; width: 100%;
+      aspect-ratio: 3 / 2; border-radius: .5rem; box-shadow: 0 0 0 1px #334453;
+    }
+    .touch-active .screen { width: min(100%, var(--portrait-screen)); }
+    canvas { display: block; width: 100%; height: auto; background: #172a3b; image-rendering: pixelated; border-radius: inherit; }
+    .overlay { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .625rem; text-align: center; padding: .5rem; border-radius: inherit; background: #0d151ebd; }
+    main [hidden] { display: none; }
+    #status:empty { display: none; }
     h1, p { margin: 0; }
     h1 { font-size: clamp(1.5rem, 6vw, 3rem); }
-    button { font: inherit; color: #0d151e; background: #c4eaff; border: 0; border-radius: .25rem; padding: .65rem 1.2rem; cursor: pointer; font-weight: 650; }
-    button:disabled { cursor: wait; opacity: .65; }
-    .controls { text-align: center; color: #c1d0dc; line-height: 1.5; }
+    button {
+      font: inherit; font-weight: 650; color: #edf5fb; background: #20303d;
+      border: 1px solid #486173; border-radius: .55rem; min-height: 2.75rem;
+      padding: .375rem .75rem; cursor: pointer; touch-action: none;
+      -webkit-touch-callout: none;
+    }
+    button:disabled { cursor: default; opacity: .58; }
+    button:focus-visible, canvas:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    #start { color: #13232c; background: #c4eaff; border-color: #c4eaff; }
+    #touch-toggle { font-size: .875rem; justify-self: end; }
+    #touch-toggle[aria-pressed="true"] { background: #233c4e; border-color: #6b96ae; }
+    .controls { grid-area: help; text-align: center; color: #c1d0dc; font-size: .875rem; line-height: 1.35; }
     kbd { color: #eef5fb; font-size: 1em; }
+    .pad { display: grid; gap: var(--key-gap); }
+    .pad button { min-width: 0; padding: .25rem; font-size: .875rem; }
+    .steering {
+      grid-area: steering; place-self: end start;
+      grid-template-areas: ". up ." "left . right" ". down .";
+      grid-template-columns: repeat(3, var(--target));
+      grid-template-rows: repeat(3, var(--target));
+    }
+    .steering button { font: 700 1.25rem/1 system-ui, sans-serif; }
+    .action-panel { grid-area: panel; display: grid; gap: var(--key-gap); }
+    .touch-active .action-panel { width: min(100%, var(--rail)); place-self: end; }
+    .touch-active #touch-toggle { width: 100%; min-height: var(--target); }
+    .actions {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: var(--target);
+    }
+    .actions [data-key="f"] { color: #ffe6d6; background: #6a3c27; border-color: #c2805a; }
+    .actions [data-key=" "] { color: #d7fff4; background: #214a49; border-color: #6c9f98; }
+    .pad button.is-pressed { color: #0d151e; background: #bce8fb; border-color: #bce8fb; }
+    [data-key="ArrowUp"] { grid-area: up; }
+    [data-key="ArrowLeft"] { grid-area: left; }
+    [data-key="ArrowDown"] { grid-area: down; }
+    [data-key="ArrowRight"] { grid-area: right; }
+    @media (orientation: landscape) and (min-width: 32rem) {
+      main { --target: clamp(2.75rem, 16dvh, 3.5rem); }
+      .stage {
+        --keyboard-rail: clamp(7rem, 17vw, 9rem);
+        grid-template-areas: ". screen panel" ". screen help";
+        grid-template-columns: var(--keyboard-rail) minmax(0, 1fr) var(--keyboard-rail);
+        grid-template-rows: auto auto;
+        width: min(100cqw, calc(150cqh + 2 * (var(--keyboard-rail) + var(--gap))));
+      }
+      .action-panel { align-self: end; }
+      #touch-toggle { width: 100%; padding-inline: .375rem; }
+      .controls { align-self: start; }
+      .touch-active .stage {
+        grid-template-areas: "steering screen panel";
+        grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+        grid-template-rows: auto;
+        width: min(100cqw, calc(150cqh + 2 * (var(--rail) + var(--gap))));
+      }
+      .touch-active .screen { width: 100%; align-self: end; }
+    }
+    @media (orientation: landscape) and (min-width: 32rem) and (max-width: 43rem) {
+      .touch-active .stage { --rail: calc(2 * var(--target) + .75rem); }
+      .steering {
+        width: var(--rail);
+        grid-template-areas: "up down" "left right";
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(2, var(--target));
+      }
+      .actions button { padding-inline: .125rem; font-size: .8125rem; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <div class="viewport">
-      <canvas id="flight" width="384" height="256" tabindex="0" aria-label="V3D Flight game screen" aria-describedby="controls"></canvas>
-      <section class="overlay" id="overlay" aria-labelledby="title">
-        <h1 id="title">V3D Flight</h1>
-        <p id="status" role="status">Loading game…</p>
-        <button id="start" disabled>Start flight</button>
-      </section>
+    <div class="stage">
+      <div class="screen">
+        <canvas id="flight" width="384" height="256" tabindex="0" aria-label="V3D Flight game screen" aria-describedby="controls"></canvas>
+        <section class="overlay" id="overlay" aria-labelledby="title">
+          <h1 id="title">V3D Flight</h1>
+          <p id="status" role="status">Loading game…</p>
+          <button id="start" type="button" disabled>Start flight</button>
+        </section>
+      </div>
+      <div id="steering" class="pad steering" role="group" aria-label="Touch steering" hidden>
+        <button type="button" data-key="ArrowUp" aria-label="Up">▲</button>
+        <button type="button" data-key="ArrowLeft" aria-label="Left">◀</button>
+        <button type="button" data-key="ArrowRight" aria-label="Right">▶</button>
+        <button type="button" data-key="ArrowDown" aria-label="Down">▼</button>
+      </div>
+      <div class="action-panel">
+        <div id="actions" class="pad actions" role="group" aria-label="Touch actions" hidden>
+          <button type="button" data-key="f">Fire</button>
+          <button type="button" data-key=" ">Boost</button>
+          <button type="button" data-key="r">Restart</button>
+          <button type="button" data-key=",">Menu</button>
+        </div>
+        <button id="touch-toggle" type="button" aria-pressed="false" aria-controls="steering actions" disabled>Touch controls</button>
+      </div>
+      <p class="controls" id="controls">
+        <kbd>Arrow keys</kbd> steer · <kbd>F</kbd> fires · <kbd>Space</kbd> boosts ·
+        <kbd>R</kbd> restarts after a crash · <kbd>,</kbd> opens graphics settings
+      </p>
     </div>
-    <p class="controls" id="controls">
-      <kbd>Arrow keys</kbd> steer · <kbd>F</kbd> fires · <kbd>Space</kbd> boosts ·
-      <kbd>R</kbd> restarts after a crash · <kbd>,</kbd> opens graphics settings
-    </p>
   </main>
   <script>
     if (location.protocol === 'file:') {

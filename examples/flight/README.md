@@ -23,6 +23,8 @@ cd examples/flight/web
 v -http
 ```
 
+On a phone or tablet, tap **Touch controls** to show the steering and action buttons. Hold a direction while firing or boosting, and use **Menu** to open or close graphics settings.
+
 ## Configure SDL2 for a handheld
 
 Edit [sdl_config_d_v3d_sdl.c.v](sdl_config_d_v3d_sdl.c.v) and rebuild the SDL binary.

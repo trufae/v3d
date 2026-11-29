@@ -108,6 +108,8 @@ flight-web:
 		-o $(WEB_BUILD)/flight.mjs
 	cp $(WEB_BUILD)/flight.mjs $(WEB_DIR)/flight-runtime.js
 	cp $(WEB_BUILD)/flight.wasm $(WEB_DIR)/flight.wasm
+	rm -f $(WEB_DIR).zip
+	cd $(WEB_DIR)/.. && zip -r web.zip web
 
 build/demo.ppm: build/ppm
 	./build/ppm $@
