@@ -39,7 +39,7 @@ fn new_flight(seed u64) !&Flight {
 		water_mesh:  sea_mesh()
 		model:       model
 		enemy_model: enemy_model(model)
-		pickup_mesh: v3d.box(v3d.vec3(4.5, 4.5, 4.5))
+		pickup_mesh: v3d.box(v3d.vec3(pickup_size, pickup_size, pickup_size))
 		scene:       v3d.Scene{
 			objects:    []v3d.Object{cap: cache_width * cache_width + 4}
 			background: sky_color

@@ -46,6 +46,24 @@ fn test_enemy_fires_at_the_player_and_depletes_shield() {
 	assert combat.shield == 0 && player.status == .shot_down
 }
 
+fn test_enemy_spawns_wait_until_the_sky_is_clear() {
+	terrain := Terrain{ seed: 123 }
+	mut player := Plane{ position: v3d.vec3(96, 290, 96) }
+	previous := player.location()
+	mut combat := Combat{}
+	combat.advance(mut player, previous, &terrain, 3.75, false)
+	assert combat.enemies.len == 0
+	combat.advance(mut player, previous, &terrain, 0.25, false)
+	assert combat.enemies.len == 1
+	combat.advance(mut player, previous, &terrain, 1, false)
+	assert combat.enemies.len == 1
+	combat.enemies.clear()
+	combat.advance(mut player, previous, &terrain, 7.75, false)
+	assert combat.enemies.len == 0
+	combat.advance(mut player, previous, &terrain, 0.25, false)
+	assert combat.enemies.len == 1
+}
+
 fn test_boost_uses_more_gas_and_flying_through_drops_restores_supplies() {
 	mut normal := Combat{}
 	mut boosting := Combat{}
@@ -64,8 +82,8 @@ fn test_boost_uses_more_gas_and_flying_through_drops_restores_supplies() {
 	for kind in [Supply.shield, .gas, .ammo] {
 		combat.pickups << Pickup{ location: point, kind: kind, age: 0.8 }
 	}
-	player := Plane{ position: v3d.vec3(98, 80, 96) }
-	previous := WorldPoint{ChunkCoord{}, v3d.vec3(60, 80, 96)}
+	player := Plane{ position: v3d.vec3(98, 80, 106) }
+	previous := WorldPoint{ChunkCoord{}, v3d.vec3(60, 80, 106)}
 	combat.collect(&player, previous, 0.04)
 	assert combat.pickups.len == 0
 	assert combat.gas == full_gas && combat.shield == full_shield && combat.ammo == 46

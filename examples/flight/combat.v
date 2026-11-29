@@ -6,9 +6,10 @@ import v3d
 const full_shield = 10
 const full_gas = f32(10)
 const starting_ammo = 90
-const max_enemies = 3
 const enemy_speed = f32(38)
 const enemy_scale = f32(1.65)
+const pickup_size = f32(9)
+const pickup_collect_radius = f32(12)
 
 struct WorldPoint {
 	chunk    ChunkCoord
@@ -77,7 +78,7 @@ mut:
 	pickups    []Pickup
 	bursts     []Airburst
 	encounters int
-	spawn_wait f32 = 0.35
+	spawn_wait f32 = 1
 	fire_wait  f32
 	hits       int
 }
@@ -106,10 +107,12 @@ fn (mut combat Combat) advance(mut player Plane, previous WorldPoint, terrain &T
 		return
 	}
 	combat.burn_gas(dt, player.speed == boost_speed)
-	combat.spawn_wait = math.max(0, combat.spawn_wait - dt)
-	if combat.spawn_wait == 0 && combat.enemies.len < max_enemies {
-		combat.spawn_enemy(&player, terrain)
-		combat.spawn_wait = 5.5
+	if combat.enemies.len == 0 {
+		combat.spawn_wait = math.max(0, combat.spawn_wait - dt)
+		if combat.spawn_wait == 0 {
+			combat.spawn_enemy(&player, terrain)
+			combat.spawn_wait = 8
+		}
 	}
 	combat.move_enemies(&player, terrain, dt)
 	combat.fire_wait = math.max(0, combat.fire_wait - dt)
@@ -276,10 +279,10 @@ fn (mut combat Combat) enemy_destroyed(location WorldPoint, terrain &Terrain) {
 	}
 	for i in 0 .. count {
 		angle := f32(i) * 2.4
-		spread := if i == 0 { f32(0) } else { f32(7 + i * 3) }
+		spread := if i == 0 { f32(0) } else { f32(12 + i * 4) }
 		location_offset := v3d.vec3(math.cosf(angle) * spread, 0, math.sinf(angle) * spread)
 		drop := location.moved(location_offset)
-		floor := terrain.surface_at(drop.chunk, drop.position) + 7
+		floor := terrain.surface_at(drop.chunk, drop.position) + 10
 		center := v3d.vec3(drop.position.x, math.max(drop.position.y, floor), drop.position.z)
 		combat.pickups << Pickup{
 			location: WorldPoint{drop.chunk, center}
@@ -297,7 +300,8 @@ fn (mut combat Combat) collect(player &Plane, previous WorldPoint, dt f32) {
 			continue
 		}
 		if pickup.age >= 0.7 {
-			if _ := sphere_crossing(previous_position, player.position, pickup.center(player.chunk), 8) {
+			if _ := sphere_crossing(previous_position, player.position, pickup.center(player.chunk),
+				pickup_collect_radius) {
 				match pickup.kind {
 					.shield { combat.shield = math.min(full_shield, combat.shield + 4) }
 					.gas { combat.gas = math.min(full_gas, combat.gas + 4) }
