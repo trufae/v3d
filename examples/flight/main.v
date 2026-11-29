@@ -13,6 +13,29 @@ const wheel_turn_step = f32(0.085)
 const flight_keys = [tui.KeyCode.w, .a, .s, .d, .h, .j, .k, .l, .up, .down, .left, .right, .space,
 	.f, .p]
 
+fn settings_direction(code tui.KeyCode) tui.KeyCode {
+	return match code {
+		.w, .k { .up }
+		.s, .j { .down }
+		.a, .h { .left }
+		.d, .l { .right }
+		else { code }
+	}
+}
+
+fn (mut flight Flight) settings_key(code tui.KeyCode, selection int, keys []tui.KeyCode) ?int {
+	match code {
+		.up { return (selection + keys.len - 1) % keys.len }
+		.down { return (selection + 1) % keys.len }
+		.f, .p, .space, .left, .right {
+			setting := keys[selection]
+			flight.settings.adjust(if setting == ._5 && code == .left { ._6 } else { setting })
+			return selection
+		}
+		else { return none }
+	}
+}
+
 struct Flight {
 	water_mesh  v3d.Mesh
 	model       []v3d.Object

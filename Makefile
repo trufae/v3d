@@ -78,7 +78,7 @@ flight-sdl-arm64:
 	@mkdir -p build
 	@printf '%s\n' '#!/bin/sh' 'exec $(ARM64_CC) "$$@"' > build/flight-sdl-aarch64-cc
 	@chmod +x build/flight-sdl-aarch64-cc
-	$(V) $(VFLAGS) -os linux -arch arm64 -d v3d_sdl -d v3d_sdl_explicit \
+	$(V) $(VFLAGS) -os linux -arch arm64 -d v3d_sdl -d v3d_sdl_explicit -d v3d_handheld \
 		-cc "$(CURDIR)/build/flight-sdl-aarch64-cc" \
 		-cflags '$(ARM64_SYSFLAGS) $(ARM64_SDL_CFLAGS)' -ldflags '$(ARM64_SDL_LIBS)' \
 		-o build/flight-sdl-aarch64 examples/flight

@@ -41,6 +41,13 @@ struct C.SDL_ControllerButtonEvent {
 }
 
 @[typedef]
+struct C.SDL_ControllerAxisEvent {
+	which int
+	axis  u8
+	value i16
+}
+
+@[typedef]
 struct C.SDL_ControllerDeviceEvent {
 	which int
 }
@@ -53,11 +60,13 @@ union C.SDL_Event {
 	motion  C.SDL_MouseMotionEvent
 	wheel   C.SDL_MouseWheelEvent
 	cbutton C.SDL_ControllerButtonEvent
+	caxis   C.SDL_ControllerAxisEvent
 	cdevice C.SDL_ControllerDeviceEvent
 }
 
 fn C.SDL_ClearError()
 fn C.SDL_GetModState() int
+fn C.SDL_PollEvent(event &C.SDL_Event) int
 fn C.SDL_WaitEvent(event &C.SDL_Event) int
 fn C.SDL_WaitEventTimeout(event &C.SDL_Event, timeout_ms int) int
 
@@ -74,6 +83,7 @@ pub enum EventKind {
 	scroll
 	controller_down
 	controller_up
+	controller_axis
 	controller_added
 	controller_removed
 }
@@ -87,7 +97,18 @@ pub:
 	dy       int
 	shift    bool
 	button   int // SDL_GameControllerButton.
+	axis     int // SDL_GameControllerAxis.
+	value    int // Signed controller axis position.
 	device   int // Device index when added, instance ID for other controller events.
+}
+
+// poll_event returns none when the queue is empty. Unrelated events are .none events.
+pub fn (w &Window) poll_event() ?Event {
+	mut event := C.SDL_Event{}
+	if C.SDL_PollEvent(&event) == 0 {
+		return none
+	}
+	return w.decode_event(&event)
 }
 
 // wait_event reads one SDL event on the video thread. A negative timeout waits
@@ -108,6 +129,10 @@ pub fn (w &Window) wait_event(timeout_ms int) !Event {
 		}
 		return Event{}
 	}
+	return w.decode_event(&event)
+}
+
+fn (w &Window) decode_event(event &C.SDL_Event) Event {
 	kind := unsafe { event.@type }
 	window_id := C.SDL_GetWindowID(w.window)
 	match kind {
@@ -150,6 +175,15 @@ pub fn (w &Window) wait_event(timeout_ms int) !Event {
 				}
 				button: int(button.button)
 				device: button.which
+			}
+		}
+		C.SDL_CONTROLLERAXISMOTION {
+			axis := unsafe { event.caxis }
+			return Event{
+				kind:   .controller_axis
+				device: axis.which
+				axis:   int(axis.axis)
+				value:  int(axis.value)
 			}
 		}
 		C.SDL_CONTROLLERDEVICEADDED, C.SDL_CONTROLLERDEVICEREMOVED {

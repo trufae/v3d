@@ -55,29 +55,24 @@ fn (mut flight DesktopFlight) set_hidden(hidden bool) {
 }
 
 fn (mut flight DesktopFlight) key_down(code tui.KeyCode, repeated bool, now u64) !bool {
-	if code == .null || (repeated && code !in [.plus, .equal, .minus]) {
+	if code == .null {
 		return false
 	}
 	if flight.game.menu_open {
-		flight.dirty = true
-		match code {
-			.up, .down {
-				count := desktop_settings_keys.len
-				step := if code == .up { -1 } else { 1 }
-				flight.selection = (flight.selection + count + step) % count
-				return false
-			}
-			.f, .p, .space, .left, .right {
-				mut setting := desktop_settings_keys[flight.selection]
-				if setting == ._5 && code == .left {
-					setting = ._6
-				}
-				flight.game.settings.adjust(setting)
-				return false
-			}
-			._7, ._8, ._9 { return false }
-			else {}
+		direction := settings_direction(code)
+		if repeated && direction !in [.up, .down] {
+			return false
 		}
+		flight.dirty = true
+		if selection := flight.game.settings_key(direction, flight.selection, desktop_settings_keys) {
+			flight.selection = selection
+			return false
+		}
+		if code in [._7, ._8, ._9] {
+			return false
+		}
+	} else if repeated && code !in [.plus, .equal, .minus] {
+		return false
 	}
 	quit := flight.game.key_down(code, now)!
 	flight.dirty = true

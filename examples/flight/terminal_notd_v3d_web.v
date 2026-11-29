@@ -9,13 +9,16 @@ import term.ui as tui
 import time
 import v3d.stiv
 
+const terminal_settings_keys = [tui.KeyCode._1, ._2, ._3, ._4, ._5, ._7, ._8, ._9, ._0]
+
 struct TerminalFlight {
 mut:
-	game     &Flight
-	terminal &tui.Context = unsafe { nil }
-	screen   stiv.Screen
-	columns  int
-	rows     int
+	game      &Flight
+	terminal  &tui.Context = unsafe { nil }
+	screen    stiv.Screen
+	columns   int
+	rows      int
+	selection int
 }
 
 fn run_terminal_flight() ! {
@@ -64,6 +67,13 @@ fn terminal_event(event &tui.Event, data voidptr) {
 	}
 	now := time.sys_mono_now()
 	for code in presses {
+		if flight.game.menu_open {
+			if selection := flight.game.settings_key(settings_direction(code), flight.selection,
+				terminal_settings_keys) {
+				flight.selection = selection
+				continue
+			}
+		}
 		if flight.game.key_down(code, now) or {
 			terminal_cleanup(data)
 			eprintln(err)
@@ -179,10 +189,11 @@ fn (mut flight TerminalFlight) write_footer(total_rows int) {
 		return
 	}
 	if flight.game.menu_open {
-		flight.status_line(first, 'Graphics settings  (, or Esc to close)')
+		flight.status_line(first, 'Graphics  Up/Down  F to change  ,/Esc to close')
 		lines := flight.game.settings.lines()
 		for i in 0 .. math.min(lines.len, total_rows - first) {
-			flight.status_line(first + i + 1, lines[i])
+			marker := if i == flight.selection { '> ' } else { '  ' }
+			flight.status_line(first + i + 1, marker + lines[i])
 		}
 		return
 	}
