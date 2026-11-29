@@ -113,7 +113,16 @@ fn run_sdl_flight() ! {
 					// SDL keycodes are nonnegative. Use negative IDs for controller buttons.
 					id := -1 - i64(event.button)
 					if event.kind == .controller_down {
-						if input.press(mut flight, id, sdl_flight_buttons[event.button], false)! {
+						mut code := sdl_flight_buttons[event.button]
+						if !flight.game.menu_open {
+							// The D-pad follows the direction of the plane's nose.
+							code = match code {
+								.up { tui.KeyCode.s }
+								.down { tui.KeyCode.w }
+								else { code }
+							}
+						}
+						if input.press(mut flight, id, code, false)! {
 							return
 						}
 					} else {

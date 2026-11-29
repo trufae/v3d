@@ -60,7 +60,7 @@ Copy `build/flight-sdl-aarch64` to the handheld and run it from the same SDL env
 
 | Action | Keyboard | Default SDL GameController | Binding |
 | --- | --- | --- | --- |
-| Pitch up / down | S or J / W or K, or Up / Down (Down / Up in SDL2) | D-pad Up / Down | `.up` / `.down` |
+| Pitch up / down | S, K, or Down / W, J, or Up | D-pad Up / Down | `.s` / `.w` |
 | Turn left / right | A / D, or Left / Right | D-pad Left / Right | `.left` / `.right` |
 | Bank left / right | H / L | Left / right shoulder | `.h` / `.l` |
 | Fire | F or P | A | `.f` |
@@ -71,4 +71,4 @@ Copy `build/flight-sdl-aarch64` to the handheld and run it from the same SDL env
 | Quit | Q | Back | `.q` |
 | Close settings or quit | Esc | | `.escape` |
 
-The mouse wheel pitches up or down. Horizontal scrolling or Shift plus the wheel turns left or right. In the graphics menu, select the previous or next setting with Down/Up in SDL2 or Up/Down in V UI. Use Fire or Left/Right to change the selected setting. Press 1–4 for reflections, bump mapping, bilinear textures, and fog, 5/6 to decrease/increase raster scale, and 0 to cycle the FPS cap. STIV also has 7–9 for terminal color and glyph settings.
+The mouse wheel pitches up or down. Horizontal scrolling or Shift plus the wheel turns left or right. In the SDL2, V UI, and browser graphics menus, select the previous or next setting with Up/Down. Use Fire or Left/Right to change the selected setting. Press 1–4 for reflections, bump mapping, bilinear textures, and fog, 5/6 to decrease/increase raster scale, and 0 to cycle the FPS cap. STIV also has 7–9 for terminal color and glyph settings.

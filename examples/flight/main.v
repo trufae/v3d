@@ -143,8 +143,8 @@ fn (mut flight Flight) advance(now u64) {
 	keys := &flight.keys
 	has_gas := flight.combat.gas > 0
 	controls := Controls{
-		pitch: f32(int(keys.active(.s, now) || keys.active(.j, now) || keys.active(.up, now)) -
-			int(keys.active(.w, now) || keys.active(.k, now) || keys.active(.down, now)))
+		pitch: f32(int(keys.active(.s, now) || keys.active(.k, now) || keys.active(.down, now)) -
+			int(keys.active(.w, now) || keys.active(.j, now) || keys.active(.up, now)))
 		yaw:   f32(int(keys.active(.d, now) || keys.active(.right, now)) -
 			int(keys.active(.a, now) || keys.active(.left, now)))
 		roll:  f32(int(keys.active(.l, now)) - int(keys.active(.h, now)))

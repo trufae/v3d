@@ -179,6 +179,26 @@ fn test_throttle_fire_alias_and_both_wheel_axes() {
 	assert wheel_direction(&tui.Event{ direction: .down, modifiers: .shift }) == .right
 }
 
+fn test_keyboard_pitch_directions() {
+	mut flight := new_flight(123)!
+	now := u64(time.second)
+	for key, direction in {
+		tui.KeyCode.w:    -1
+		tui.KeyCode.j:    -1
+		tui.KeyCode.up:   -1
+		tui.KeyCode.s:    1
+		tui.KeyCode.k:    1
+		tui.KeyCode.down: 1
+	} {
+		flight.keys.clear()
+		flight.plane = Plane{ position: v3d.vec3(96, 280, 96) }
+		flight.last_tick = now
+		flight.key_down(key, now)!
+		flight.advance(now + u64(25 * time.millisecond))
+		assert flight.plane.pitch * f32(direction) > 0
+	}
+}
+
 fn test_pitch_matches_yaw_through_turn_acceleration() {
 	terrain := Terrain{ seed: 123 }
 	for input in [f32(1), -1] {

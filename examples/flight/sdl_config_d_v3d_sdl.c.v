@@ -19,15 +19,15 @@ const sdl_restart_label = 'R/Y'
 // may serve the same control. Remove an entry to unbind that button.
 const sdl_flight_keys = {
 	int(C.SDLK_w):        tui.KeyCode.w
-	int(C.SDLK_k):        .w
+	int(C.SDLK_k):        .k
 	int(C.SDLK_s):        .s
-	int(C.SDLK_j):        .s
+	int(C.SDLK_j):        .j
 	int(C.SDLK_a):        .a
 	int(C.SDLK_d):        .d
 	int(C.SDLK_h):        .h
 	int(C.SDLK_l):        .l
-	int(C.SDLK_UP):       .down
-	int(C.SDLK_DOWN):     .up
+	int(C.SDLK_UP):       .up
+	int(C.SDLK_DOWN):     .down
 	int(C.SDLK_LEFT):     .left
 	int(C.SDLK_RIGHT):    .right
 	int(C.SDLK_f):        .f

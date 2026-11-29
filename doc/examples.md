@@ -29,8 +29,8 @@ Each new game uses a fresh system seed to generate seas, forests, rocks, snow, a
 
 | Keys | Action |
 | --- | --- |
-| S / J / Up arrow | Pitch up |
-| W / K / Down arrow | Pitch down |
+| S / K / Down arrow | Pitch up |
+| W / J / Up arrow | Pitch down |
 | A / D / Left and Right arrows | Turn left / right |
 | H / L | Bank left / right |
 | F / P | Fire black-and-yellow tracers |
