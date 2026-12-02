@@ -4,9 +4,10 @@ import math
 
 pub struct Transform {
 pub mut:
-	position Vec3
-	rotation Vec3 // Radians around X, Y and Z, applied in that order.
-	scale    f32 = 1 // Uniform scale in world units.
+	position  Vec3
+	rotation  Vec3 // Radians around X, Y and Z, applied in that order.
+	scale     f32  = 1             // Uniform scale in world units.
+	scale_xyz Vec3 = Vec3{1, 1, 1} // Additional scale along the local axes.
 }
 
 struct Pose {
@@ -14,7 +15,7 @@ struct Pose {
 	x      Vec3
 	y      Vec3
 	z      Vec3
-	scale  f32
+	scale  Vec3
 }
 
 fn (t Transform) pose() Pose {
@@ -26,7 +27,7 @@ fn (t Transform) pose() Pose {
 		x:      vec3(cz * cy, sz * cy, -sy)
 		y:      vec3(cz * sy * sx - sz * cx, sz * sy * sx + cz * cx, cy * sx)
 		z:      vec3(cz * sy * cx + sz * sx, sz * sy * cx - cz * sx, cy * cx)
-		scale:  t.scale
+		scale:  t.scale_xyz.scale(t.scale)
 	}
 }
 
@@ -34,19 +35,24 @@ fn (p Pose) rotate(v Vec3) Vec3 {
 	return p.x.scale(v.x) + p.y.scale(v.y) + p.z.scale(v.z)
 }
 
+fn (p Pose) direction(v Vec3) Vec3 {
+	return p.rotate(vec3(v.x * p.scale.x, v.y * p.scale.y, v.z * p.scale.z))
+}
+
 fn (p Pose) vertex(v Vertex) Vertex {
-	normal := p.rotate(v.normal)
-	return Vertex{p.origin + p.rotate(v.position).scale(p.scale), if p.scale < 0 {
-		normal.scale(-1)
-	} else {
-		normal
-	}, v.u, v.v}
+	mut normal := p.rotate(v.normal)
+	if p.scale.x == p.scale.y && p.scale.y == p.scale.z {
+		if p.scale.x < 0 { normal = normal.scale(-1) }
+	} else if p.scale.x != 0 && p.scale.y != 0 && p.scale.z != 0 {
+		normal = p.rotate(vec3(v.normal.x / p.scale.x, v.normal.y / p.scale.y, v.normal.z / p.scale.z)).normalized()
+	}
+	return Vertex{p.origin + p.direction(v.position), normal, v.u, v.v}
 }
 
 fn (p Pose) bounds(b Aabb) Aabb {
-	center := p.origin + p.rotate(b.min.scale(0.5) + b.max.scale(0.5)).scale(p.scale)
+	center := p.origin + p.direction(b.min.scale(0.5) + b.max.scale(0.5))
 	h := b.max.scale(0.5) - b.min.scale(0.5)
-	extent := (p.x.abs().scale(h.x) + p.y.abs().scale(h.y) + p.z.abs().scale(h.z)).scale(math.abs(p.scale))
+	extent := p.x.abs().scale(math.abs(h.x * p.scale.x)) + p.y.abs().scale(math.abs(h.y * p.scale.y)) + p.z.abs().scale(math.abs(h.z * p.scale.z))
 	return Aabb{center - extent, center + extent}
 }
 

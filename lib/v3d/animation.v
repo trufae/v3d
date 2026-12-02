@@ -23,7 +23,7 @@ pub fn animation(frames []Keyframe, loop bool) !Animation {
 			return error('keyframe times must be finite and strictly increasing')
 		}
 		if !key.transform.position.finite() || !key.transform.rotation.finite()
-			|| !math.is_finite(key.transform.scale) {
+			|| !math.is_finite(key.transform.scale) || !key.transform.scale_xyz.finite() {
 			return error('keyframe transforms must be finite')
 		}
 	}
@@ -71,9 +71,10 @@ pub fn (a &Animation) sample(seconds f64) Transform {
 
 fn interpolate_transform(a Transform, b Transform, t f64) Transform {
 	return Transform{
-		position: interpolate_vec3(a.position, b.position, t)
-		rotation: interpolate_vec3(a.rotation, b.rotation, t)
-		scale:    f32((1 - t) * a.scale + t * b.scale)
+		position:  interpolate_vec3(a.position, b.position, t)
+		rotation:  interpolate_vec3(a.rotation, b.rotation, t)
+		scale:     f32((1 - t) * a.scale + t * b.scale)
+		scale_xyz: interpolate_vec3(a.scale_xyz, b.scale_xyz, t)
 	}
 }
 
