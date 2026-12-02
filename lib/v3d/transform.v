@@ -10,6 +10,27 @@ pub mut:
 	scale_xyz Vec3 = Vec3{1, 1, 1} // Additional scale along the local axes.
 }
 
+// point maps a local-space position into world space.
+pub fn (t Transform) point(local Vec3) Vec3 {
+	pose := t.pose()
+	return pose.origin + pose.direction(local)
+}
+
+// local_vector reverses the linear part of an invertible transform.
+pub fn (t Transform) local_vector(world Vec3) ?Vec3 {
+	p := t.pose()
+	if p.scale.x == 0 || p.scale.y == 0 || p.scale.z == 0 {
+		return none
+	}
+	return vec3(world.dot(p.x) / p.scale.x, world.dot(p.y) / p.scale.y, world.dot(p.z) / p.scale.z)
+}
+
+// transformed returns the mesh in world space with its UVs preserved.
+pub fn (m &Mesh) transformed(transform Transform) Mesh {
+	pose := transform.pose()
+	return Mesh{ triangles: m.triangles.map(pose.triangle(it)) }
+}
+
 struct Pose {
 	origin Vec3
 	x      Vec3
