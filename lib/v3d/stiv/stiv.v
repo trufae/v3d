@@ -117,6 +117,42 @@ struct Cell {
 	colors [2][3]u8
 }
 
+// RasterCell is a terminal glyph with optional packed 24-bit colors.
+pub struct RasterCell {
+pub:
+	glyph rune
+	fg    ?u32
+	bg    ?u32
+}
+
+// raster_cells converts an RGB raster to row-major cells without ANSI escapes.
+// Braille cells cover 2×4 pixels. ASCII cells cover 1×2 pixels.
+pub fn raster_cells(rgb []u8, width int, height int, mode Mode) ![]RasterCell {
+	raster := new_raster(rgb, width, height, width, height)!
+	columns, rows := raster.cell_grid(mode)
+	mut cells := []Cell{len: columns}
+	mut result := []RasterCell{cap: columns * rows}
+	for row in 0 .. rows {
+		raster.fill_row(row, mode, mut cells)
+		for cell in cells {
+			result << RasterCell{
+				glyph: if mode.is_ascii() {
+					rune(cell.glyph)
+				} else {
+					rune(0x2800 + int(cell.glyph))
+				}
+				fg:    if mode.uses_color() { pack_rgb(cell.colors[1]) } else { none }
+				bg:    if mode.uses_background() { pack_rgb(cell.colors[0]) } else { none }
+			}
+		}
+	}
+	return result
+}
+
+fn pack_rgb(rgb [3]u8) u32 {
+	return u32(rgb[0]) << 16 | u32(rgb[1]) << 8 | u32(rgb[2])
+}
+
 fn (r &Raster) cell_grid(mode Mode) (int, int) {
 	if mode.is_ascii() {
 		return r.width, (r.height + 1) / 2
