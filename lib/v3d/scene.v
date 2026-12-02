@@ -20,6 +20,7 @@ pub mut:
 	environment Texture // Equirectangular reflection map.
 	mirror      ?MirrorPlane
 	fog         Fog
+	fog_volumes []FogVolume
 }
 
 pub struct RenderOptions {
@@ -55,6 +56,7 @@ pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options Re
 		if !options.shadows { context.ray_scene = build_ray_scene(scene, options) }
 	}
 	f.draw_objects(scene, &context, options)
+	if options.fog && scene.fog_volumes.len > 0 { f.apply_fog_volumes(scene.fog_volumes) }
 	f.finish(options.post_process)
 }
 
