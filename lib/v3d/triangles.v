@@ -146,6 +146,7 @@ fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex,
 				depth, surface.id), tangents, at)
 			f.depths[at] = depth
 			f.ids[at] = surface.id
+			if f.triangles.len > 0 { f.triangles[at] = surface.triangle_index }
 		}
 	}
 }

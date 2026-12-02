@@ -42,10 +42,12 @@ struct Surface {
 	material            Material
 	id                  u32
 	reflection_strength f32
+mut:
+	triangle_index int
 }
 
 fn new_surface(material Material, id u32) Surface {
-	return Surface{material, id, material.reflection.amount()}
+	return Surface{ material: material, id: id, reflection_strength: material.reflection.amount() }
 }
 
 fn (s &Surface) shade(context &RenderContext, fragment Fragment, tangents TangentFrame, pixel int) Color {

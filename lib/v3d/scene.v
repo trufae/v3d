@@ -28,6 +28,7 @@ pub mut:
 	bump_mapping      bool = true
 	bilinear_textures bool = true
 	fog               bool = true
+	track_triangles   bool
 	post_process      PostProcess
 }
 
@@ -39,6 +40,11 @@ pub fn (mut f Frame) render(scene &Scene, camera Camera, options PostProcess) ! 
 // render_with_options selects render features for this frame without changing the scene.
 pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options RenderOptions) ! {
 	f.begin(camera, scene.background)!
+	if options.track_triangles {
+		if f.triangles.len != f.colors.len { f.triangles = []int{len: f.colors.len} }
+	} else if f.triangles.len > 0 {
+		f.triangles = []int{}
+	}
 	mut context := scene.render_context(f.view, options)
 	if options.reflections {
 		context.mirror = f.render_mirror(scene, context, options)!
@@ -72,12 +78,13 @@ fn (options RenderOptions) material(m Material) Material {
 fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options RenderOptions) {
 	for obj in scene.objects {
 		material := options.material(obj.material)
-		surface := new_surface(material, obj.id)
+		mut surface := new_surface(material, obj.id)
 		if context.clip != none && material.reflection.mode == .planar && surface.reflection_strength > 0 {
 			continue
 		}
 		pose := obj.transform.pose()
-		for triangle in obj.mesh.triangles {
+		for i, triangle in obj.mesh.triangles {
+			surface.triangle_index = i + 1
 			f.draw_surface(pose.triangle(triangle), &surface, context)
 		}
 	}

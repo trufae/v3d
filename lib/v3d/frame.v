@@ -16,10 +16,20 @@ mut:
 	colors     []Color
 	depths     []f32
 	ids        []u32
+	triangles  []int
 	pixels     []u8
 	bloom      []Color
 	scratch    []Color
 	mirror     &Frame = unsafe { nil }
+}
+
+// triangle_at returns the zero-based triangle index when tracking is enabled.
+pub fn (f &Frame) triangle_at(x int, y int) ?int {
+	if f.triangles.len == 0 || !f.contains(x, y) {
+		return none
+	}
+	index := f.triangles[y * f.width + x]
+	return if index > 0 { index - 1 } else { none }
 }
 
 pub fn new_frame(width int, height int) !Frame {
@@ -63,6 +73,7 @@ fn (mut f Frame) clear(background Color) {
 		f.depths[i] = empty_depth
 		f.ids[i] = 0
 	}
+	for i in 0 .. f.triangles.len { f.triangles[i] = 0 }
 }
 
 // rgb returns a read-only view of packed, row-major RGB8 pixels after finish or render.
@@ -120,4 +131,5 @@ fn (mut f Frame) write_pixel(x int, y int, z f32, color Color, stroke Stroke) {
 	f.colors[at] = color
 	f.depths[at] = z
 	f.ids[at] = stroke.object_id
+	if f.triangles.len > 0 { f.triangles[at] = 0 }
 }
