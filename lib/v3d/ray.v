@@ -38,7 +38,7 @@ struct RayHit {
 }
 
 fn build_ray_scene(scene &Scene, options RenderOptions) RayScene {
-	mut trace_geometry := false
+	mut trace_geometry := options.shadows
 	for obj in scene.objects {
 		if obj.material.reflection.mode == .scene && obj.material.reflection.amount() > 0 {
 			trace_geometry = true
@@ -64,6 +64,28 @@ fn build_ray_scene(scene &Scene, options RenderOptions) RayScene {
 		meshes << RayMesh{bounds, start, triangles.len, options.material(obj.material), obj.id}
 	}
 	return RayScene{meshes, triangles}
+}
+
+fn (s &RayScene) occluded(ray Ray, limit f32) bool {
+	for obj in s.objects {
+		if !ray.crosses(obj.bounds, limit) { continue }
+		for i in obj.start .. obj.end {
+			if _, _ := ray.intersect(s.triangles[i], limit) { return true }
+		}
+	}
+	return false
+}
+
+fn (c &RenderContext) light_blocked(light Light, point Vec3) bool {
+	mut direction := light.direction
+	mut distance := c.far
+	if light.kind == .point {
+		offset := light.position - point
+		distance = offset.length()
+		direction = offset.scale(1 / distance)
+	}
+	bias := f32(0.0004)
+	return c.ray_scene.occluded(Ray{point + direction.scale(bias), direction}, distance - bias)
 }
 
 fn (s &RayScene) trace(ray Ray, max_distance f32) ?RayHit {

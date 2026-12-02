@@ -35,6 +35,7 @@ struct RenderContext {
 	clip        ?Plane
 mut:
 	ray_scene RayScene
+	shadows   bool
 	mirror    []Color
 }
 
@@ -89,7 +90,10 @@ fn (c &RenderContext) shade_local(m &Material, f Fragment) Color {
 	if !m.unlit {
 		mut illumination := c.ambient
 		for light in c.lights {
-			illumination = illumination + light.at(f)
+			contribution := light.at(f)
+			if !c.shadows || contribution == Color{} || !c.light_blocked(light, f.position) {
+				illumination = illumination + contribution
+			}
 		}
 		lit = lit.multiply(illumination)
 	}

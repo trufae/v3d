@@ -28,6 +28,7 @@ pub mut:
 	bump_mapping      bool = true
 	bilinear_textures bool = true
 	fog               bool = true
+	shadows           bool
 	track_triangles   bool
 	post_process      PostProcess
 }
@@ -46,9 +47,12 @@ pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options Re
 		f.triangles = []int{}
 	}
 	mut context := scene.render_context(f.view, options)
+	if options.shadows {
+		context.ray_scene = build_ray_scene(scene, options)
+	}
 	if options.reflections {
 		context.mirror = f.render_mirror(scene, context, options)!
-		context.ray_scene = build_ray_scene(scene, options)
+		if !options.shadows { context.ray_scene = build_ray_scene(scene, options) }
 	}
 	f.draw_objects(scene, &context, options)
 	f.finish(options.post_process)
@@ -63,6 +67,7 @@ fn (s &Scene) render_context(view View, options RenderOptions) RenderContext {
 		environment: s.environment
 		eye:         view.eye
 		far:         view.far
+		shadows:     options.shadows
 	}
 }
 
