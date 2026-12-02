@@ -17,6 +17,14 @@ v run examples/cube /tmp/cube.png
 
 The example writes `cube.png` by default. It builds a cube from eight shared corner positions and gives each face two triangles and its own solid material. The camera shows three faces at a time. [Cube source](../examples/cube/main.v)
 
+## VTK3D scene editor
+
+```sh
+make -C examples/vtk3d run
+```
+
+Build and edit scenes in a VTK terminal desktop. The editor includes mesh component selection, extrusion, solid Booleans, grouping, and per-axis scaling. The viewport uses v3d for lighting, shadows, and fog, with block, Braille, and ASCII display modes. It supports `.vtk3d` scenes, `.vtk3obj` object bundles, Wavefront OBJ, and CSV geometry export. Place the `vtk` checkout alongside this repository before building. [VTK3D controls and file formats](../examples/vtk3d/README.md)
+
 ## Flight simulator
 
 ```sh
