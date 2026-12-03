@@ -5,7 +5,12 @@ import math
 import os
 import strconv
 import v3d
-import vtk
+
+$if vtk3d_shared ? {
+	import vtkshared as vtk
+} $else {
+	import vtk
+}
 
 const mesh_fields = [Action.rename, .location, .rotation, .scale, .color, .texture, .visibility]
 const light_fields = [Action.rename, .location, .color, .intensity, .light_range, .visibility]

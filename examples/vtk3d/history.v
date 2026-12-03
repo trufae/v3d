@@ -1,7 +1,12 @@
 module main
 
 import v3d
-import vtk
+
+$if vtk3d_shared ? {
+	import vtkshared as vtk
+} $else {
+	import vtk
+}
 
 const history_limit = 64
 

@@ -1,9 +1,13 @@
 module main
 
-import vtk
 
-fn editor_mouse(mut canvas vtk.Ctl, event vtk.Event, mut app vtk.App) bool {
-	mut editor := canvas.context[Editor]() or { return false }
+$if vtk3d_shared ? {
+	import vtkshared as vtk
+} $else {
+	import vtk
+}
+
+fn (mut editor Editor) handle_mouse(canvas &vtk.Ctl, event vtk.Event, mut app vtk.App) bool {
 	if editor.drag.active && canvas.has_mouse_capture() {
 		if !event.pressed && !event.motion {
 			if editor.drag.deselect && !editor.drag.moved {
@@ -89,14 +93,7 @@ fn editor_mouse(mut canvas vtk.Ctl, event vtk.Event, mut app vtk.App) bool {
 	return false
 }
 
-fn editor_canvas_key(mut canvas vtk.Ctl, event vtk.Event, mut app vtk.App) bool {
-	// VTK offers Ctrl+C to the focused canvas before handling text copy.
-	return event.kind == .key && event.ctrl && event.key in [int(`c`), int(`C`)]
-		&& editor_key(mut canvas, event, mut app)
-}
-
-fn editor_key(mut window vtk.Ctl, event vtk.Event, mut app vtk.App) bool {
-	mut editor := window.context[Editor]() or { return false }
+fn (mut editor Editor) handle_key(event vtk.Event, mut app vtk.App) bool {
 	key := if event.key >= `A` && event.key <= `Z` { event.key + 32 } else { event.key }
 	if event.alt {
 		return false

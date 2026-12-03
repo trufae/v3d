@@ -7,7 +7,6 @@ import math
 import os
 import stbi
 import v3d
-import vtk
 
 const max_image_bytes = 16 * 1024 * 1024
 const max_image_size = 2048
@@ -130,11 +129,11 @@ fn make_checker() v3d.Texture {
 }
 
 fn save_project(path string, project &Project) ! {
-	vtk.save_atomic(path, json2.encode(*project, prettify: true) + '\n')!
+	save_atomic(path, json2.encode(*project, prettify: true) + '\n')!
 }
 
 fn export_csv(path string, project &Project) ! {
-	vtk.save_atomic_with(path, fn [project] (mut file os.File) ! {
+	save_atomic_with(path, fn [project] (mut file os.File) ! {
 		file.writeln('object_id,object_name,primitive,triangle,corner,x,y,z,nx,ny,nz,u,v,red,green,blue,texture')!
 		for e in project.entities {
 			if !e.kind.is_mesh() || !project.visible(e) {

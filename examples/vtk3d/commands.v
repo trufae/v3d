@@ -3,7 +3,12 @@ module main
 import math
 import os
 import v3d
-import vtk
+
+$if vtk3d_shared ? {
+	import vtkshared as vtk
+} $else {
+	import vtk
+}
 
 const degrees = f32(180 / math.pi)
 
@@ -126,16 +131,11 @@ fn (mut e Editor) make_menus(mut window vtk.Ctl) {
 
 fn (mut e Editor) add_commands(mut menu vtk.Ctl, commands []Command) {
 	for command in commands {
-		mut item := menu.menu_item(command.label, run_command, shortcut: command.key)
-		item.data = i64(command.action)
-		item.set_context(&e)
+		action := command.action
+		menu.menu_item(command.label, fn [mut e, action] (mut _ vtk.Ctl, mut app vtk.App) {
+			e.run_action(action, mut app)
+		}, shortcut: command.key)
 	}
-}
-
-fn run_command(mut item vtk.Ctl, mut app vtk.App) {
-	mut editor := item.context[Editor]() or { return }
-	action := Action.from(int(item.data)) or { return }
-	editor.run_action(action, mut app)
 }
 
 fn (mut e Editor) run_action(action Action, mut app vtk.App) {

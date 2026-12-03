@@ -4,13 +4,28 @@ VTK3D is a terminal scene editor with a perspective viewport, an outliner, and P
 
 ## Run
 
-Keep the `vtk` checkout next to `v3d`. The `examples/vtk3d/vtk` symlink points to that checkout, so no V package installation is needed. Use a terminal with truecolor, Unicode, and SGR mouse support. Run from the repository root.
+Keep the `vtk` checkout next to `v3d` or set `VTK_DIR` to its path. No V package installation is needed. Use a terminal with truecolor, Unicode, and SGR mouse support. Run from the repository root.
 
 ```sh
 make -C examples/vtk3d run
 make -C examples/vtk3d run ARGS=/path/to/scene.vtk3d
 make -C examples/vtk3d check
 ```
+
+To build against the library from VTK's `make shared`, run:
+
+```sh
+make -C ../vtk shared
+make -C examples/vtk3d shared
+make -C examples/vtk3d run-shared ARGS=/path/to/scene.vtk3d
+```
+
+The second command builds `build/vtk3d-shared`. With VTK installed through
+r2pm, use `r2pm -r make -C examples/vtk3d shared` to link the installed
+library. Set `VTK_LIB_DIR` to select a different library directory and
+`VTK_INCLUDE_DIR` to select the directory containing `vtk.h`. The shared
+build requires the canvas and dialog C exports from VTK commit `c21028a`
+or newer.
 
 The editor opens with a cube, a checker-textured sphere, a point light, and a ground plane. Use **File → New** for a blank scene. The **Add** menu includes cubes, spheres, prisms and pyramids with 3–64 base sides, tori, planes, point lights, and fog points. Click an object in the viewport or outliner, then click a property to edit it. Mesh properties include location, Euler rotation in degrees, separate X/Y/Z scale, base color, and a checker or image texture. Location and axes follow the parent when the object is grouped. Imported textures support PNG, JPEG, BMP, and other formats recognized by `stbi`, up to 16 MiB and 2048 × 2048 pixels. Texture RGB is multiplied by the object's base color.
 

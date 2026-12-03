@@ -1,7 +1,12 @@
 module main
 
 import os
-import vtk
+
+$if vtk3d_shared ? {
+	import vtkshared as vtk
+} $else {
+	import vtk
+}
 
 fn main() {
 	run_editor() or {
@@ -29,7 +34,16 @@ fn run_editor() ! {
 		}, '')
 	}
 	mut app := vtk.new_app()
-	app.theme = vtk.theme_preset(.dark)
+	defer {
+		$if vtk3d_shared ? {
+			app.fini()
+		}
+	}
+	$if vtk3d_shared ? {
+		app.set_dark_theme()
+	} $else {
+		app.theme = vtk.theme_preset(.dark)
+	}
 	app.init()!
 	app.set_mouse_motion(false)
 	editor.mount(mut app)

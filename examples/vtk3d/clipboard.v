@@ -1,7 +1,13 @@
 module main
 
+import json2
 import v3d
-import vtk
+
+$if vtk3d_shared ? {
+	import vtkshared as vtk
+} $else {
+	import vtk
+}
 
 @[heap]
 struct ObjectClipboard {
@@ -11,7 +17,7 @@ struct ObjectClipboard {
 
 fn (mut e Editor) clipboard_action(action Action, mut app vtk.App) {
 	if action == .paste {
-		clip := app.clipboard_data[ObjectClipboard]() or {
+		clip := read_object_clipboard(app) or {
 			app.notify('The clipboard has no VTK3D objects', 1800)
 			return
 		}
@@ -28,20 +34,37 @@ fn (mut e Editor) clipboard_action(action Action, mut app vtk.App) {
 		return
 	}
 	selection := e.object_selection()
-	mut textures := map[u32]v3d.Texture{}
-	for item in selection.entities {
-		if tex := e.textures[item.id] { textures[item.id] = tex }
-	}
 	count := object_count(selection.entities.len)
-	app.clipboard_set_with('VTK3D selection (${count})', &ObjectClipboard{
-		items:    selection.entities
-		textures: textures
-	})
+	$if vtk3d_shared ? {
+		// The C API exposes text. Reuse the versioned object bundle format.
+		app.clipboard_set(json2.encode(ObjectBundle{version: 1, objects: selection.entities}))
+	} $else {
+		mut textures := map[u32]v3d.Texture{}
+		for item in selection.entities {
+			if tex := e.textures[item.id] { textures[item.id] = tex }
+		}
+		app.clipboard_set_with('VTK3D selection (${count})', &ObjectClipboard{
+			items: selection.entities
+			textures: textures
+		})
+	}
+
 	if action == .cut {
 		e.delete_selected('Cut Objects')
 		app.notify('Cut ${count}', 1800)
 	} else {
 		app.notify('Copied ${count}', 1800)
+	}
+}
+
+fn read_object_clipboard(app &vtk.App) ?&ObjectClipboard {
+	$if vtk3d_shared ? {
+		bundle := json2.decode[ObjectBundle](app.clipboard_text()) or { return none }
+		if bundle.version != 1 || bundle.objects.len == 0 { return none }
+		textures := validate_entities(bundle.objects) or { return none }
+		return &ObjectClipboard{items: bundle.objects, textures: textures}
+	} $else {
+		return app.clipboard_data[ObjectClipboard]()
 	}
 }
 

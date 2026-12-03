@@ -2,7 +2,12 @@ module main
 
 import os
 import v3d
-import vtk
+
+$if vtk3d_shared ? {
+	import vtkshared as vtk
+} $else {
+	import vtk
+}
 
 enum Tool {
 	select
@@ -57,24 +62,46 @@ fn (mut e Editor) set_project(project Project, textures map[u32]v3d.Texture, pat
 
 fn (mut e Editor) mount(mut app vtk.App) {
 	mut window := app.window('', 104, 35)
-	window.set_context(&e)
-	window.keyfn = editor_key
-	window.closing = editor_closing
 	e.window = window
 	e.make_menus(mut window)
-	mut canvas := vtk.canvas(1, 1, paint_editor)
-	canvas.expand = true
-	canvas.focusable = true
-	canvas.mouse_capture = true
-	canvas.mousefn = editor_mouse
-	canvas.keyfn = editor_canvas_key
-	canvas.set_context(&e)
-	window.add(mut canvas)
-	e.canvas = canvas
+	key := fn [mut e] (mut _ vtk.Ctl, event vtk.Event, mut app vtk.App) bool {
+		return e.handle_key(event, mut app)
+	}
+	close := fn [mut e] (mut _ vtk.Ctl, mut app vtk.App) bool {
+		return e.confirm_replacement(mut app)
+	}
+	paint := fn [mut e] (mut canvas vtk.Ctl, mut screen vtk.Screen) {
+		e.paint(canvas.content_rect(), mut screen)
+	}
+	mouse := fn [mut e] (mut canvas vtk.Ctl, event vtk.Event, mut app vtk.App) bool {
+		return e.handle_mouse(canvas, event, mut app)
+	}
+	canvas_key := fn [mut e] (mut _ vtk.Ctl, event vtk.Event, mut app vtk.App) bool {
+		// VTK offers Ctrl+C to the focused canvas before handling text copy.
+		return event.kind == .key && event.ctrl && event.key in [int(`c`), int(`C`)]
+			&& e.handle_key(event, mut app)
+	}
+	$if vtk3d_shared ? {
+		window.on_key(key)
+		window.on_close(close)
+		e.canvas = window.add_editor_canvas(paint, mouse, canvas_key)
+		app.set_copy_shortcut()
+	} $else {
+		window.keyfn = key
+		window.closing = close
+		mut canvas := vtk.canvas(1, 1, paint)
+		canvas.expand = true
+		canvas.focusable = true
+		canvas.mouse_capture = true
+		canvas.mousefn = mouse
+		canvas.keyfn = canvas_key
+		window.add(mut canvas)
+		e.canvas = canvas
+		app.ctrl_c = .copy
+	}
 	e.refresh_title()
 	app.maximize(mut window)
-	app.set_focus(canvas)
-	app.ctrl_c = .copy
+	app.set_focus(e.canvas)
 }
 
 fn (mut e Editor) refresh_title() {
@@ -184,9 +211,4 @@ fn (e &Editor) selection_tree() map[u32]bool {
 		if item.parent in ids { ids[item.id] = true }
 	}
 	return ids
-}
-
-fn editor_closing(mut window vtk.Ctl, mut app vtk.App) bool {
-	mut editor := window.context[Editor]() or { return true }
-	return editor.confirm_replacement(mut app)
 }

@@ -4,13 +4,12 @@ import math
 import os
 import strconv
 import v3d
-import vtk
 
 fn write_obj(path string, project &Project) ! {
 	if !project.entities.any(it.kind.is_mesh() && it.mesh().triangles.len > 0) {
 		return error('Select a mesh to export as Wavefront OBJ')
 	}
-	vtk.save_atomic_with(path, fn [project] (mut file os.File) ! {
+	save_atomic_with(path, fn [project] (mut file os.File) ! {
 		file.writeln('# VTK3D Wavefront geometry')!
 		mut index := 1
 		for item in project.entities {

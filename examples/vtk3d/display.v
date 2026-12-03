@@ -3,7 +3,12 @@ module main
 import math
 import v3d
 import v3d.stiv
-import vtk
+
+$if vtk3d_shared ? {
+	import vtkshared as vtk
+} $else {
+	import vtk
+}
 
 const selection_color = vtk.color_rgb(255, 164, 83)
 const display_labels = ['Color blocks', 'Mono blocks', 'Braille color', 'Braille foreground',

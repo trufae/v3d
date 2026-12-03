@@ -3,7 +3,12 @@ module main
 import json2
 import os
 import v3d
-import vtk
+
+$if vtk3d_shared ? {
+	import vtkshared as vtk
+} $else {
+	import vtk
+}
 
 struct ObjectBundle {
 mut:
@@ -24,7 +29,7 @@ fn (e &Editor) object_selection() Project {
 }
 
 fn save_objects(path string, items []Entity) ! {
-	vtk.save_atomic(path, json2.encode(ObjectBundle{ version: 1, objects: items }, prettify: true) + '\n')!
+	save_atomic(path, json2.encode(ObjectBundle{ version: 1, objects: items }, prettify: true) + '\n')!
 }
 
 fn load_objects(path string) !([]Entity, map[u32]v3d.Texture) {

@@ -1,7 +1,12 @@
 module main
 
 import math
-import vtk
+
+$if vtk3d_shared ? {
+	import vtkshared as vtk
+} $else {
+	import vtk
+}
 
 const base_bg = vtk.color_rgb(28, 32, 40)
 const panel_bg = vtk.color_rgb(34, 39, 49)
@@ -71,9 +76,8 @@ fn shelf_buttons(area vtk.Rect) []ShelfButton {
 	return buttons
 }
 
-fn paint_editor(mut canvas vtk.Ctl, mut screen vtk.Screen) {
-	mut editor := canvas.context[Editor]() or { return }
-	layout := editor_layout(canvas.content_rect())
+fn (mut editor Editor) paint(area vtk.Rect, mut screen vtk.Screen) {
+	layout := editor_layout(area)
 	editor.paint_view(mut screen, layout.viewport)
 	editor.paint_shelf(mut screen, layout.toolbar)
 	if layout.outliner.w > 0 {

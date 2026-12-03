@@ -2,7 +2,12 @@ module main
 
 import math
 import v3d
-import vtk
+
+$if vtk3d_shared ? {
+	import vtkshared as vtk
+} $else {
+	import vtk
+}
 
 fn (e &Editor) inspector_fields() []Action {
 	if e.render_tab {

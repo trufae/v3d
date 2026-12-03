@@ -1,7 +1,12 @@
 module main
 
 import os
-import vtk
+
+$if vtk3d_shared ? {
+	import vtkshared as vtk
+} $else {
+	import vtk
+}
 
 fn (e &Editor) directory() string {
 	return if e.path == '' { os.getwd() } else { os.dir(e.path) }
