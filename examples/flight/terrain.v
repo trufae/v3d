@@ -32,14 +32,18 @@ fn (coord ChunkCoord) offset(origin ChunkCoord) v3d.Vec3 {
 	return v3d.vec3(f32(coord.x - origin.x) * chunk_size, 0, f32(coord.z - origin.z) * chunk_size)
 }
 
+fn (coord ChunkCoord) cache_slot() int {
+	column := (coord.x % cache_width + cache_width) % cache_width
+	row := (coord.z % cache_width + cache_width) % cache_width
+	return int(row * cache_width + column)
+}
+
 // Each moving window of chunks maps one-to-one onto the cache slots.
 fn (mut terrain Terrain) stream(origin ChunkCoord) {
 	for z in origin.z - chunk_radius .. origin.z + chunk_radius + 1 {
 		for x in origin.x - chunk_radius .. origin.x + chunk_radius + 1 {
-			column := (x % cache_width + cache_width) % cache_width
-			row := (z % cache_width + cache_width) % cache_width
-			slot := int(row * cache_width + column)
 			coord := ChunkCoord{x, z}
+			slot := coord.cache_slot()
 			if !terrain.chunks[slot].loaded || terrain.chunks[slot].coord != coord {
 				terrain.chunks[slot] = make_chunk(terrain.seed, coord)
 			}
@@ -95,6 +99,27 @@ fn (terrain &Terrain) ground_at(coord ChunkCoord, position v3d.Vec3) f32 {
 	}
 	d := elevation(terrain.seed, x + cell_size, z + cell_size)
 	return d + (c - d) * (1 - u) + (b - d) * (1 - v)
+}
+
+// Sample the rendered height and smooth normal in a resident chunk.
+fn (terrain &Terrain) ground_fragment(coord ChunkCoord, position v3d.Vec3) v3d.Fragment {
+	cell_x := math.min(int(position.x) / cell_size, cells_per_chunk - 1)
+	cell_z := math.min(int(position.z) / cell_size, cells_per_chunk - 1)
+	u := position.x / cell_size - f32(cell_x)
+	v := position.z / cell_size - f32(cell_z)
+	triangles := terrain.chunks[coord.cache_slot()].mesh.triangles
+	index := (cell_z * cells_per_chunk + cell_x) * 2
+	triangle, a, b, c := if u + v <= 1 {
+		triangles[index], 1 - u - v, v, u
+	} else {
+		triangles[index + 1], 1 - v, 1 - u, u + v - 1
+	}
+	return v3d.Fragment{
+		position: triangle.a.position.scale(a) + triangle.b.position.scale(b) + triangle.c.position.scale(c)
+		normal:   (triangle.a.normal.scale(a) + triangle.b.normal.scale(b) + triangle.c.normal.scale(c)).normalized()
+		u:        triangle.a.u * a + triangle.b.u * b + triangle.c.u * c
+		v:        triangle.a.v * a + triangle.b.v * b + triangle.c.v * c
+	}
 }
 
 fn elevation(seed u64, x f64, z f64) f32 {
@@ -155,14 +180,17 @@ fn terrain_texture(seed u64) !v3d.Texture {
 }
 
 fn shade_terrain(fragment v3d.Fragment, texture v3d.Color) v3d.Color {
-	height := fragment.position.y
 	forest := v3d.color(0.025, 0.17, 0.055).mix(v3d.color(0.14, 0.32, 0.085), texture.r)
 	rock := v3d.color(0.22, 0.115, 0.064).mix(v3d.color(0.48, 0.30, 0.18), texture.g)
 	snow := v3d.color(0.54, 0.67, 0.79).mix(v3d.color(0.94, 0.96, 1.0), texture.b)
-	slope := 1 - fragment.normal.y
+	rock_cover, snow_cover := terrain_cover(fragment.position.y, 1 - fragment.normal.y, texture)
+	return forest.mix(rock, rock_cover).mix(snow, snow_cover)
+}
+
+fn terrain_cover(height f32, slope f32, texture v3d.Color) (f32, f32) {
 	rock_cover := smooth(f32(math.clamp((height - 46 + texture.g * 18 + slope * 66) / 38, 0, 1)))
 	snow_cover := smooth(f32(math.clamp((height - 94 + texture.b * 13 - slope * 38) / 25, 0, 1)))
-	return forest.mix(rock, rock_cover).mix(snow, snow_cover)
+	return rock_cover, snow_cover
 }
 
 fn sea_mesh() v3d.Mesh {

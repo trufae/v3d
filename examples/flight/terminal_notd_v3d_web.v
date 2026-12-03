@@ -4,6 +4,7 @@ import examples.stivsettings
 import examples.termkeys
 import math
 import os
+import strings
 import term
 import term.ui as tui
 import time
@@ -223,10 +224,57 @@ fn (mut flight TerminalFlight) write_minimap() {
 	if flight.rows < minimap_height || flight.columns < minimap_width + 18 {
 		return
 	}
-	cells := flight.game.minimap()
+	cells := flight.game.minimap_cells(flight.game.settings.mode())
 	column := flight.columns - minimap_width + 1
 	for row in 0 .. minimap_height {
+		mut line := strings.new_builder(minimap_width * 28)
+		for cell in cells[row * minimap_width..(row + 1) * minimap_width] {
+			if fg := cell.fg {
+				write_minimap_color(mut line, '\x1b[38;2;', fg)
+			}
+			if bg := cell.bg {
+				write_minimap_color(mut line, '\x1b[48;2;', bg)
+			}
+			line.write_u8(u8(cell.glyph))
+			if cell.fg != none || cell.bg != none {
+				line.write_string('\x1b[0m')
+			}
+		}
 		flight.terminal.set_cursor_position(column, row + 2)
-		flight.terminal.write(cells[row * minimap_width..(row + 1) * minimap_width].bytestr())
+		flight.terminal.write(line.str())
 	}
+}
+
+fn write_minimap_color(mut line strings.Builder, prefix string, rgb u32) {
+	line.write_string(prefix)
+	line.write_u_decimal(rgb >> 16)
+	line.write_u8(`;`)
+	line.write_u_decimal((rgb >> 8) & 255)
+	line.write_u8(`;`)
+	line.write_u_decimal(rgb & 255)
+	line.write_u8(`m`)
+}
+
+fn (flight &Flight) minimap_cells(mode stiv.Mode) []stiv.RasterCell {
+	background := mode in [.braille, .ascii_background]
+	mut cells := []stiv.RasterCell{cap: minimap_width * minimap_height}
+	for i, glyph in flight.minimap() {
+		if glyph != ` ` {
+			cells << if background {
+				stiv.RasterCell{ glyph: rune(glyph), fg: u32(0xecf6ff), bg: u32(0x182634) }
+			} else {
+				stiv.RasterCell{ glyph: rune(glyph) }
+			}
+			continue
+		}
+		tile := flight.minimap_tile(f32(i % minimap_width), f32(i / minimap_width))
+		cells << match mode {
+			.braille, .ascii_background { stiv.RasterCell{ glyph: ` `, bg: tile.rgb } }
+			.braille_foreground, .ascii_color {
+				stiv.RasterCell{ glyph: rune(tile.glyph), fg: tile.rgb }
+			}
+			.ascii, .braille_mono { stiv.RasterCell{ glyph: rune(tile.glyph) } }
+		}
+	}
+	return cells
 }

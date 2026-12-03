@@ -127,14 +127,7 @@ fn (mut flight DesktopFlight) draw_hud() {
 		counts = flight.game.hud_text(true)
 	}
 	flight.hud_line(6, 6, counts)
-	cells := flight.game.minimap()
-	for row in 0 .. minimap_height {
-		start := row * minimap_width
-		flight.hud_line(flight.width - minimap_width * 6 - 6, 20 + row * 9,
-			cells[start..start + minimap_width].bytestr(),
-			keep_case: true
-		)
-	}
+	flight.draw_minimap()
 	if flight.game.menu_open {
 		lines := flight.game.settings.lines()
 		y := flight.height - 84
@@ -158,6 +151,38 @@ fn (mut flight DesktopFlight) draw_hud() {
 	}
 	flight.hud_line(6, flight.height - 26, flight.game.telemetry_text())
 	flight.hud_line(6, flight.height - 15, flight.game.status_message())
+}
+
+fn (mut flight DesktopFlight) draw_minimap() {
+	width, height := minimap_width * 6, minimap_height * 9
+	x, y := flight.width - width - 6, 19
+	flight.hud_rectangle(x - 1, y - 1, width + 2, height + 2, 0xa2b7c8)
+	for row in 0 .. minimap_height * 3 {
+		for column in 0 .. minimap_width * 3 {
+			// Each marker cell covers three by three terrain samples.
+			tile := flight.game.minimap_tile(f32(column - 1) / 3, f32(row - 1) / 3)
+			flight.hud_rectangle(x + column * 2, y + row * 3, 2, 3, tile.rgb)
+		}
+	}
+	for i, glyph in flight.game.minimap() {
+		if glyph in [` `, `+`, `-`, `|`] {
+			continue
+		}
+		flight.hud_line(x + i % minimap_width * 6, y + i / minimap_width * 9 + 1, glyph.ascii_str(),
+			keep_case: true
+		)
+	}
+}
+
+fn (mut flight DesktopFlight) hud_rectangle(x int, y int, width int, height int, rgb u32) {
+	for row in y .. y + height {
+		for column in x .. x + width {
+			at := (row * flight.width + column) * 3
+			flight.pixels[at] = u8(rgb >> 16)
+			flight.pixels[at + 1] = u8(rgb >> 8)
+			flight.pixels[at + 2] = u8(rgb)
+		}
+	}
 }
 
 @[params]

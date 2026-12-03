@@ -134,6 +134,21 @@ fn test_minimap_is_north_up_across_chunk_boundaries() {
 	assert cells[4 * minimap_width + 12] == `B`
 }
 
+fn test_minimap_shows_terrain_across_chunk_boundaries() {
+	mut flight := new_flight(1)!
+	flight.plane = Plane{ chunk: ChunkCoord{0, -1}, position: v3d.vec3(144, 200, 0) }
+	flight.terrain.stream(flight.plane.chunk)
+	mono := flight.minimap_cells(.ascii)
+	color := flight.minimap_cells(.braille)
+	assert mono[2 * minimap_width + 10].glyph == `~`
+	assert mono[5 * minimap_width + 12].glyph == `,`
+	assert mono[7 * minimap_width + 11].glyph == `%`
+	assert mono[7 * minimap_width + 15].glyph == `*`
+	assert color[2 * minimap_width + 10].bg or { u32(0) } > 0
+	assert color[2 * minimap_width + 10].bg != color[7 * minimap_width + 15].bg
+	assert color[minimap_mid_y * minimap_width + minimap_mid_x].glyph == `^`
+}
+
 fn test_midair_collision_costs_two_shield_points_and_keeps_drops_after_respawn() {
 	for shield in [full_shield, 2, 1] {
 		mut flight := new_flight(123)!

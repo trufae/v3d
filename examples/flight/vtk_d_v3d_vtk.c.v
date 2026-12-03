@@ -209,12 +209,11 @@ fn vtk_flight_paint(canvas &C.vtk_control, screen &C.vtk_screen, data voidptr) {
 	hud := flight.game.terminal_hud(columns)
 	C.vtk_screen_text(screen, area.x, area.y, hud.str, 15, 0, 0)
 	if rows >= minimap_height && columns >= minimap_width + 18 {
-		cells := flight.game.minimap()
-		for row in 0 .. minimap_height {
-			start := row * minimap_width
-			line := cells[start..start + minimap_width].bytestr()
-			C.vtk_screen_text(screen, area.x + i32(columns - minimap_width), area.y + 1 + i32(row),
-				line.str, 15, 0, 0)
+		for i, cell in flight.game.minimap_cells(glyphs) {
+			fg := if color := cell.fg { vtk_flight_color(color) } else { i32(15) }
+			bg := if color := cell.bg { vtk_flight_color(color) } else { i32(0) }
+			C.vtk_screen_put(screen, area.x + i32(columns - minimap_width + i % minimap_width),
+				area.y + 1 + i32(i / minimap_width), u32(cell.glyph), fg, bg, 0)
 		}
 	}
 	for i, line in flight.game.terminal_footer(flight.selection) {
