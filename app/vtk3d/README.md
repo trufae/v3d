@@ -4,6 +4,15 @@ VTK3D is a terminal scene editor with a perspective viewport, an outliner, and P
 
 ## Run
 
+```sh
+r2pm -ci vtk vtk-flight vtk3d
+r2pm -r vtk
+```
+
+Open **Start → Programs → Graphics → VTK3D**, or enter `vtk-3d` with
+an optional scene path in **Start → Run...**. For a standalone editor,
+run `r2pm -r vtk3d`.
+
 Keep the `vtk` checkout next to `v3d` or set `VTK_DIR` to its path. No V package installation is needed. Use a terminal with truecolor, Unicode, and SGR mouse support. Run from the repository root.
 
 ```sh
@@ -20,18 +29,17 @@ make -C app/vtk3d shared
 make -C app/vtk3d run-shared ARGS=/path/to/scene.vtk3d
 ```
 
-The second command builds `build/vtk3d-shared`. With VTK installed through
+The second command builds `build/vtk-3d`. With VTK installed through
 r2pm, use `r2pm -r make -C app/vtk3d shared` to link the installed
 library. Set `VTK_LIB_DIR` to select a different library directory and
 `VTK_INCLUDE_DIR` to select the directory containing `vtk.h`. The shared
 build requires VTK's AppInfo C exports.
 
 Open **Help → About** in any VTK3D window to see the app details.
-Run `build/vtk3d --app-info` or `build/vtk3d-shared --app-info` to print
+Run `build/vtk3d --app-info` or `build/vtk-3d --app-info` to print
 the same metadata without opening the editor.
 
-To open VTK3D in the shared VTK Desktop, build it against a VTK build with
-desktop plugin discovery and put the build directory on `PATH`.
+To open a local build in VTK Desktop, put the build directory on `PATH`.
 
 ```sh
 make -C ../vtk shared
@@ -39,9 +47,7 @@ make -C app/vtk3d plugin
 PATH="$PWD/build:$PATH" ../vtk/build/shared/vtk-desktop
 ```
 
-Open **Start → Programs → Graphics → VTK3D**, or enter `vtk-3d` with
-an optional scene path in **Start → Run...**. If you have a custom
-`[programs]` list, add an entry like:
+If you have a custom `[programs]` list, add an entry like this.
 
 ```ini
 [programs]
@@ -50,7 +56,8 @@ Calculator = vtk-calc
 ```
 
 Relative scene paths are resolved from the desktop's working directory.
-Existing `@plugin` entries can keep using the `vtk3d-plugin` library.
+For an explicit `@plugin` entry, use the path to the
+`vtk-3d.vtk-plugin.*` library.
 
 The editor opens with a cube, a checker-textured sphere, a point light, and a ground plane. Use **File → New** for a blank scene. The **Add** menu includes cubes, spheres, prisms and pyramids with 3–64 base sides, tori, planes, point lights, and fog points. Click an object in the viewport or outliner, then click a property to edit it. Mesh properties include location, Euler rotation in degrees, separate X/Y/Z scale, base color, and a checker or image texture. Location and axes follow the parent when the object is grouped. Imported textures support PNG, JPEG, BMP, and other formats recognized by `stbi`, up to 16 MiB and 2048 × 2048 pixels. Texture RGB is multiplied by the object's base color.
 

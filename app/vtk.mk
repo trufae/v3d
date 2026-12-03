@@ -16,16 +16,18 @@ else ifeq ($(shell uname -s),Darwin)
 VTK_LIB_EXT = .dylib
 VTK_LIBRARY = $(VTK_LIB_DIR)/libvtk.dylib
 VTK_LINK += -Wl,-rpath,"$(abspath $(VTK_LIB_DIR))"
-VTK_RUN_ENV = DYLD_LIBRARY_PATH="$(abspath $(VTK_LIB_DIR))$${DYLD_LIBRARY_PATH:+:$$DYLD_LIBRARY_PATH}"
 else
 VTK_LIB_EXT = .so
 VTK_LIBRARY = $(VTK_LIB_DIR)/libvtk.so
 VTK_LINK += -Wl,-rpath,"$(abspath $(VTK_LIB_DIR))"
-VTK_RUN_ENV = LD_LIBRARY_PATH="$(abspath $(VTK_LIB_DIR))$${LD_LIBRARY_PATH:+:$$LD_LIBRARY_PATH}"
 endif
 
 VTK_PLUGIN_SUFFIX = .vtk-plugin$(VTK_LIB_EXT)
 VTK_SHARED_INPUTS = $(wildcard $(VTK_INCLUDE_DIR)/vtk.h $(VTK_LIBRARY) $(VTK_IMPLIB))
+
+%.vtk-app: %
+	$(VTK_RUN_ENV) "$(abspath $<)" --app-info > "$@.tmp"
+	mv "$@.tmp" "$@"
 
 .PHONY: shared-toolkit
 shared-toolkit:
