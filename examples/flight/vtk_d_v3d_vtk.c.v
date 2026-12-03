@@ -112,7 +112,7 @@ fn vtk_flight_info() C.vtk_app_info {
 		version:     manifest.version.str
 		icon:        c'✈'
 		description: c'Fly a plane in a VTK window'
-		category:    c'other'
+		category:    c'games'
 	}
 }
 
