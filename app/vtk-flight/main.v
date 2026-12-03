@@ -1,6 +1,7 @@
 module main
 
 import os
+import os.filelock
 import vtk
 
 fn main() {
@@ -22,7 +23,21 @@ fn run() ! {
 	}
 
 	executable := $if windows { 'flight.exe' } $else { 'flight' }
-	game := os.join_path(os.dir(os.executable()), executable)
+	game := os.join_path(os.dir(os.real_path(os.executable())), executable)
+	if in_desktop_session() {
+		// Desktop already provided a terminal for the game.
+		$if windows {
+			code := os.system_args([game])
+			if code < 0 {
+				return error('Cannot start ${game}')
+			}
+			exit(code)
+		} $else {
+			os.execvp(game, [])!
+		}
+		return
+	}
+
 	mut app := vtk.new_app()
 	app.desktop = false
 	app.init()!
@@ -40,4 +55,21 @@ fn run() ! {
 	app.set_focus(terminal)
 	if fullscreen { app.set_fullscreen(mut window, true) }
 	app.run()!
+}
+
+fn in_desktop_session() bool {
+	session := os.getenv('VTK_DESKTOP_SESSION')
+	if session == '' {
+		return false
+	}
+	owner := os.join_path(session, 'owner')
+	if !os.is_file(owner) {
+		return false
+	}
+	mut lease := filelock.new_file(owner)
+	if lease.try_acquire() {
+		lease.release()
+		return false
+	}
+	return true
 }

@@ -9,6 +9,8 @@ make flight-vtk
 make flight-vtk ARGS=--fullscreen
 ```
 
-Press **F11** or **Ctrl+0** to toggle fullscreen. Use F11 if your terminal does
-not report modified digits. Press **Q** to quit. The full control list is in the
-[flight simulator documentation](../../doc/examples.md#flight-simulator).
+If `vtk-flight` is on `PATH` when VTK Desktop starts, **Start → Programs → Flight**
+opens the game in a Desktop terminal window. The `--fullscreen` flag applies to
+standalone launches. Press **F11** to toggle fullscreen or **Ctrl+0** in a
+standalone window if your terminal reports modified digits. Press **Q** to quit.
+See the [flight simulator controls](../../doc/examples.md#flight-simulator).
