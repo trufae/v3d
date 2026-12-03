@@ -180,7 +180,7 @@ fn (mut e Editor) run_action(action Action, mut app vtk.App) {
 			}
 			app.notify('Exported ${os.file_name(path)}', 2000)
 		}
-		.quit { app.quit() }
+		.quit { app.close(mut e.window) }
 		.import_object, .export_object, .export_obj { e.object_file(action, mut app) }
 		.add_cube { e.add(.cube) }
 		.add_sphere { e.add(.sphere) }

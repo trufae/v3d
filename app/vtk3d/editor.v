@@ -46,6 +46,19 @@ mut:
 	drag           Drag
 }
 
+fn new_editor(path ?string) !&Editor {
+	mut editor := &Editor{}
+	if filename := path {
+		project, textures := load_project(filename)!
+		editor.set_project(project, textures, os.abs_path(filename))
+	} else {
+		editor.set_project(new_project(true), {
+			u32(2): checker_texture
+		}, '')
+	}
+	return editor
+}
+
 fn (mut e Editor) set_project(project Project, textures map[u32]v3d.Texture, path string) {
 	e.project = project
 	e.textures = textures.clone()
@@ -85,7 +98,6 @@ fn (mut e Editor) mount(mut app vtk.App) {
 		window.on_key(key)
 		window.on_close(close)
 		e.canvas = window.add_editor_canvas(paint, mouse, canvas_key)
-		app.set_copy_shortcut()
 	} $else {
 		window.keyfn = key
 		window.closing = close
@@ -97,10 +109,8 @@ fn (mut e Editor) mount(mut app vtk.App) {
 		canvas.keyfn = canvas_key
 		window.add(mut canvas)
 		e.canvas = canvas
-		app.ctrl_c = .copy
 	}
 	e.refresh_title()
-	app.maximize(mut window)
 	app.set_focus(e.canvas)
 }
 

@@ -24,15 +24,11 @@ fn run_editor() ! {
 	if args.len > 1 {
 		return error('Usage: vtk3d [scene.vtk3d]')
 	}
-	mut editor := &Editor{}
+	mut path := ?string(none)
 	if args.len == 1 {
-		project, textures := load_project(args[0])!
-		editor.set_project(project, textures, os.abs_path(args[0]))
-	} else {
-		editor.set_project(new_project(true), {
-			u32(2): checker_texture
-		}, '')
+		path = args[0]
 	}
+	mut editor := new_editor(path)!
 	mut app := vtk.new_app()
 	defer {
 		$if vtk3d_shared ? {
@@ -41,11 +37,14 @@ fn run_editor() ! {
 	}
 	$if vtk3d_shared ? {
 		app.set_dark_theme()
+		app.set_copy_shortcut()
 	} $else {
 		app.theme = vtk.theme_preset(.dark)
+		app.ctrl_c = .copy
 	}
 	app.init()!
 	app.set_mouse_motion(false)
 	editor.mount(mut app)
+	app.maximize(mut editor.window)
 	app.run()!
 }
