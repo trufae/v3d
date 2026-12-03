@@ -9,14 +9,15 @@ $if vtk3d_shared ? {
 }
 
 fn main() {
-	run_editor() or {
-		eprintln('vtk3d: ${err.msg()}')
-		exit(1)
-	}
+	vtk.run_program(os.args[1..], app_info, fn (args []string) {
+		run_editor(args) or {
+			eprintln('vtk3d: ${err.msg()}')
+			exit(1)
+		}
+	})
 }
 
-fn run_editor() ! {
-	args := os.args[1..]
+fn run_editor(args []string) ! {
 	if args.len == 1 && args[0] in ['-h', '--help'] {
 		println('Usage: vtk3d [scene.vtk3d]')
 		return

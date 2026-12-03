@@ -117,7 +117,7 @@ fn (mut e Editor) mount(mut app vtk.App) {
 fn (mut e Editor) refresh_title() {
 	name := if e.path == '' { 'Untitled' } else { os.file_name(e.path) }
 	mark := if e.modified() { '*' } else { '' }
-	title := 'VTK3D  /  ${name}${mark}'
+	title := '${app_info.name}  /  ${name}${mark}'
 	if e.window.text != title { e.window.set_text(title) }
 }
 

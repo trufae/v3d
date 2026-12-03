@@ -72,6 +72,7 @@ enum Action {
 	shadows
 	fog
 	display
+	about
 }
 
 struct Command {
@@ -127,6 +128,8 @@ fn (mut e Editor) make_menus(mut window vtk.Ctl) {
 	for field in render_fields {
 		e.add_commands(mut render, [Command{field, field.field_label(), ''}])
 	}
+	mut help := window.add_menu('Help')
+	e.add_commands(mut help, [Command{.about, 'About', ''}])
 }
 
 fn (mut e Editor) add_commands(mut menu vtk.Ctl, commands []Command) {
@@ -181,6 +184,7 @@ fn (mut e Editor) run_action(action Action, mut app vtk.App) {
 			app.notify('Exported ${os.file_name(path)}', 2000)
 		}
 		.quit { app.close(mut e.window) }
+		.about { app.about_app_for(e.window, app_info) }
 		.import_object, .export_object, .export_obj { e.object_file(action, mut app) }
 		.add_cube { e.add(.cube) }
 		.add_sphere { e.add(.sphere) }

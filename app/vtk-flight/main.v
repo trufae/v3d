@@ -2,17 +2,32 @@ module main
 
 import os
 import os.filelock
+import v.vmod
 import vtk
 
-fn main() {
-	run() or {
-		eprintln('vtk-flight: ${err.msg()}')
-		exit(1)
-	}
+const app_info = vtk.AppInfo{
+	name:        'V3D Flight'
+	version:     project_version()
+	icon:        '✈'
+	description: 'Fly a plane in a terminal flight simulator'
+	category:    'other'
 }
 
-fn run() ! {
-	args := os.args[1..]
+fn project_version() string {
+	manifest := vmod.decode(@VMOD_FILE) or { return 'unknown' }
+	return manifest.version
+}
+
+fn main() {
+	vtk.run_program(os.args[1..], app_info, fn (args []string) {
+		run(args) or {
+			eprintln('vtk-flight: ${err.msg()}')
+			exit(1)
+		}
+	})
+}
+
+fn run(args []string) ! {
 	if args == ['--help'] {
 		println('Usage: vtk-flight [--fullscreen]')
 		return
@@ -42,7 +57,12 @@ fn run() ! {
 	app.desktop = false
 	app.init()!
 	defer { app.fini() }
-	mut window := app.window('V3D Flight', 100, 34, application_id: 'v3d.flight')
+	mut window := app.window(app_info.name, 100, 34, application_id: 'v3d.flight')
+	mut help := window.add_menu('Help')
+	help.menu_item('About', fn (mut item vtk.Ctl, mut app vtk.App) {
+		owner := item.owner_window() or { return }
+		app.about_app_for(owner, app_info)
+	})
 	area := window.content_rect()
 	mut terminal := vtk.terminal(area.w, area.h,
 		command:    [game]

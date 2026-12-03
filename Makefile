@@ -68,12 +68,15 @@ build/flight: $(FLIGHT_SOURCES)
 	@mkdir -p build
 	$(V) $(VFLAGS) -o $@ examples/flight
 
-flight-vtk: build/vtk-flight
+flight-vtk: build/vtk-flight.vtk-app
 	./build/vtk-flight $(ARGS)
 
-build/vtk-flight: $(wildcard app/vtk-flight/*.v $(VTK_DIR)/lib/*.v $(VTK_DIR)/lib/*.h $(VTK_DIR)/render/*.v) Makefile | build/flight
+build/vtk-flight: $(wildcard app/vtk-flight/*.v $(VTK_DIR)/lib/*.v $(VTK_DIR)/lib/*.h $(VTK_DIR)/render/*.v) v.mod Makefile | build/flight
 	@test -f "$(VTK_DIR)/v.mod" || { echo 'Set VTK_DIR to the VTK checkout.' >&2; exit 1; }
 	$(V) $(VFLAGS) -path '$(abspath $(VTK_DIR)/..)|@vlib' -o $@ app/vtk-flight
+
+build/vtk-flight.vtk-app: build/vtk-flight
+	$< --app-info > $@
 
 flight-sdl: build/flight-sdl
 	./build/flight-sdl

@@ -24,8 +24,11 @@ The second command builds `build/vtk3d-shared`. With VTK installed through
 r2pm, use `r2pm -r make -C app/vtk3d shared` to link the installed
 library. Set `VTK_LIB_DIR` to select a different library directory and
 `VTK_INCLUDE_DIR` to select the directory containing `vtk.h`. The shared
-build requires the canvas and dialog C exports from VTK commit `c21028a`
-or newer.
+build requires VTK's AppInfo C exports.
+
+Open **Help → About** in any VTK3D window to see the app details.
+Run `build/vtk3d --app-info` or `build/vtk3d-shared --app-info` to print
+the same metadata without opening the editor.
 
 To open VTK3D as a window on the shared VTK Desktop, build it with
 `make -C app/vtk3d plugin` against a VTK build with desktop plugin support.
