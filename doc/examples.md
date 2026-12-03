@@ -20,10 +20,10 @@ The example writes `cube.png` by default. It builds a cube from eight shared cor
 ## VTK3D scene editor
 
 ```sh
-make -C examples/vtk3d run
+make -C app/vtk3d run
 ```
 
-Build and edit scenes in a VTK terminal desktop. The editor includes mesh component selection, extrusion, solid Booleans, grouping, and per-axis scaling. The viewport uses v3d for lighting, shadows, and fog, with block, Braille, and ASCII display modes. It supports `.vtk3d` scenes, `.vtk3obj` object bundles, Wavefront OBJ, and CSV geometry export. Place the `vtk` checkout alongside this repository before building. [VTK3D controls and file formats](../examples/vtk3d/README.md)
+Build and edit scenes in a VTK terminal desktop. The editor includes mesh component selection, extrusion, solid Booleans, grouping, and per-axis scaling. The viewport uses v3d for lighting, shadows, and fog, with block, Braille, and ASCII display modes. It supports `.vtk3d` scenes, `.vtk3obj` object bundles, Wavefront OBJ, and CSV geometry export. Place the `vtk` checkout alongside this repository before building. [VTK3D controls and file formats](../app/vtk3d/README.md)
 
 ## Flight simulator
 
@@ -31,7 +31,7 @@ Build and edit scenes in a VTK terminal desktop. The editor includes mesh compon
 make flight
 ```
 
-The simulator opens in STIV with a chase camera. Use `make flight-sdl` for SDL2 or `make flight-vui` for V UI. The flight README covers the SDL2 handheld build, resolution, and controller bindings. [Flight README](../examples/flight/README.md)
+The simulator opens in STIV with a chase camera. Use `make flight-sdl` for SDL2, `make flight-vui` for V UI, or `make flight-vtk` to play inside a VTK window. The flight README covers the SDL2 handheld build, resolution, and controller bindings. [Flight README](../examples/flight/README.md) · [VTK Flight](../app/vtk-flight/README.md)
 
 Each new game uses a fresh system seed to generate seas, forests, rocks, snow, and clouds at different altitudes. The sun sits low on the horizon. Terrain and clouds stream in as you fly. The 25 nearest chunks stay in memory, and revisiting an area generates the same landscape for that flight. The sea reflects the plane, and the camera frames the reflection on low approaches.
 

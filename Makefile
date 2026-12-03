@@ -9,6 +9,7 @@ WEB_BUILD = build/flight-web
 ARM64_CC ?= aarch64-linux-gnu-gcc
 ARM64_PKG_CFG ?= aarch64-linux-gnu-pkg-config
 SYSROOT ?=
+VTK_DIR ?= $(if $(wildcard vtk/v.mod),vtk,../vtk)
 SOURCES = $(wildcard lib/v3d/*.v examples/demo/*.v) v3d/alias.v v.mod Makefile
 RENDER_SOURCES = $(SOURCES) $(wildcard examples/render/*.v)
 STIV_SOURCES = $(wildcard lib/v3d/stiv/*.v examples/termkeys/*.v examples/stivsettings/*.v)
@@ -27,7 +28,7 @@ ARM64_SDL_CFLAGS ?= $(shell $(ARM64_PKG_CFG) --cflags sdl2)
 ARM64_SDL_LIBS ?= $(shell $(ARM64_PKG_CFG) --libs sdl2)
 endif
 
-.PHONY: all check flight flight-sdl flight-sdl-arm64 flight-vui flight-web native ppm render
+.PHONY: all check flight flight-sdl flight-sdl-arm64 flight-vtk flight-vui flight-web native ppm render
 
 all: build/native build/demo.ppm
 
@@ -66,6 +67,13 @@ flight: build/flight
 build/flight: $(FLIGHT_SOURCES)
 	@mkdir -p build
 	$(V) $(VFLAGS) -o $@ examples/flight
+
+flight-vtk: build/vtk-flight
+	./build/vtk-flight $(ARGS)
+
+build/vtk-flight: $(wildcard app/vtk-flight/*.v $(VTK_DIR)/lib/*.v $(VTK_DIR)/lib/*.h $(VTK_DIR)/render/*.v) Makefile | build/flight
+	@test -f "$(VTK_DIR)/v.mod" || { echo 'Set VTK_DIR to the VTK checkout.' >&2; exit 1; }
+	$(V) $(VFLAGS) -path '$(abspath $(VTK_DIR)/..)|@vlib' -o $@ app/vtk-flight
 
 flight-sdl: build/flight-sdl
 	./build/flight-sdl

@@ -7,21 +7,21 @@ VTK3D is a terminal scene editor with a perspective viewport, an outliner, and P
 Keep the `vtk` checkout next to `v3d` or set `VTK_DIR` to its path. No V package installation is needed. Use a terminal with truecolor, Unicode, and SGR mouse support. Run from the repository root.
 
 ```sh
-make -C examples/vtk3d run
-make -C examples/vtk3d run ARGS=/path/to/scene.vtk3d
-make -C examples/vtk3d check
+make -C app/vtk3d run
+make -C app/vtk3d run ARGS=/path/to/scene.vtk3d
+make -C app/vtk3d check
 ```
 
 To build against the library from VTK's `make shared`, run:
 
 ```sh
 make -C ../vtk shared
-make -C examples/vtk3d shared
-make -C examples/vtk3d run-shared ARGS=/path/to/scene.vtk3d
+make -C app/vtk3d shared
+make -C app/vtk3d run-shared ARGS=/path/to/scene.vtk3d
 ```
 
 The second command builds `build/vtk3d-shared`. With VTK installed through
-r2pm, use `r2pm -r make -C examples/vtk3d shared` to link the installed
+r2pm, use `r2pm -r make -C app/vtk3d shared` to link the installed
 library. Set `VTK_LIB_DIR` to select a different library directory and
 `VTK_INCLUDE_DIR` to select the directory containing `vtk.h`. The shared
 build requires the canvas and dialog C exports from VTK commit `c21028a`
