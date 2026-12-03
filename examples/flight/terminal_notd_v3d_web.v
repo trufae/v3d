@@ -10,6 +10,7 @@ import time
 import v3d.stiv
 
 const terminal_settings_keys = [tui.KeyCode._1, ._2, ._3, ._4, ._5, ._7, ._8, ._9, ._0]
+const terminal_controls = 'S/J climb  W/K dive  A/D turn  H/L bank  F/P fire  +/- speed  Space boost  , graphics  Q quit'
 
 struct TerminalFlight {
 mut:
@@ -135,8 +136,7 @@ fn (mut flight TerminalFlight) draw() ! {
 		time.sleep(10 * time.millisecond)
 		return
 	}
-	footer := if flight.game.menu_open { stivsettings.menu_rows } else { 2 }
-	rows := math.min(math.max(total_rows - footer - 1, 0), 100)
+	rows := flight.game.terminal_scene_rows(total_rows)
 	resized := columns != flight.columns || rows != flight.rows
 	if resized {
 		flight.screen.invalidate()
@@ -148,7 +148,7 @@ fn (mut flight TerminalFlight) draw() ! {
 		flight.terminal.write('\x1b[2J')
 	}
 	flight.terminal.write(patch)
-	flight.write_hud()
+	flight.status_line(1, flight.game.terminal_hud(flight.columns))
 	flight.write_minimap()
 	flight.write_footer(total_rows)
 	flight.terminal.write('\x1b[?2026l')
@@ -160,54 +160,57 @@ fn (mut flight TerminalFlight) draw_scene(now u64) !string {
 		return ''
 	}
 	mode := flight.game.settings.mode()
-	cell_width := if mode.is_ascii() { 1 } else { 2 }
-	width, height := flight.columns * cell_width, flight.rows * cell_width * 2
-	cap := math.max(1.0, math.max(f64(width) / 320, f64(height) / 200))
-	scale := f64(flight.game.settings.scale()) / (100 * cap)
-	flight.game.render_at(math.max(1, int(width * scale)), math.max(1, int(height * scale)), now)!
+	width, height := flight.game.render_terminal_scene(flight.columns, flight.rows, mode, now)!
 	return flight.screen.update_at(flight.game.pixels, flight.game.frame.width, flight.game.frame.height, width,
 		height, mode, 1)
 }
 
-fn (mut flight TerminalFlight) write_hud() {
-	combat := &flight.game.combat
-	bar := if flight.columns >= 70 {
+fn (flight &Flight) terminal_scene_rows(total_rows int) int {
+	footer := if flight.menu_open { stivsettings.menu_rows } else { 2 }
+	return math.min(math.max(total_rows - footer - 1, 0), 100)
+}
+
+fn (mut flight Flight) render_terminal_scene(columns int, rows int, mode stiv.Mode, now u64) !(int, int) {
+	cell_width := if mode.is_ascii() { 1 } else { 2 }
+	width, height := columns * cell_width, rows * cell_width * 2
+	cap := math.max(1.0, math.max(f64(width) / 320, f64(height) / 200))
+	scale := f64(flight.settings.scale()) / (100 * cap)
+	flight.render_at(math.max(1, int(width * scale)), math.max(1, int(height * scale)), now)!
+	return width, height
+}
+
+fn (flight &Flight) terminal_hud(columns int) string {
+	combat := &flight.combat
+	bar := if columns >= 70 {
 		' [' + '#'.repeat(combat.shield) + '-'.repeat(full_shield - combat.shield) + ']'
 	} else {
 		''
 	}
-	mut line := flight.game.hud_text(false).replace_once('  Gas', bar + '  Gas')
-	if line.len > flight.columns {
-		line = flight.game.hud_text(true)
-	}
-	flight.status_line(1, line)
+	line := flight.hud_text(false).replace_once('  Gas', bar + '  Gas')
+	return if line.len <= columns { line } else { flight.hud_text(true) }
 }
 
 fn (mut flight TerminalFlight) write_footer(total_rows int) {
 	first := flight.rows + 2
-	if first > total_rows {
-		return
+	for i, line in flight.game.terminal_footer(flight.selection) {
+		if first + i > total_rows { break }
+		flight.status_line(first + i, line)
 	}
-	if flight.game.menu_open {
-		flight.status_line(first, 'Graphics  Up/Down  F to change  ,/Esc to close')
-		lines := flight.game.settings.lines()
-		for i in 0 .. math.min(lines.len, total_rows - first) {
-			marker := if i == flight.selection { '> ' } else { '  ' }
-			flight.status_line(first + i + 1, marker + lines[i])
+}
+
+fn (flight &Flight) terminal_footer(selection int) []string {
+	if flight.menu_open {
+		mut lines := ['Graphics  Up/Down  F to change  ,/Esc to close']
+		for i, line in flight.settings.lines() {
+			marker := if i == selection { '> ' } else { '  ' }
+			lines << marker + line
 		}
-		return
+		return lines
 	}
-	if flight.game.combat.lives == 0 {
-		flight.status_line(first, flight.game.game_over_text())
-		if first < total_rows {
-			flight.status_line(first + 1, '')
-		}
-		return
+	if flight.combat.lives == 0 {
+		return [flight.game_over_text(), '']
 	}
-	flight.status_line(first, flight.game.status_text())
-	if first < total_rows {
-		flight.status_line(first + 1, 'S/J climb  W/K dive  A/D turn  H/L bank  F/P fire  +/- speed  Space boost  , graphics  Q quit')
-	}
+	return [flight.status_text(), terminal_controls]
 }
 
 fn (mut flight TerminalFlight) status_line(row int, text string) {

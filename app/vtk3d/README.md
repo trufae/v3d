@@ -30,20 +30,27 @@ Open **Help → About** in any VTK3D window to see the app details.
 Run `build/vtk3d --app-info` or `build/vtk3d-shared --app-info` to print
 the same metadata without opening the editor.
 
-To open VTK3D as a window on the shared VTK Desktop, build it with
-`make -C app/vtk3d plugin` against a VTK build with desktop plugin support.
-Add an entry to the `[programs]` section of `~/.vtk-desktop.ini` and start
-`vtk-desktop` from VTK's shared build.
+To open VTK3D in the shared VTK Desktop, build it against a VTK build with
+desktop plugin discovery and put the build directory on `PATH`.
+
+```sh
+make -C ../vtk shared
+make -C app/vtk3d plugin
+PATH="$PWD/build:$PATH" ../vtk/build/shared/vtk-desktop
+```
+
+Open **Start → Programs → Graphics → VTK3D**, or enter `vtk-3d` with
+an optional scene path in **Start → Run...**. If you have a custom
+`[programs]` list, add an entry like:
 
 ```ini
 [programs]
-3D = @plugin "/absolute/path/to/v3d/build/vtk3d-plugin.dylib"
+3D = vtk-3d "/path/to/scene.vtk3d"
 Calculator = vtk-calc
 ```
 
-Use `.so` on Linux or `.dll` on Windows. You can append a scene path after the
-library path. A relative scene path is resolved from the desktop's working
-directory.
+Relative scene paths are resolved from the desktop's working directory.
+Existing `@plugin` entries can keep using the `vtk3d-plugin` library.
 
 The editor opens with a cube, a checker-textured sphere, a point light, and a ground plane. Use **File → New** for a blank scene. The **Add** menu includes cubes, spheres, prisms and pyramids with 3–64 base sides, tori, planes, point lights, and fog points. Click an object in the viewport or outliner, then click a property to edit it. Mesh properties include location, Euler rotation in degrees, separate X/Y/Z scale, base color, and a checker or image texture. Location and axes follow the parent when the object is grouped. Imported textures support PNG, JPEG, BMP, and other formats recognized by `stbi`, up to 16 MiB and 2048 × 2048 pixels. Texture RGB is multiplied by the object's base color.
 

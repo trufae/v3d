@@ -2,10 +2,12 @@ module main
 
 import crypto.rand
 
-fn main() {
-	run() or {
-		eprintln(err)
-		exit(1)
+$if !v3d_vtk_plugin ? {
+	fn main() {
+		run() or {
+			eprintln(err)
+			exit(1)
+		}
 	}
 }
 
@@ -14,6 +16,8 @@ fn run() ! {
 		run_sdl_flight()!
 	} $else $if v3d_vui ? {
 		run_vui_flight()!
+	} $else $if v3d_vtk ? {
+		run_vtk_flight()!
 	} $else {
 		run_terminal_flight()!
 	}

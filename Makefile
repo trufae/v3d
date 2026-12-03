@@ -28,9 +28,14 @@ ARM64_SDL_CFLAGS ?= $(shell $(ARM64_PKG_CFG) --cflags sdl2)
 ARM64_SDL_LIBS ?= $(shell $(ARM64_PKG_CFG) --libs sdl2)
 endif
 
-.PHONY: all check flight flight-sdl flight-sdl-arm64 flight-vtk flight-vui flight-web native ppm render
+.PHONY: all check flight flight-sdl flight-sdl-arm64 flight-vtk flight-vui flight-web native ppm render vtk-apps vtk-3d
 
 all: build/native build/demo.ppm
+
+include app/vtk.mk
+
+VTK_FLIGHT = build/vtk-flight$(VTK_EXE_EXT)
+VTK_FLIGHT_FLAGS = -cc "$(CC)" -enable-globals -d v3d_vtk -cflags '$(VTK_CFLAGS)' -ldflags '$(VTK_LINK)'
 
 build/native: $(SOURCES) $(wildcard examples/native/*.v lib/v3d/ggframe/*.v)
 	@mkdir -p build
@@ -68,15 +73,26 @@ build/flight: $(FLIGHT_SOURCES)
 	@mkdir -p build
 	$(V) $(VFLAGS) -o $@ examples/flight
 
-flight-vtk: build/vtk-flight.vtk-app
-	./build/vtk-flight $(ARGS)
+flight-vtk: $(VTK_FLIGHT).vtk-app $(VTK_FLIGHT)$(VTK_PLUGIN_SUFFIX)
+	$(VTK_RUN_ENV) ./$(VTK_FLIGHT) $(ARGS)
 
-build/vtk-flight: $(wildcard app/vtk-flight/*.v $(VTK_DIR)/lib/*.v $(VTK_DIR)/lib/*.h $(VTK_DIR)/render/*.v) v.mod Makefile | build/flight
-	@test -f "$(VTK_DIR)/v.mod" || { echo 'Set VTK_DIR to the VTK checkout.' >&2; exit 1; }
-	$(V) $(VFLAGS) -path '$(abspath $(VTK_DIR)/..)|@vlib' -o $@ app/vtk-flight
+$(VTK_FLIGHT): $(FLIGHT_SOURCES) app/vtk.mk $(VTK_SHARED_INPUTS) | shared-toolkit
+	@mkdir -p $(@D)
+	$(V) $(VFLAGS) $(VTK_FLIGHT_FLAGS) -o "$@" examples/flight
 
-build/vtk-flight.vtk-app: build/vtk-flight
-	$< --app-info > $@
+$(VTK_FLIGHT).vtk-app: $(VTK_FLIGHT)
+	$(VTK_RUN_ENV) "$(abspath $<)" --app-info > "$@.tmp"
+	mv "$@.tmp" "$@"
+
+$(VTK_FLIGHT)$(VTK_PLUGIN_SUFFIX): $(FLIGHT_SOURCES) app/vtk.mk $(VTK_SHARED_INPUTS) | shared-toolkit
+	@mkdir -p $(@D)
+	$(V) $(VFLAGS) $(VTK_FLIGHT_FLAGS) -shared -d v3d_vtk_plugin -o "$@" examples/flight
+
+vtk-3d:
+	$(MAKE) -C app/vtk3d plugin VTK_DIR="$(abspath $(VTK_DIR))" \
+		VTK_LIB_DIR="$(abspath $(VTK_LIB_DIR))" VTK_INCLUDE_DIR="$(abspath $(VTK_INCLUDE_DIR))"
+
+vtk-apps: $(VTK_FLIGHT).vtk-app $(VTK_FLIGHT)$(VTK_PLUGIN_SUFFIX) vtk-3d
 
 flight-sdl: build/flight-sdl
 	./build/flight-sdl

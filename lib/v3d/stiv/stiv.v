@@ -128,7 +128,17 @@ pub:
 // raster_cells converts an RGB raster to row-major cells without ANSI escapes.
 // Braille cells cover 2×4 pixels. ASCII cells cover 1×2 pixels.
 pub fn raster_cells(rgb []u8, width int, height int, mode Mode) ![]RasterCell {
-	raster := new_raster(rgb, width, height, width, height)!
+	return raster_cells_at(rgb, width, height, width, height, mode)
+}
+
+// raster_cells_scaled samples at the output size without an upscaled RGB buffer.
+pub fn raster_cells_scaled(rgb []u8, width int, height int, output_width int, output_height int, mode Mode) ![]RasterCell {
+	check_scaled_size(output_width, output_height)!
+	return raster_cells_at(rgb, width, height, output_width, output_height, mode)
+}
+
+fn raster_cells_at(rgb []u8, width int, height int, output_width int, output_height int, mode Mode) ![]RasterCell {
+	raster := new_raster(rgb, width, height, output_width, output_height)!
 	columns, rows := raster.cell_grid(mode)
 	mut cells := []Cell{len: columns}
 	mut result := []RasterCell{cap: columns * rows}
