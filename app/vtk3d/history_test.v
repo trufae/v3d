@@ -33,7 +33,7 @@ fn test_history_jumps_saved_state_and_new_branch() {
 	assert e.project.entities.len == 1
 	assert e.project.entities[0].kind == .cube
 	assert !e.modified()
-	assert !e.window.text.ends_with('*')
+	assert !e.window.text().ends_with('*')
 	app.dispatch(vtk.Event{ key: `z`, ctrl: true })
 	assert e.project.entities.len == 0
 	assert e.modified()

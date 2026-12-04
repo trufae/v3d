@@ -7,6 +7,9 @@ struct C.vtk_app_info {
 	icon        &char
 	description &char
 	category    &char
+	author      &char
+	copyright   &char
+	licenses    &char
 }
 
 fn C.vtk_app_info_query(&C.vtk_app_info, i32, &&char) bool
@@ -19,6 +22,9 @@ pub:
 	icon        string
 	description string
 	category    string
+	author      string
+	copyright   string
+	licenses    string
 }
 
 fn (info AppInfo) c_info() C.vtk_app_info {
@@ -28,6 +34,9 @@ fn (info AppInfo) c_info() C.vtk_app_info {
 		icon:        &char(info.icon.str)
 		description: &char(info.description.str)
 		category:    &char(info.category.str)
+		author:      &char(info.author.str)
+		copyright:   &char(info.copyright.str)
+		licenses:    &char(info.licenses.str)
 	}
 }
 

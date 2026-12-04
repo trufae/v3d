@@ -118,7 +118,7 @@ fn (mut e Editor) refresh_title() {
 	name := if e.path == '' { 'Untitled' } else { os.file_name(e.path) }
 	mark := if e.modified() { '*' } else { '' }
 	title := '${app_info.name}  /  ${name}${mark}'
-	if e.window.text != title { e.window.set_text(title) }
+	if e.window.text() != title { e.window.set_text(title) }
 }
 
 fn (mut e Editor) redraw(view_changed bool) {

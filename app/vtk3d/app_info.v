@@ -8,15 +8,14 @@ $if vtk3d_shared ? {
 	import vtk
 }
 
+const project_manifest = vmod.decode(@VMOD_FILE) or { vmod.Manifest{ version: 'unknown' } }
+
 const app_info = vtk.AppInfo{
 	name:        'VTK3D'
-	version:     project_version()
+	version:     project_manifest.version
 	icon:        '◇'
 	description: 'Create and edit 3D scenes in the terminal'
 	category:    'graphics'
-}
-
-fn project_version() string {
-	manifest := vmod.decode(@VMOD_FILE) or { return 'unknown' }
-	return manifest.version
+	author:      project_manifest.author
+	licenses:    project_manifest.license
 }

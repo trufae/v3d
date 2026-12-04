@@ -89,7 +89,11 @@ pub fn (mut app App) set_copy_shortcut() {
 }
 
 pub fn (mut app App) window(title string, width int, height int) &Ctl {
-	window := &Ctl{ app: &app, handle: C.vtk_app_window(app.handle, &char(title.str), i32(width), i32(height)), text: title }
+	window := &Ctl{
+		app:     &app
+		handle:  C.vtk_app_window(app.handle, &char(title.str), i32(width), i32(height))
+		caption: title
+	}
 	app.controls << window
 	return window
 }

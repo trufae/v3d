@@ -23,15 +23,14 @@ type PaintCallback = fn (mut Ctl, mut Screen)
 @[heap]
 pub struct Ctl {
 mut:
-	app    &App @[required]
-	handle &C.vtk_control = unsafe { nil }
-	key    ?InputCallback
-	mouse  ?InputCallback
-	close  ?CloseCallback
-	paint  ?PaintCallback
-	action ?ActionCallback
-pub mut:
-	text string
+	app     &App @[required]
+	handle  &C.vtk_control = unsafe { nil }
+	caption string
+	key     ?InputCallback
+	mouse   ?InputCallback
+	close   ?CloseCallback
+	paint   ?PaintCallback
+	action  ?ActionCallback
 }
 
 fn (mut parent Ctl) child() &Ctl {
@@ -40,8 +39,12 @@ fn (mut parent Ctl) child() &Ctl {
 	return child
 }
 
+pub fn (c &Ctl) text() string {
+	return c.caption
+}
+
 pub fn (mut c Ctl) set_text(text string) {
-	c.text = text
+	c.caption = text
 	C.vtk_control_set_text(c.handle, &char(text.str))
 }
 

@@ -25,6 +25,9 @@ struct C.vtk_app_info {
 	icon        &char
 	description &char
 	category    &char
+	author      &char
+	copyright   &char
+	licenses    &char
 }
 
 @[typedef]
@@ -113,6 +116,8 @@ fn vtk_flight_info() C.vtk_app_info {
 		icon:        c'✈'
 		description: c'Fly a plane in a VTK window'
 		category:    c'games'
+		author:      manifest.author.str
+		licenses:    manifest.license.str
 	}
 }
 
