@@ -8,12 +8,19 @@ pub const menu_rows = 10
 const raster_scales = [100, 90, 80, 75, 67, 60, 50, 40, 33, 25]!
 const fps_caps = [0, 10, 20, 30, 60]!
 
+enum TerminalColor {
+	truecolor
+	ansi256
+	monochrome
+}
+
 pub struct Settings {
 pub mut:
 	options v3d.RenderOptions
 mut:
 	ascii            bool
-	color            bool = true
+	color            TerminalColor
+	allow_ansi256    bool
 	background_color bool = true
 	scale_index      int
 	cap_index        int = 3
@@ -44,7 +51,15 @@ pub fn (mut settings Settings) adjust(code tui.KeyCode) bool {
 		}
 		._7 { settings.background_color = !settings.background_color }
 		._8 { settings.ascii = !settings.ascii }
-		._9 { settings.color = !settings.color }
+		._9 {
+			settings.color = match settings.color {
+				.truecolor {
+					if settings.allow_ansi256 { TerminalColor.ansi256 } else { .monochrome }
+				}
+				.ansi256 { .monochrome }
+				.monochrome { .truecolor }
+			}
+		}
 		else { return false }
 	}
 	return true
@@ -52,7 +67,11 @@ pub fn (mut settings Settings) adjust(code tui.KeyCode) bool {
 
 pub fn (settings &Settings) lines() []string {
 	glyphs := if settings.ascii { 'ASCII' } else { 'Braille' }
-	color := if settings.color { 'truecolor' } else { 'monochrome' }
+	color := match settings.color {
+		.truecolor { 'truecolor' }
+		.ansi256 { '256 colors' }
+		.monochrome { 'monochrome' }
+	}
 	cap := settings.fps_cap()
 	cap_label := if cap == 0 { 'Max' } else { cap.str() }
 	return [

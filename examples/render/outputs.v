@@ -11,11 +11,26 @@ $if v3d_stiv ? {
 }
 
 $if v3d_stiv ? {
-	const usage = 'Usage: stiv [--once] [braille|fg|mono|ascii|ascii-color|ascii-bg] [seconds]'
+	const usage = 'Usage: stiv [--once|--interactive] [--256] [braille|fg|mono|ascii|ascii-color|ascii-bg] [seconds]'
 
 	fn run(args []string) ! {
-		flag := args[0] or { '' }
-		params := if flag in ['--once', '--interactive'] { args[1..] } else { args }
+		mut flag := ''
+		mut depth := stiv.ColorDepth.truecolor
+		mut first := 0
+		for first < args.len {
+			match args[first] {
+				'--once', '--interactive' {
+					if flag != '' {
+						return error(usage)
+					}
+					flag = args[first]
+				}
+				'--256' { depth = .ansi256 }
+				else { break }
+			}
+			first++
+		}
+		params := args[first..]
 		if params.len > 2 {
 			return error(usage)
 		}
@@ -31,7 +46,7 @@ $if v3d_stiv ? {
 		seconds := if params.len == 2 { strconv.atof64(params[1])! } else { 0.0 }
 		if flag != '--once' {
 			if os.is_atty(0) > 0 && os.is_atty(1) > 0 && os.getenv('TERM') != 'dumb' {
-				run_stiv_viewer(mode, seconds)!
+				run_stiv_viewer(mode, depth, seconds)!
 				return
 			}
 			if flag == '--interactive' {
@@ -41,7 +56,7 @@ $if v3d_stiv ? {
 		columns, rows := term.get_terminal_size()
 		width, height := stiv_frame_size(columns, rows - 1, mode)
 		frame := snapshot(width, height, seconds)!
-		mut output := stiv.Presenter{ mode: mode }
+		mut output := stiv.Presenter{ mode: mode, color_depth: depth }
 		frame.present(mut output)!
 	}
 } $else $if v3d_sdl ? {

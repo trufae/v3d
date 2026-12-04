@@ -37,9 +37,9 @@ mut:
 	rows            int
 }
 
-fn run_stiv_viewer(mode stiv.Mode, seconds f64) ! {
+fn run_stiv_viewer(mode stiv.Mode, depth stiv.ColorDepth, seconds f64) ! {
 	mut viewer := &StivViewer{
-		settings:  stivsettings.from_mode(mode)
+		settings:  stivsettings.from_mode(mode, depth)
 		scene:     demo.scene()!
 		camera:    demo.camera()
 		clip_time: seconds
@@ -187,7 +187,9 @@ fn (mut viewer StivViewer) draw() ! {
 			viewer.rendered_frames++
 		}
 		patch = viewer.screen.update(viewer.frame.rgb(), raster_width, raster_height, width,
-			height, mode)!
+			height, mode,
+			color_depth: viewer.settings.color_depth()
+		)!
 	}
 	viewer.dirty = false
 	mut fps_changed := false

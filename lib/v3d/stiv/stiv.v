@@ -35,26 +35,27 @@ fn (mode Mode) uses_background() bool {
 
 pub struct Presenter {
 pub:
-	mode Mode
+	mode        Mode
+	color_depth ColorDepth
 }
 
 pub fn (mut p Presenter) present(frame &v3d.Frame) ! {
-	output := render(frame.rgb(), frame.width, frame.height, p.mode)!
+	output := render(frame.rgb(), frame.width, frame.height, p.mode, color_depth: p.color_depth)!
 	mut stdout := os.stdout()
 	stdout.write_string(output)!
 }
 
 // render converts packed RGB8 to terminal text. Braille cells cover 2×4 pixels.
 // ASCII cells cover 1×2 pixels. Both modes include a newline after each row.
-pub fn render(rgb []u8, width int, height int, mode Mode) !string {
-	return render_raster(rgb, width, height, width, height, mode)
+pub fn render(rgb []u8, width int, height int, mode Mode, options RenderOptions) !string {
+	return render_raster(rgb, width, height, width, height, mode, options.color_depth)
 }
 
 // render_scaled samples packed RGB8 directly at the output pixel dimensions.
 // It uses nearest-neighbor scaling without allocating an upscaled RGB buffer.
-pub fn render_scaled(rgb []u8, width int, height int, output_width int, output_height int, mode Mode) !string {
+pub fn render_scaled(rgb []u8, width int, height int, output_width int, output_height int, mode Mode, options RenderOptions) !string {
 	check_scaled_size(output_width, output_height)!
-	return render_raster(rgb, width, height, output_width, output_height, mode)
+	return render_raster(rgb, width, height, output_width, output_height, mode, options.color_depth)
 }
 
 fn check_scaled_size(output_width int, output_height int) ! {
@@ -92,7 +93,7 @@ fn new_raster(rgb []u8, source_width int, source_height int, width int, height i
 	}
 }
 
-fn render_raster(rgb []u8, source_width int, source_height int, width int, height int, mode Mode) !string {
+fn render_raster(rgb []u8, source_width int, source_height int, width int, height int, mode Mode, depth ColorDepth) !string {
 	raster := new_raster(rgb, source_width, source_height, width, height)!
 	columns, rows := raster.cell_grid(mode)
 	mut cells := []Cell{len: columns}
@@ -103,7 +104,8 @@ fn render_raster(rgb []u8, source_width int, source_height int, width int, heigh
 	}
 	for row in 0 .. rows {
 		raster.fill_row(row, mode, mut cells)
-		write_cells(mut out, cells, mode)
+		encode_colors(mut cells, mode, depth)
+		write_cells(mut out, cells, mode, depth)
 		if mode.uses_color() {
 			out.write_string(reset)
 		}
@@ -113,8 +115,10 @@ fn render_raster(rgb []u8, source_width int, source_height int, width int, heigh
 }
 
 struct Cell {
-	glyph  u8
-	colors [2][3]u8
+	glyph u8
+mut:
+	// Background and foreground are packed RGB until encoded for ANSI output.
+	colors [2]u32
 }
 
 // RasterCell is a terminal glyph with optional packed 24-bit colors.
@@ -151,8 +155,8 @@ fn raster_cells_at(rgb []u8, width int, height int, output_width int, output_hei
 				} else {
 					rune(0x2800 + int(cell.glyph))
 				}
-				fg:    if mode.uses_color() { pack_rgb(cell.colors[1]) } else { none }
-				bg:    if mode.uses_background() { pack_rgb(cell.colors[0]) } else { none }
+				fg:    if mode.uses_color() { cell.colors[1] } else { none }
+				bg:    if mode.uses_background() { cell.colors[0] } else { none }
 			}
 		}
 	}
@@ -216,7 +220,7 @@ fn (r &Raster) fill_ascii_row(y int, mode Mode, mut cells []Cell) {
 				}
 			}
 		}
-		cells[x] = Cell{glyph, colors}
+		cells[x] = Cell{glyph, [pack_rgb(colors[0]), pack_rgb(colors[1])]!}
 	}
 }
 
@@ -242,24 +246,34 @@ fn (r &Raster) fill_braille_row(y int, mode Mode, mut cells []Cell) {
 			}
 		}
 		cells[column] = match mode {
-			.braille {
-				glyph, colors := color_cell(pixels)
-				Cell{glyph, colors}
-			}
+			.braille { color_cell(pixels) }
 			.braille_foreground { foreground_cell(pixels) }
 			else { Cell{ glyph: mono_cell(pixels) } }
 		}
 	}
 }
 
-fn write_cells(mut out strings.Builder, cells []Cell, mode Mode) {
+fn encode_colors(mut cells []Cell, mode Mode, depth ColorDepth) {
+	if depth != .ansi256 || !mode.uses_color() {
+		return
+	}
+	background := mode.uses_background()
+	for mut cell in cells {
+		cell.colors[1] = palette_index(cell.colors[1])
+		if background {
+			cell.colors[0] = palette_index(cell.colors[0])
+		}
+	}
+}
+
+fn write_cells(mut out strings.Builder, cells []Cell, mode Mode, depth ColorDepth) {
 	if mode == .ascii {
 		for cell in cells {
 			out.write_u8(cell.glyph)
 		}
 		return
 	}
-	mut previous := [2][3]u8{}
+	mut previous := [2]u32{}
 	mut color_set := false
 	ascii := mode.is_ascii()
 	color := mode.uses_color()
@@ -267,10 +281,10 @@ fn write_cells(mut out strings.Builder, cells []Cell, mode Mode) {
 	for cell in cells {
 		if color && (background || !ascii || cell.glyph != ` `) {
 			if !color_set || cell.colors[1] != previous[1] {
-				write_color(mut out, '\x1b[38;2;', cell.colors[1])
+				write_encoded_color(mut out, cell.colors[1], depth, false)
 			}
 			if background && (!color_set || cell.colors[0] != previous[0]) {
-				write_color(mut out, '\x1b[48;2;', cell.colors[0])
+				write_encoded_color(mut out, cell.colors[0], depth, true)
 			}
 			previous = cell.colors
 			color_set = true
@@ -297,13 +311,13 @@ fn foreground_cell(pixels [8][3]u8) Cell {
 			}
 		}
 	}
-	mut colors := [2][3]u8{}
+	mut fg := [3]u8{}
 	if count > 0 {
 		for c in 0 .. 3 {
-			colors[1][c] = u8(sums[c] / count)
+			fg[c] = u8(sums[c] / count)
 		}
 	}
-	return Cell{mask, colors}
+	return Cell{mask, [u32(0), pack_rgb(fg)]!}
 }
 
 fn mono_cell(pixels [8][3]u8) u8 {
@@ -316,7 +330,7 @@ fn mono_cell(pixels [8][3]u8) u8 {
 	return mask
 }
 
-fn color_cell(pixels [8][3]u8) (u8, [2][3]u8) {
+fn color_cell(pixels [8][3]u8) Cell {
 	mut low := [255, 255, 255]!
 	mut high := [3]int{}
 	for rgb in pixels {
@@ -359,15 +373,5 @@ fn color_cell(pixels [8][3]u8) (u8, [2][3]u8) {
 			}
 		}
 	}
-	return mask, colors
-}
-
-fn write_color(mut out strings.Builder, prefix string, color [3]u8) {
-	out.write_string(prefix)
-	out.write_u_decimal(color[0])
-	out.write_u8(`;`)
-	out.write_u_decimal(color[1])
-	out.write_u8(`;`)
-	out.write_u_decimal(color[2])
-	out.write_u8(`m`)
+	return Cell{mask, [pack_rgb(colors[0]), pack_rgb(colors[1])]!}
 }

@@ -28,6 +28,7 @@ fn run_terminal_flight() ! {
 		return error('Flight requires an interactive terminal on stdin and stdout.')
 	}
 	mut flight := &TerminalFlight{ game: new_flight(fresh_seed()!)! }
+	flight.game.settings = stivsettings.from_mode(.braille, .truecolor)
 	flight.terminal = tui.init(
 		user_data:        flight
 		init_fn:          terminal_start
@@ -162,8 +163,10 @@ fn (mut flight TerminalFlight) draw_scene(now u64) !string {
 	}
 	mode := flight.game.settings.mode()
 	width, height := flight.game.render_terminal_scene(flight.columns, flight.rows, mode, now)!
-	return flight.screen.update_at(flight.game.pixels, flight.game.frame.width, flight.game.frame.height, width,
-		height, mode, 1)
+	return flight.screen.update_at(flight.game.pixels, flight.game.frame.width,
+		flight.game.frame.height, width, height, mode, 1,
+		color_depth: flight.game.settings.color_depth()
+	)
 }
 
 fn (flight &Flight) terminal_scene_rows(total_rows int) int {
@@ -225,15 +228,16 @@ fn (mut flight TerminalFlight) write_minimap() {
 		return
 	}
 	cells := flight.game.minimap_cells(flight.game.settings.mode())
+	depth := flight.game.settings.color_depth()
 	column := flight.columns - minimap_width + 1
 	for row in 0 .. minimap_height {
 		mut line := strings.new_builder(minimap_width * 28)
 		for cell in cells[row * minimap_width..(row + 1) * minimap_width] {
 			if fg := cell.fg {
-				write_minimap_color(mut line, '\x1b[38;2;', fg)
+				depth.write_color(mut line, fg, false)
 			}
 			if bg := cell.bg {
-				write_minimap_color(mut line, '\x1b[48;2;', bg)
+				depth.write_color(mut line, bg, true)
 			}
 			line.write_u8(u8(cell.glyph))
 			if cell.fg != none || cell.bg != none {
@@ -243,16 +247,6 @@ fn (mut flight TerminalFlight) write_minimap() {
 		flight.terminal.set_cursor_position(column, row + 2)
 		flight.terminal.write(line.str())
 	}
-}
-
-fn write_minimap_color(mut line strings.Builder, prefix string, rgb u32) {
-	line.write_string(prefix)
-	line.write_u_decimal(rgb >> 16)
-	line.write_u8(`;`)
-	line.write_u_decimal((rgb >> 8) & 255)
-	line.write_u8(`;`)
-	line.write_u_decimal(rgb & 255)
-	line.write_u8(`m`)
 }
 
 fn (flight &Flight) minimap_cells(mode stiv.Mode) []stiv.RasterCell {
