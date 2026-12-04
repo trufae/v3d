@@ -28,7 +28,7 @@ ARM64_SDL_CFLAGS ?= $(shell $(ARM64_PKG_CFG) --cflags sdl2)
 ARM64_SDL_LIBS ?= $(shell $(ARM64_PKG_CFG) --libs sdl2)
 endif
 
-.PHONY: all check flight flight-sdl flight-sdl-arm64 flight-vtk flight-vui flight-web native ppm render vtk-apps vtk-flight vtk-3d
+.PHONY: all check flight flight-sdl flight-sdl-arm64 flight-vtk flight-vui flight-web native ppm render vtk-apps vtk-flight vtk-tender
 
 all: build/native build/demo.ppm
 
@@ -86,11 +86,11 @@ $(VTK_FLIGHT)$(VTK_PLUGIN_SUFFIX): $(FLIGHT_SOURCES) app/vtk.mk $(VTK_SHARED_INP
 	@mkdir -p $(@D)
 	$(V) $(VFLAGS) $(VTK_FLIGHT_FLAGS) -shared -d v3d_vtk_plugin -o "$@" examples/flight
 
-vtk-3d:
-	$(MAKE) -C app/vtk3d plugin VTK_DIR="$(abspath $(VTK_DIR))" \
+vtk-tender:
+	$(MAKE) -C app/vtk-tender plugin VTK_DIR="$(abspath $(VTK_DIR))" \
 		VTK_LIB_DIR="$(abspath $(VTK_LIB_DIR))" VTK_INCLUDE_DIR="$(abspath $(VTK_INCLUDE_DIR))"
 
-vtk-apps: vtk-flight vtk-3d
+vtk-apps: vtk-flight vtk-tender
 
 flight-sdl: build/flight-sdl
 	./build/flight-sdl

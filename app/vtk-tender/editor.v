@@ -3,7 +3,7 @@ module main
 import os
 import v3d
 
-$if vtk3d_shared ? {
+$if vtk_tender_shared ? {
 	import vtkshared as vtk
 } $else {
 	import vtk
@@ -94,7 +94,7 @@ fn (mut e Editor) mount(mut app vtk.App) {
 		return event.kind == .key && event.ctrl && event.key in [int(`c`), int(`C`)]
 			&& e.handle_key(event, mut app)
 	}
-	$if vtk3d_shared ? {
+	$if vtk_tender_shared ? {
 		window.on_key(key)
 		window.on_close(close)
 		e.canvas = window.add_editor_canvas(paint, mouse, canvas_key)

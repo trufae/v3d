@@ -3,7 +3,7 @@
 VTK Flight draws the simulator directly in a resizable VTK canvas.
 
 ```sh
-r2pm -ci vtk vtk-flight vtk3d
+r2pm -ci vtk vtk-flight vtk-tender
 r2pm -r vtk
 ```
 
@@ -20,7 +20,7 @@ make flight-vtk
 make flight-vtk ARGS=--fullscreen
 ```
 
-To build Flight and VTK3D for the shared desktop, run:
+Build Flight and VTK Tender for the shared desktop with these commands.
 
 ```sh
 make vtk-apps

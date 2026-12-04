@@ -10,7 +10,7 @@ fn test_history_jumps_saved_state_and_new_branch() {
 	app.rendering = vtk.RenderOptions{ backend: .memory }
 	app.init() or { panic(err) }
 	defer { app.fini() }
-	dir := util.temp_dir(pattern: 'vtk3d-history-*') or { panic(err) }
+	dir := util.temp_dir(pattern: 'vtk-tender-history-*') or { panic(err) }
 	defer { os.rmdir_all(dir) or {} }
 	mut e := &Editor{}
 	e.set_project(new_project(false), map[u32]v3d.Texture{}, os.join_path(dir, 'history.vtk3d'))

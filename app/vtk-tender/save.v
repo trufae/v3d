@@ -20,7 +20,7 @@ fn save_atomic(path string, text string) ! {
 // save_atomic_with writes sequentially to a temporary file before publishing it.
 fn save_atomic_with(path string, write fn (mut os.File) !) ! {
 	target := if os.exists(path) { os.real_path(path) } else { os.abs_path(path) }
-	mut file, temporary := util.temp_file(path: os.dir(target), pattern: '.vtk3d-*.tmp')!
+	mut file, temporary := util.temp_file(path: os.dir(target), pattern: '.vtk-tender-*.tmp')!
 	defer {
 		file.close()
 		if os.exists(temporary) { os.rm(temporary) or {} }

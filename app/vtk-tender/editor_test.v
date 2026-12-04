@@ -85,7 +85,7 @@ fn click_cell(mut app vtk.App, x int, y int) {
 }
 
 fn test_project_round_trip_keeps_images_and_render_settings() {
-	dir := util.temp_dir(pattern: 'vtk3d-test-*') or { panic(err) }
+	dir := util.temp_dir(pattern: 'vtk-tender-test-*') or { panic(err) }
 	defer { os.rmdir_all(dir) or {} }
 	path := os.join_path(dir, 'model.vtk3d')
 	image := 'P6\n1 1\n255\n'.bytes()
@@ -121,7 +121,7 @@ fn test_project_round_trip_keeps_images_and_render_settings() {
 }
 
 fn test_csv_exports_world_space_triangle_corners() {
-	dir := util.temp_dir(pattern: 'vtk3d-test-*') or { panic(err) }
+	dir := util.temp_dir(pattern: 'vtk-tender-test-*') or { panic(err) }
 	defer { os.rmdir_all(dir) or {} }
 	path := os.join_path(dir, 'geometry.csv')
 	mut project := new_project(true)
@@ -219,7 +219,7 @@ fn test_display_modes_and_v1_projects() {
 	assert e.frame.width == view.w
 	assert !app.snapshot().runes().any(it >= 0x2800 && it <= 0x28ff)
 
-	dir := util.temp_dir(pattern: 'vtk3d-v1-*') or { panic(err) }
+	dir := util.temp_dir(pattern: 'vtk-tender-v1-*') or { panic(err) }
 	defer { os.rmdir_all(dir) or {} }
 	path := os.join_path(dir, 'legacy.vtk3d')
 	os.write_file(path, '{"version":1,"entities":[{"id":1,"name":"Legacy","kind":"cube","transform":{"scale":2}}]}') or { panic(err) }

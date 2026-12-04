@@ -4,7 +4,7 @@ import json2
 import os
 import v3d
 
-$if vtk3d_shared ? {
+$if vtk_tender_shared ? {
 	import vtkshared as vtk
 } $else {
 	import vtk

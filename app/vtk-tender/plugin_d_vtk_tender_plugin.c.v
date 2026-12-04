@@ -7,7 +7,7 @@ import vtkshared
 fn plugin_open(handle &C.vtk_app, argc i32, argv &&char, directory &char) {
 	mut app := vtkshared.borrow_app(handle)
 	if argc > 1 {
-		app.notify('Usage: VTK3D [scene.vtk3d]', 4000)
+		app.notify('Usage: vtk-tender [scene.vtk3d]', 4000)
 		return
 	}
 	mut path := ?string(none)
@@ -20,7 +20,7 @@ fn plugin_open(handle &C.vtk_app, argc i32, argv &&char, directory &char) {
 		}
 	}
 	mut editor := new_editor(path) or {
-		app.notify('VTK3D: ${err.msg()}', 4000)
+		app.notify('VTK Tender: ${err.msg()}', 4000)
 		return
 	}
 	editor.mount(mut app)

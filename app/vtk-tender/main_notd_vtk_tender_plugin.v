@@ -2,7 +2,7 @@ module main
 
 import os
 
-$if vtk3d_shared ? {
+$if vtk_tender_shared ? {
 	import vtkshared as vtk
 } $else {
 	import vtk
@@ -11,7 +11,7 @@ $if vtk3d_shared ? {
 fn main() {
 	vtk.run_program(os.args[1..], app_info, fn (args []string) {
 		run_editor(args) or {
-			eprintln('vtk3d: ${err.msg()}')
+			eprintln('vtk-tender: ${err.msg()}')
 			exit(1)
 		}
 	})
@@ -19,11 +19,11 @@ fn main() {
 
 fn run_editor(args []string) ! {
 	if args.len == 1 && args[0] in ['-h', '--help'] {
-		println('Usage: vtk3d [scene.vtk3d]')
+		println('Usage: vtk-tender [scene.vtk3d]')
 		return
 	}
 	if args.len > 1 {
-		return error('Usage: vtk3d [scene.vtk3d]')
+		return error('Usage: vtk-tender [scene.vtk3d]')
 	}
 	mut path := ?string(none)
 	if args.len == 1 {
@@ -32,11 +32,11 @@ fn run_editor(args []string) ! {
 	mut editor := new_editor(path)!
 	mut app := vtk.new_app()
 	defer {
-		$if vtk3d_shared ? {
+		$if vtk_tender_shared ? {
 			app.fini()
 		}
 	}
-	$if vtk3d_shared ? {
+	$if vtk_tender_shared ? {
 		app.set_dark_theme()
 		app.set_copy_shortcut()
 	} $else {

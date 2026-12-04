@@ -1,8 +1,8 @@
 V ?= v
 VFLAGS ?= -prod
 VTK_DIR ?= $(if $(wildcard vtk/v.mod),vtk,../../../vtk)
-TARGET = ../../build/vtk3d$(VTK_EXE_EXT)
-SHARED_TARGET = ../../build/vtk-3d$(VTK_EXE_EXT)
+TARGET = ../../build/standalone/vtk-tender$(VTK_EXE_EXT)
+SHARED_TARGET = ../../build/vtk-tender$(VTK_EXE_EXT)
 MODULES = $(abspath $(VTK_DIR)/..)|@vlib
 SHARED_MODULES = $(CURDIR)/shared|@vlib
 SOURCES = $(wildcard *.v ../../lib/v3d/*.v ../../lib/v3d/stiv/*.v) ../../v3d/alias.v ../../v.mod Makefile
@@ -33,7 +33,7 @@ shared: $(SHARED_TARGET)
 
 $(SHARED_TARGET): $(SHARED_SOURCES) $(VTK_SHARED_INPUTS) | shared-toolkit
 	@mkdir -p "$(@D)"
-	$(V) $(VFLAGS) -cc "$(CC)" -d vtk3d_shared -path '$(SHARED_MODULES)' \
+	$(V) $(VFLAGS) -cc "$(CC)" -d vtk_tender_shared -path '$(SHARED_MODULES)' \
 		-cflags '$(VTK_CFLAGS)' -ldflags '$(VTK_LINK)' -o "$@" .
 
 run-shared: shared
@@ -43,5 +43,5 @@ plugin: $(SHARED_TARGET).vtk-app $(SHARED_TARGET)$(VTK_PLUGIN_SUFFIX)
 
 $(SHARED_TARGET)$(VTK_PLUGIN_SUFFIX): $(SHARED_SOURCES) $(VTK_SHARED_INPUTS) | shared-toolkit
 	@mkdir -p "$(@D)"
-	$(V) $(VFLAGS) -cc "$(CC)" -shared -d vtk3d_shared -d vtk3d_plugin -path '$(SHARED_MODULES)' \
+	$(V) $(VFLAGS) -cc "$(CC)" -shared -d vtk_tender_shared -d vtk_tender_plugin -path '$(SHARED_MODULES)' \
 		-cflags '$(VTK_CFLAGS)' -ldflags '$(VTK_LINK)' -o "$@" .

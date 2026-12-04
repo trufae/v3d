@@ -4,7 +4,7 @@ import math
 import v3d
 import v3d.stiv
 
-$if vtk3d_shared ? {
+$if vtk_tender_shared ? {
 	import vtkshared as vtk
 } $else {
 	import vtk

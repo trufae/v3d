@@ -61,7 +61,7 @@ fn test_group_ungroup_and_native_bundle_keep_world_geometry() {
 	e.project.entities[e.selected].transform.scale_xyz = v3d.vec3(0.7, 1.4, 1.3)
 	e.project.entities[e.selected].transform.rotation = v3d.vec3(0.3, -0.5, 0.7)
 	before := e.project.world_mesh(e.project.entities[0]).triangles[0]
-	dir := util.temp_dir(pattern: 'vtk3d-test-*') or { panic(err) }
+	dir := util.temp_dir(pattern: 'vtk-tender-test-*') or { panic(err) }
 	defer { os.rmdir_all(dir) or {} }
 	path := os.join_path(dir, 'group.vtk3obj')
 	selection := e.object_selection()
@@ -96,7 +96,7 @@ fn test_wavefront_concave_faces_and_export() {
 			transform: v3d.Transform{ position: v3d.vec3(0, 3, 2), scale_xyz: v3d.vec3(2, 1, 0.5) }
 		}]
 	}
-	dir := util.temp_dir(pattern: 'vtk3d-test-*') or { panic(err) }
+	dir := util.temp_dir(pattern: 'vtk-tender-test-*') or { panic(err) }
 	defer { os.rmdir_all(dir) or {} }
 	path := os.join_path(dir, 'shape.obj')
 	write_obj(path, &project) or { panic(err) }

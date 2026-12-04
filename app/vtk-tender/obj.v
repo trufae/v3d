@@ -10,7 +10,7 @@ fn write_obj(path string, project &Project) ! {
 		return error('Select a mesh to export as Wavefront OBJ')
 	}
 	save_atomic_with(path, fn [project] (mut file os.File) ! {
-		file.writeln('# VTK3D Wavefront geometry')!
+		file.writeln('# VTK Tender Wavefront geometry')!
 		mut index := 1
 		for item in project.entities {
 			if !item.kind.is_mesh() { continue }

@@ -1,49 +1,52 @@
-# VTK3D
+# VTK Tender
 
-VTK3D is a terminal scene editor with a perspective viewport, an outliner, and Properties and Render tabs. V3D renders the scene into an RGB framebuffer. The VTK canvas can display it as half blocks, Braille, or ASCII characters.
+VTK Tender is a terminal scene editor with a perspective viewport, an outliner, and Properties and Render tabs. V3D renders the scene into an RGB framebuffer. The VTK canvas can display it as half blocks, Braille, or ASCII characters.
 
 ## Run
 
+If you installed the previous `vtk3d` package, run `r2pm -u vtk3d` before
+installing `vtk-tender`.
+
 ```sh
-r2pm -ci vtk vtk-flight vtk3d
+r2pm -ci vtk vtk-flight vtk-tender
 r2pm -r vtk
 ```
 
-Open **Start → Programs → Graphics → VTK3D**, or enter `vtk-3d` with
+Open **Start → Programs → Graphics → VTK Tender**, or enter `vtk-tender` with
 an optional scene path in **Start → Run...**. For a standalone editor,
-run `r2pm -r vtk3d`.
+run `r2pm -r vtk-tender`.
 
 Keep the `vtk` checkout next to `v3d` or set `VTK_DIR` to its path. No V package installation is needed. Use a terminal with truecolor, Unicode, and SGR mouse support. Run from the repository root.
 
 ```sh
-make -C app/vtk3d run
-make -C app/vtk3d run ARGS=/path/to/scene.vtk3d
-make -C app/vtk3d check
+make -C app/vtk-tender run
+make -C app/vtk-tender run ARGS=/path/to/scene.vtk3d
+make -C app/vtk-tender check
 ```
 
-To build against the library from VTK's `make shared`, run:
+Use these commands to build against the library from VTK's `make shared`.
 
 ```sh
 make -C ../vtk shared
-make -C app/vtk3d shared
-make -C app/vtk3d run-shared ARGS=/path/to/scene.vtk3d
+make -C app/vtk-tender shared
+make -C app/vtk-tender run-shared ARGS=/path/to/scene.vtk3d
 ```
 
-The second command builds `build/vtk-3d`. With VTK installed through
-r2pm, use `r2pm -r make -C app/vtk3d shared` to link the installed
+The second command builds `build/vtk-tender`. With VTK installed through
+r2pm, use `r2pm -r make -C app/vtk-tender shared` to link the installed
 library. Set `VTK_LIB_DIR` to select a different library directory and
 `VTK_INCLUDE_DIR` to select the directory containing `vtk.h`. The shared
 build requires VTK's AppInfo C exports.
 
-Open **Help → About** in any VTK3D window to see the app details.
-Run `build/vtk3d --app-info` or `build/vtk-3d --app-info` to print
-the same metadata without opening the editor.
+Open **Help → About** in any VTK Tender window to see the app details.
+Run `build/standalone/vtk-tender --app-info` or `build/vtk-tender --app-info`
+to print the same metadata without opening the editor.
 
 To open a local build in VTK Desktop, put the build directory on `PATH`.
 
 ```sh
 make -C ../vtk shared
-make -C app/vtk3d plugin
+make -C app/vtk-tender plugin
 PATH="$PWD/build:$PATH" ../vtk/build/shared/vtk-desktop
 ```
 
@@ -51,13 +54,13 @@ If you have a custom `[programs]` list, add an entry like this.
 
 ```ini
 [programs]
-3D = vtk-3d "/path/to/scene.vtk3d"
+Tender = vtk-tender "/path/to/scene.vtk3d"
 Calculator = vtk-calc
 ```
 
 Relative scene paths are resolved from the desktop's working directory.
 For an explicit `@plugin` entry, use the path to the
-`vtk-3d.vtk-plugin.*` library.
+`vtk-tender.vtk-plugin.*` library.
 
 The editor opens with a cube, a checker-textured sphere, a point light, and a ground plane. Use **File → New** for a blank scene. The **Add** menu includes cubes, spheres, prisms and pyramids with 3–64 base sides, tori, planes, point lights, and fog points. Click an object in the viewport or outliner, then click a property to edit it. Mesh properties include location, Euler rotation in degrees, separate X/Y/Z scale, base color, and a checker or image texture. Location and axes follow the parent when the object is grouped. Imported textures support PNG, JPEG, BMP, and other formats recognized by `stbi`, up to 16 MiB and 2048 × 2048 pixels. Texture RGB is multiplied by the object's base color.
 
@@ -83,7 +86,7 @@ The editor opens with a cube, a checker-textured sphere, a point light, and a gr
 
 **Edit → History** shows the last 64 scene edits, including edits available to redo. Choose a row to undo or redo through that edit. A continuous drag counts as one step, and undoing back to the saved state clears the unsaved marker. Opening or creating a scene starts a new history.
 
-Cut and copy in Object Selection mode (`4`). Copied groups include their descendants and textures. Paste preserves the objects' world placement and assigns fresh IDs. The clipboard works across scene changes in the same VTK3D session.
+Cut and copy in Object Selection mode (`4`). Copied groups include their descendants and textures. Paste preserves the objects' world placement and assigns fresh IDs. The clipboard works across scene changes in the same VTK Tender session.
 
 ## Modeling
 
@@ -103,6 +106,6 @@ Point lights cast hard shadows onto visible geometry when **Shadows** and **Lit*
 
 **File → Save** writes a versioned `.vtk3d` JSON file with meshes, hierarchy, transforms, materials, lights, fog points, the viewport camera, and render settings. Version 1 scenes open with their uniform scales preserved. Imported image data is embedded so the saved scene can move between machines. Use **File → Open** or pass the scene path on startup.
 
-**Export Object Bundle** saves the selected objects or groups in `.vtk3obj` with their editable geometry, materials and embedded textures. **Import Object** adds a bundle to the current scene with fresh IDs. It also reads Wavefront `.obj` files, including polygon faces and negative indices. **Export Wavefront OBJ** writes the selected meshes as world-space geometry with normals and UVs. Use an object bundle to preserve the VTK3D material and group data.
+**Export Object Bundle** saves the selected objects or groups in `.vtk3obj` with their editable geometry, materials and embedded textures. **Import Object** adds a bundle to the current scene with fresh IDs. It also reads Wavefront `.obj` files, including polygon faces and negative indices. **Export Wavefront OBJ** writes the selected meshes as world-space geometry with normals and UVs. Use an object bundle to preserve the VTK Tender material and group data.
 
 **File → Export Geometry CSV** writes one row per triangle corner for each visible mesh. Group by `object_id` and `triangle`, then read corners `0`, `1`, and `2` in winding order. `x,y,z` and `nx,ny,nz` are world-space positions and normals in v3d's Y-up coordinates. `u,v` are texture coordinates. `red,green,blue` are base color channels in the range 0–255. `texture` contains an image basename, `Checker`, or an empty field. Use the `.vtk3d` file to retrieve image payloads, lights, and render settings.
