@@ -1,5 +1,6 @@
 module main
 
+import app.vtkcolor
 import math
 import v3d
 import v3d.stiv
@@ -12,7 +13,8 @@ $if vtk_tender_shared ? {
 
 const selection_color = vtk.color_rgb(255, 164, 83)
 const display_labels = ['Color blocks', 'Mono blocks', 'Braille color', 'Braille foreground',
-	'Braille monochrome', 'ASCII color', 'ASCII monochrome']
+	'Braille monochrome', 'ASCII foreground', 'ASCII monochrome', 'ASCII background']
+const color_depth_labels = ['Truecolor', '256 colors']
 
 enum DisplayMode {
 	blocks
@@ -22,26 +24,31 @@ enum DisplayMode {
 	braille_mono
 	ascii_color
 	ascii_mono
+	ascii_background
 }
 
 fn (mode DisplayMode) pixel_width() int {
-	return if mode in [.braille, .braille_foreground, .braille_mono] { 2 } else { 1 }
+	return mode.stiv_mode().cell_width()
 }
 
 fn (mode DisplayMode) stiv_mode() stiv.Mode {
 	return match mode {
+		.blocks { .blocks }
+		.mono_blocks { .blocks_gray }
 		.braille { .braille }
 		.braille_foreground { .braille_foreground }
 		.braille_mono { .braille_mono }
 		.ascii_color { .ascii_color }
-		else { .ascii }
+		.ascii_mono { .ascii }
+		.ascii_background { .ascii_background }
 	}
 }
 
 fn (mut e Editor) paint_view(mut screen vtk.Screen, rect vtk.Rect) {
 	if rect.w < 1 || rect.h < 1 { return }
-	mode := e.project.render.display
-	scale := mode.pixel_width()
+	settings := e.project.render
+	mode := settings.display.stiv_mode()
+	scale := mode.cell_width()
 	e.render_view(rect.w * scale, rect.h * scale * 2) or {
 		screen.text(rect.x + 1, rect.y, err.msg(), vtk.bright_white, vtk.black, 0)
 		return
@@ -49,54 +56,31 @@ fn (mut e Editor) paint_view(mut screen vtk.Screen, rect vtk.Rect) {
 	clip := screen.set_clip(rect)
 	defer { screen.restore_clip(clip) }
 	rgb := e.highlighted_raster()
-	if mode in [.blocks, .mono_blocks] && !screen.ascii {
-		for y in 0 .. rect.h {
-			for x in 0 .. rect.w {
-				i := (y * 2 * rect.w + x) * 3
-				top := block_color(rgb, i, mode == .mono_blocks)
-				bottom := block_color(rgb, i + rect.w * 3, mode == .mono_blocks)
-				screen.put(rect.x + x, rect.y + y, if top == bottom { ` ` } else { `▀` }, top, bottom, 0)
-			}
-		}
+	cell_mode := if screen.ascii { mode.ascii_fallback() } else { mode }
+	cells := if scale == cell_mode.cell_width() {
+		stiv.raster_cells(rgb, e.frame.width, e.frame.height, cell_mode) or { return }
 	} else {
-		// ASCII-only terminal profiles use one cell per 1×2 output sample.
-		cell_mode := if screen.ascii { stiv.Mode.ascii } else { mode.stiv_mode() }
-		pixels := if screen.ascii && scale > 1 { shrink_to_ascii(rgb, rect.w, rect.h) } else { rgb }
-		width := if screen.ascii { rect.w } else { e.frame.width }
-		height := if screen.ascii { rect.h * 2 } else { e.frame.height }
-		cells := stiv.raster_cells(pixels, width, height, cell_mode) or { return }
-		for i, cell in cells {
-			fg := if color := cell.fg { 0x1000000 | int(color) } else { text_color }
-			bg := if color := cell.bg { 0x1000000 | int(color) } else { vtk.black }
-			screen.put(rect.x + i % rect.w, rect.y + i / rect.w, cell.glyph, fg, bg, 0)
+		stiv.raster_cells_scaled(rgb, e.frame.width, e.frame.height, rect.w, rect.h * 2,
+			cell_mode) or { return }
+	}
+	for i, cell in cells {
+		fg := if color := cell.fg {
+			vtkcolor.encode(color, settings.color_depth)
+		} else {
+			vtk.bright_white
 		}
+		bg := if color := cell.bg {
+			vtkcolor.encode(color, settings.color_depth)
+		} else {
+			vtk.black
+		}
+		screen.put(rect.x + i % rect.w, rect.y + i / rect.w, cell.glyph, fg, bg, 0)
 	}
 	if rect.w >= 16 {
 		lighting := if e.project.render.unlit { ' / Unlit' } else { '' }
 		component := if e.component_mode == .object { '' } else { ' / ${e.component_mode.label()}' }
 		screen.text(rect.x + 1, rect.y, ' Perspective${lighting}${component} ', soft_text, base_bg, 0)
 	}
-}
-
-fn block_color(rgb []u8, i int, mono bool) int {
-	r, g, b := int(rgb[i]), int(rgb[i + 1]), int(rgb[i + 2])
-	if mono {
-		gray := (3 * r + 6 * g + b) / 10
-		return vtk.color_rgb(gray, gray, gray)
-	}
-	return vtk.color_rgb(r, g, b)
-}
-
-fn shrink_to_ascii(rgb []u8, width int, height int) []u8 {
-	mut output := []u8{len: width * height * 6}
-	for y in 0 .. height * 2 {
-		for x in 0 .. width {
-			at := (y * 4 * width + x * 2) * 3
-			out := (y * width + x) * 3
-			for i in 0 .. 3 { output[out + i] = rgb[at + i] }
-		}
-	}
-	return output
 }
 
 struct ComponentMarker {

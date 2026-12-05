@@ -28,7 +28,6 @@ fn run_terminal_flight() ! {
 		return error('Flight requires an interactive terminal on stdin and stdout.')
 	}
 	mut flight := &TerminalFlight{ game: new_flight(fresh_seed()!)! }
-	flight.game.settings = stivsettings.from_mode(.braille, .truecolor)
 	flight.terminal = tui.init(
 		user_data:        flight
 		init_fn:          terminal_start
@@ -175,7 +174,7 @@ fn (flight &Flight) terminal_scene_rows(total_rows int) int {
 }
 
 fn (mut flight Flight) render_terminal_scene(columns int, rows int, mode stiv.Mode, now u64) !(int, int) {
-	cell_width := if mode.is_ascii() { 1 } else { 2 }
+	cell_width := mode.cell_width()
 	width, height := columns * cell_width, rows * cell_width * 2
 	cap := math.max(1.0, math.max(f64(width) / 320, f64(height) / 200))
 	scale := f64(flight.settings.scale()) / (100 * cap)
@@ -250,7 +249,7 @@ fn (mut flight TerminalFlight) write_minimap() {
 }
 
 fn (flight &Flight) minimap_cells(mode stiv.Mode) []stiv.RasterCell {
-	background := mode in [.braille, .ascii_background]
+	background := mode in [.braille, .ascii_background, .blocks]
 	mut cells := []stiv.RasterCell{cap: minimap_width * minimap_height}
 	for i, glyph in flight.minimap() {
 		if glyph != ` ` {
@@ -263,11 +262,11 @@ fn (flight &Flight) minimap_cells(mode stiv.Mode) []stiv.RasterCell {
 		}
 		tile := flight.minimap_tile(f32(i % minimap_width), f32(i / minimap_width))
 		cells << match mode {
-			.braille, .ascii_background { stiv.RasterCell{ glyph: ` `, bg: tile.rgb } }
+			.braille, .ascii_background, .blocks { stiv.RasterCell{ glyph: ` `, bg: tile.rgb } }
 			.braille_foreground, .ascii_color {
 				stiv.RasterCell{ glyph: rune(tile.glyph), fg: tile.rgb }
 			}
-			.ascii, .braille_mono { stiv.RasterCell{ glyph: rune(tile.glyph) } }
+			.ascii, .braille_mono, .blocks_gray { stiv.RasterCell{ glyph: rune(tile.glyph) } }
 		}
 	}
 	return cells

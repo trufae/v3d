@@ -11,7 +11,7 @@ $if v3d_stiv ? {
 }
 
 $if v3d_stiv ? {
-	const usage = 'Usage: stiv [--once|--interactive] [--256] [braille|fg|mono|ascii|ascii-color|ascii-bg] [seconds]'
+	const usage = 'Usage: stiv [--once|--interactive] [--256] [braille|fg|mono|ascii|ascii-color|ascii-bg|blocks|gray-blocks] [seconds]'
 
 	fn run(args []string) ! {
 		mut flag := ''
@@ -41,6 +41,8 @@ $if v3d_stiv ? {
 			'ascii' { stiv.Mode.ascii }
 			'ascii-color' { stiv.Mode.ascii_color }
 			'ascii-bg' { stiv.Mode.ascii_background }
+			'blocks' { stiv.Mode.blocks }
+			'gray-blocks' { stiv.Mode.blocks_gray }
 			else { return error(usage) }
 		}
 		seconds := if params.len == 2 { strconv.atof64(params[1])! } else { 0.0 }

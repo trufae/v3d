@@ -111,9 +111,7 @@ fn (mut flight Flight) key_down(code tui.KeyCode, now u64) !bool {
 		if code == .q || (code == .escape && !flight.menu_open) {
 			return true
 		}
-		flight.menu_open = !flight.menu_open
-		flight.keys.stop_movement(flight_keys)
-		flight.last_tick = now
+		flight.toggle_settings(now)
 		return false
 	}
 	if flight.menu_open {
@@ -136,6 +134,12 @@ fn (mut flight Flight) key_down(code tui.KeyCode, now u64) !bool {
 		flight.keys.tap(code)
 	}
 	return false
+}
+
+fn (mut flight Flight) toggle_settings(now u64) {
+	flight.menu_open = !flight.menu_open
+	flight.keys.stop_movement(flight_keys)
+	flight.last_tick = now
 }
 
 fn (mut flight Flight) turn_with_wheel(direction tui.Direction) {

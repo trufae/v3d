@@ -14,13 +14,19 @@ enum TerminalColor {
 	monochrome
 }
 
+enum TerminalGlyphs {
+	braille
+	ascii
+	blocks
+}
+
 pub struct Settings {
 pub mut:
 	options v3d.RenderOptions
 mut:
-	ascii            bool
+	glyphs           TerminalGlyphs
+	gray_blocks      bool
 	color            TerminalColor
-	allow_ansi256    bool
 	background_color bool = true
 	scale_index      int
 	cap_index        int = 3
@@ -49,15 +55,29 @@ pub fn (mut settings Settings) adjust(code tui.KeyCode) bool {
 		._6 {
 			settings.scale_index = (settings.scale_index + raster_scales.len - 1) % raster_scales.len
 		}
-		._7 { settings.background_color = !settings.background_color }
-		._8 { settings.ascii = !settings.ascii }
+		._7 {
+			if settings.glyphs == .blocks {
+				settings.gray_blocks = !settings.gray_blocks
+			} else {
+				settings.background_color = !settings.background_color
+			}
+		}
+		._8 {
+			settings.glyphs = match settings.glyphs {
+				.braille { .ascii }
+				.ascii { .blocks }
+				.blocks { .braille }
+			}
+		}
 		._9 {
-			settings.color = match settings.color {
-				.truecolor {
-					if settings.allow_ansi256 { TerminalColor.ansi256 } else { .monochrome }
+			if settings.glyphs == .blocks {
+				settings.color = if settings.color == .ansi256 { .truecolor } else { .ansi256 }
+			} else {
+				settings.color = match settings.color {
+					.truecolor { .ansi256 }
+					.ansi256 { .monochrome }
+					.monochrome { .truecolor }
 				}
-				.ansi256 { .monochrome }
-				.monochrome { .truecolor }
 			}
 		}
 		else { return false }
@@ -66,11 +86,22 @@ pub fn (mut settings Settings) adjust(code tui.KeyCode) bool {
 }
 
 pub fn (settings &Settings) lines() []string {
-	glyphs := if settings.ascii { 'ASCII' } else { 'Braille' }
+	glyphs := match settings.glyphs {
+		.braille { 'Braille' }
+		.ascii { 'ASCII' }
+		.blocks { 'Half blocks' }
+	}
+	row7 := if settings.glyphs == .blocks {
+		'7  Grayscale blocks: ${on_off(settings.gray_blocks)}'
+	} else {
+		'7  Background color: ${on_off(settings.background_color)}'
+	}
 	color := match settings.color {
 		.truecolor { 'truecolor' }
 		.ansi256 { '256 colors' }
-		.monochrome { 'monochrome' }
+		.monochrome {
+			if settings.glyphs == .blocks { 'truecolor' } else { 'monochrome' }
+		}
 	}
 	cap := settings.fps_cap()
 	cap_label := if cap == 0 { 'Max' } else { cap.str() }
@@ -80,7 +111,7 @@ pub fn (settings &Settings) lines() []string {
 		'3  Bilinear textures: ${on_off(settings.options.bilinear_textures)}',
 		'4  Fog: ${on_off(settings.options.fog)}',
 		'5/6  Raster scale: ${settings.scale()}%  (smaller/larger)',
-		'7  Background color: ${on_off(settings.background_color)}',
+		row7,
 		'8  Glyphs: ${glyphs}',
 		'9  Color: ${color}',
 		'0  FPS cap: ${cap_label}',

@@ -19,18 +19,35 @@ pub enum Mode {
 	braille_foreground
 	ascii_color
 	ascii_background
+	blocks
+	blocks_gray
 }
 
 pub fn (mode Mode) is_ascii() bool {
 	return mode in [.ascii, .ascii_color, .ascii_background]
 }
 
+// cell_width is the number of horizontal pixels in a cell. Its height is twice this value.
+pub fn (mode Mode) cell_width() int {
+	return if mode in [.braille, .braille_mono, .braille_foreground] { 2 } else { 1 }
+}
+
+// ascii_fallback keeps the color treatment when a terminal cannot show Unicode glyphs.
+pub fn (mode Mode) ascii_fallback() Mode {
+	return match mode {
+		.braille, .blocks { .ascii_background }
+		.braille_foreground { .ascii_color }
+		.braille_mono, .blocks_gray { .ascii }
+		else { mode }
+	}
+}
+
 fn (mode Mode) uses_color() bool {
-	return mode in [.braille, .braille_foreground, .ascii_color, .ascii_background]
+	return mode !in [.braille_mono, .ascii]
 }
 
 fn (mode Mode) uses_background() bool {
-	return mode == .braille || mode == .ascii_background
+	return mode in [.braille, .ascii_background, .blocks, .blocks_gray]
 }
 
 pub struct Presenter {
@@ -46,7 +63,7 @@ pub fn (mut p Presenter) present(frame &v3d.Frame) ! {
 }
 
 // render converts packed RGB8 to terminal text. Braille cells cover 2×4 pixels.
-// ASCII cells cover 1×2 pixels. Both modes include a newline after each row.
+// ASCII and half-block cells cover 1×2 pixels. Rows end with a newline.
 pub fn render(rgb []u8, width int, height int, mode Mode, options RenderOptions) !string {
 	return render_raster(rgb, width, height, width, height, mode, options.color_depth)
 }
@@ -115,7 +132,7 @@ fn render_raster(rgb []u8, source_width int, source_height int, width int, heigh
 }
 
 struct Cell {
-	glyph u8
+	glyph rune
 mut:
 	// Background and foreground are packed RGB until encoded for ANSI output.
 	colors [2]u32
@@ -130,7 +147,7 @@ pub:
 }
 
 // raster_cells converts an RGB raster to row-major cells without ANSI escapes.
-// Braille cells cover 2×4 pixels. ASCII cells cover 1×2 pixels.
+// Braille cells cover 2×4 pixels. ASCII and half-block cells cover 1×2 pixels.
 pub fn raster_cells(rgb []u8, width int, height int, mode Mode) ![]RasterCell {
 	return raster_cells_at(rgb, width, height, width, height, mode)
 }
@@ -150,11 +167,7 @@ fn raster_cells_at(rgb []u8, width int, height int, output_width int, output_hei
 		raster.fill_row(row, mode, mut cells)
 		for cell in cells {
 			result << RasterCell{
-				glyph: if mode.is_ascii() {
-					rune(cell.glyph)
-				} else {
-					rune(0x2800 + int(cell.glyph))
-				}
+				glyph: cell.glyph
 				fg:    if mode.uses_color() { cell.colors[1] } else { none }
 				bg:    if mode.uses_background() { cell.colors[0] } else { none }
 			}
@@ -168,17 +181,16 @@ fn pack_rgb(rgb [3]u8) u32 {
 }
 
 fn (r &Raster) cell_grid(mode Mode) (int, int) {
-	if mode.is_ascii() {
-		return r.width, (r.height + 1) / 2
-	}
-	return (r.width + 1) / 2, (r.height + 3) / 4
+	width := mode.cell_width()
+	height := width * 2
+	return (r.width + width - 1) / width, (r.height + height - 1) / height
 }
 
 fn (r &Raster) fill_row(row int, mode Mode, mut cells []Cell) {
-	if mode.is_ascii() {
-		r.fill_ascii_row(row * 2, mode, mut cells)
-	} else {
-		r.fill_braille_row(row * 4, mode, mut cells)
+	match mode {
+		.ascii, .ascii_color, .ascii_background { r.fill_ascii_row(row * 2, mode, mut cells) }
+		.blocks, .blocks_gray { r.fill_block_row(row * 2, mode == .blocks_gray, mut cells) }
+		else { r.fill_braille_row(row * 4, mode, mut cells) }
 	}
 }
 
@@ -220,8 +232,27 @@ fn (r &Raster) fill_ascii_row(y int, mode Mode, mut cells []Cell) {
 				}
 			}
 		}
-		cells[x] = Cell{glyph, [pack_rgb(colors[0]), pack_rgb(colors[1])]!}
+		cells[x] = Cell{rune(glyph), [pack_rgb(colors[0]), pack_rgb(colors[1])]!}
 	}
+}
+
+fn (r &Raster) fill_block_row(y int, gray bool, mut cells []Cell) {
+	top := r.row_offset(y)
+	bottom := r.row_offset(math.min(y + 1, r.height - 1))
+	for x in 0 .. cells.len {
+		column := r.column_offset(x)
+		fg := block_rgb(r.pixel(top + column), gray)
+		bg := block_rgb(r.pixel(bottom + column), gray)
+		cells[x] = Cell{if fg == bg { ` ` } else { `▀` }, [bg, fg]!}
+	}
+}
+
+fn block_rgb(rgb [3]u8, gray bool) u32 {
+	if gray {
+		level := u32((3 * int(rgb[0]) + 6 * int(rgb[1]) + int(rgb[2])) / 10)
+		return level * 0x010101
+	}
+	return pack_rgb(rgb)
 }
 
 fn (r &Raster) pixel(at int) [3]u8 {
@@ -248,7 +279,7 @@ fn (r &Raster) fill_braille_row(y int, mode Mode, mut cells []Cell) {
 		cells[column] = match mode {
 			.braille { color_cell(pixels) }
 			.braille_foreground { foreground_cell(pixels) }
-			else { Cell{ glyph: mono_cell(pixels) } }
+			else { Cell{ glyph: rune(0x2800 + int(mono_cell(pixels))) } }
 		}
 	}
 }
@@ -259,9 +290,9 @@ fn encode_colors(mut cells []Cell, mode Mode, depth ColorDepth) {
 	}
 	background := mode.uses_background()
 	for mut cell in cells {
-		cell.colors[1] = palette_index(cell.colors[1])
+		cell.colors[1] = ansi256_index(cell.colors[1])
 		if background {
-			cell.colors[0] = palette_index(cell.colors[0])
+			cell.colors[0] = ansi256_index(cell.colors[0])
 		}
 	}
 }
@@ -269,7 +300,7 @@ fn encode_colors(mut cells []Cell, mode Mode, depth ColorDepth) {
 fn write_cells(mut out strings.Builder, cells []Cell, mode Mode, depth ColorDepth) {
 	if mode == .ascii {
 		for cell in cells {
-			out.write_u8(cell.glyph)
+			out.write_u8(u8(cell.glyph))
 		}
 		return
 	}
@@ -290,9 +321,9 @@ fn write_cells(mut out strings.Builder, cells []Cell, mode Mode, depth ColorDept
 			color_set = true
 		}
 		if ascii {
-			out.write_u8(cell.glyph)
+			out.write_u8(u8(cell.glyph))
 		} else {
-			out.write_rune(rune(0x2800 + int(cell.glyph)))
+			out.write_rune(cell.glyph)
 		}
 	}
 }
@@ -317,7 +348,7 @@ fn foreground_cell(pixels [8][3]u8) Cell {
 			fg[c] = u8(sums[c] / count)
 		}
 	}
-	return Cell{mask, [u32(0), pack_rgb(fg)]!}
+	return Cell{rune(0x2800 + int(mask)), [u32(0), pack_rgb(fg)]!}
 }
 
 fn mono_cell(pixels [8][3]u8) u8 {
@@ -373,5 +404,5 @@ fn color_cell(pixels [8][3]u8) Cell {
 			}
 		}
 	}
-	return Cell{mask, [pack_rgb(colors[0]), pack_rgb(colors[1])]!}
+	return Cell{rune(0x2800 + int(mask)), [pack_rgb(colors[0]), pack_rgb(colors[1])]!}
 }

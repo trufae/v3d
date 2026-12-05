@@ -90,11 +90,11 @@ Movement uses key press and release events on Windows and terminals that support
 
 Press **`,`** to open render options. Press **1** to toggle reflections, **2** for bump mapping, **3** for bilinear texture filtering, or **4** for fog. Press **5** for a smaller raster or **6** for a larger one. The presets wrap through 100%, 90%, 80%, 75%, 67%, 60%, 50%, 40%, 33%, and 25%. STIV scales the framebuffer to the same terminal area. Changes appear immediately. Press **`,`** or **Escape** to close the menu.
 
-Press **7** to toggle background color for colored Braille and ASCII, **8** to switch between Braille and ASCII, and **9** to cycle through truecolor, 256 colors, and monochrome.
+Press **8** to cycle Braille, ASCII, and half blocks. Press **7** to toggle the background for Braille or ASCII, or grayscale for half blocks. Press **9** to switch between truecolor and ANSI 256 colors. Braille and ASCII also offer monochrome through this key.
 
 Press **0** to cycle the FPS cap through **Max**, **10**, **20**, **30**, and **60**. The viewer starts capped at 30 FPS and sleeps between capped frames. Max renders as fast as the renderer and terminal can keep up.
 
-Use `--once` to print a single frame. STIV also prints a single frame automatically when running without an interactive terminal. The default uses ANSI 24-bit color with Unicode Braille. Pass `--256` for ANSI 256-color output in any color mode. Use `fg` for foreground-only Braille, `mono` for monochrome Braille, `ascii` for monochrome ASCII, `ascii-color` for foreground-only ASCII, or `ascii-bg` for ASCII with both colors.
+Use `--once` to print a single frame. STIV also prints a single frame automatically when running without an interactive terminal. The default uses ANSI 24-bit color with Unicode Braille. Pass `--256` for ANSI 256-color output in any color mode. Use `fg` for foreground-only Braille, `mono` for monochrome Braille, `ascii` for monochrome ASCII, `ascii-color` for foreground-only ASCII, or `ascii-bg` for ASCII with both colors. Use `blocks` for color half blocks or `gray-blocks` for grayscale half blocks.
 
 ```sh
 ./build/stiv --256

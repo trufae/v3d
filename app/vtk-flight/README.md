@@ -31,6 +31,10 @@ Keep the executable, its `.vtk-app` metadata, and its `.vtk-plugin.*`
 library together on `PATH`.
 
 Open **Help → About** for app details, or run `build/vtk-flight --app-info`.
+Open **Graphics → Settings** or press **`,`** to choose a rasterizer. Press
+**8** to cycle Braille, ASCII, and half blocks. Press **7** to toggle the
+background for Braille or ASCII, or to toggle grayscale for half blocks.
+Press **9** to change color depth. Braille and ASCII also offer monochrome.
 Press **F11** to toggle fullscreen and **Q** to close the Flight window.
 **Ctrl+0** also toggles fullscreen in standalone mode.
 See the [flight simulator controls](../../doc/examples.md#flight-simulator).

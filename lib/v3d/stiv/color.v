@@ -25,9 +25,9 @@ fn square(value int) int {
 	return value * value
 }
 
-// palette_index uses the fixed xterm cube and grayscale ramp. The first
+// ansi256_index finds the nearest color in the fixed xterm cube and grayscale ramp. The first
 // sixteen colors are theme-dependent.
-fn palette_index(rgb u32) u32 {
+pub fn ansi256_index(rgb u32) u32 {
 	r := int((rgb >> 16) & 255)
 	g := int((rgb >> 8) & 255)
 	b := int(rgb & 255)
@@ -45,7 +45,7 @@ fn palette_index(rgb u32) u32 {
 
 // write_color appends an ANSI foreground or background escape for packed RGB.
 pub fn (depth ColorDepth) write_color(mut out strings.Builder, rgb u32, background bool) {
-	color := if depth == .ansi256 { palette_index(rgb) } else { rgb }
+	color := if depth == .ansi256 { ansi256_index(rgb) } else { rgb }
 	write_encoded_color(mut out, color, depth, background)
 }
 

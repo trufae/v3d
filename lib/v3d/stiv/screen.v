@@ -56,7 +56,7 @@ pub fn (mut s Screen) update_at(rgb []u8, width int, height int, output_width in
 		.ascii_background { 45 }
 		.braille_mono { 4 }
 		.braille_foreground { 10 }
-		.braille { 16 }
+		.braille, .blocks, .blocks_gray { 16 }
 	}
 	for row in 0 .. rows {
 		raster.fill_row(row, mode, mut s.row)

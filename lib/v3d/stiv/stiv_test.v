@@ -35,6 +35,16 @@ fn test_ascii_averages_vertical_pairs_and_uses_last_row_twice() {
 	assert render(rgb, 0, 3, .ascii) == none
 }
 
+fn test_half_blocks_use_top_and_bottom_pixels_or_grayscale() {
+	rgb := [u8(255), 0, 0, 0, 0, 255, 0, 255, 0]
+	cells := raster_cells(rgb, 1, 3, .blocks)!
+	assert cells == [RasterCell{ glyph: `▀`, fg: u32(0xff0000), bg: u32(0x0000ff) },
+		RasterCell{ glyph: ` `, fg: u32(0x00ff00), bg: u32(0x00ff00) }]
+	gray := raster_cells(rgb, 1, 3, .blocks_gray)!
+	assert gray[0] == RasterCell{ glyph: `▀`, fg: u32(0x4c4c4c), bg: u32(0x191919) }
+	assert render(rgb[..6], 1, 2, .blocks, color_depth: .ansi256)! == '\x1b[0m\x1b[38;5;196m\x1b[48;5;21m▀\x1b[0m\n'
+}
+
 fn test_scaled_render_matches_nearest_neighbor_pixels_with_partial_cells() {
 	colors := [[u8(250), 220, 200]!, [u8(10), 30, 50]!, [u8(40), 220, 80]!, [u8(180), 20, 210]!]
 	mut source := []u8{}
@@ -49,7 +59,7 @@ fn test_scaled_render_matches_nearest_neighbor_pixels_with_partial_cells() {
 		}
 	}
 	for mode in [Mode.braille, .braille_foreground, .braille_mono, .ascii, .ascii_color,
-		.ascii_background] {
+		.ascii_background, .blocks, .blocks_gray] {
 		for depth in [ColorDepth.truecolor, .ansi256] {
 			expected := render(expanded, 5, 5, mode, color_depth: depth)!
 			assert render_scaled(source, 2, 2, 5, 5, mode, color_depth: depth)! == expected

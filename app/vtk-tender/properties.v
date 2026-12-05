@@ -5,6 +5,7 @@ import math
 import os
 import strconv
 import v3d
+import v3d.stiv
 
 $if vtk_tender_shared ? {
 	import vtkshared as vtk
@@ -50,6 +51,7 @@ fn (action Action) field_label() string {
 		.shadows { 'Shadows' }
 		.fog { 'Fog volumes' }
 		.display { 'Display' }
+		.color_depth { 'Color depth' }
 		else { '' }
 	}
 }
@@ -183,6 +185,11 @@ fn (mut e Editor) edit_render(action Action, mut app vtk.App) {
 		.display {
 			choice := app.list_choice_for(owner, 'Viewport Display', display_labels, int(settings.display))
 			settings.display = DisplayMode.from(choice) or { return }
+		}
+		.color_depth {
+			choice := app.list_choice_for(owner, 'Viewport Color Depth', color_depth_labels,
+				int(settings.color_depth))
+			settings.color_depth = stiv.ColorDepth.from(choice) or { return }
 		}
 		else { return }
 	}

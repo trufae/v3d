@@ -39,7 +39,7 @@ Call `frame.present(mut presenter)!` after rendering. V specializes the call for
 | Module | Output |
 | --- | --- |
 | [`v3d.image`](../lib/v3d/image/image.v) | PPM, PNG, and JPEG files |
-| [`v3d.stiv`](../lib/v3d/stiv/stiv.v) | Braille and ASCII with truecolor, ANSI 256 colors, or monochrome |
+| [`v3d.stiv`](../lib/v3d/stiv/stiv.v) | Braille and ASCII with truecolor, ANSI 256 colors, or monochrome, plus color and grayscale half blocks |
 | [`v3d.sdl`](../lib/v3d/sdl/sdl.c.v) | Resizable SDL2 window |
 | [`v3d.vui`](../lib/v3d/vui/vui.v) | Canvas widget for a `gg`-backed V UI window |
 | [`v3d.ggframe`](../lib/v3d/ggframe/ggframe.v) | Texture presenter used by the native `gg` example and V UI |
@@ -62,6 +62,7 @@ PPM uses the binary P6 format. V ships PNG and JPEG writers in its `stbi` standa
 
 - For terminal output, use `stiv.Presenter{}` for truecolor Braille or set its `mode` to `.ascii_background` for truecolor ASCII with a background. Use `.braille_foreground` or `.ascii_color` for foreground-only color, and `.braille_mono` or `.ascii` for monochrome text. `stiv.render(frame.rgb(), frame.width, frame.height, .braille)` returns the text for embedding. Use `stiv.render_scaled` to sample a smaller RGB framebuffer at the display dimensions. The pure-V implementation follows radare2's `r_cons_image` Braille rendering. [radare2 STIV source](https://github.com/radareorg/radare2/blob/master/libr/cons/stiv.c)
 - For ANSI 256 colors, set `color_depth: .ansi256` on the presenter or pass it as the final option to `stiv.render`, `stiv.render_scaled`, `Screen.update`, or `Screen.update_at`.
+- Use `.blocks` for color half blocks or `.blocks_gray` for grayscale half blocks. Each character uses a pair of vertically adjacent pixels.
 - For SDL2, call `sdl.open(title, width, height)!` on the main thread, present the frame, and `defer` a call to `window.close()`. For an SDL2 viewer displaying a single frame, call `window.wait_until_closed()!`. In an interactive loop, use `window.wait_event(timeout_ms)!` for input and call `window.repaint()!` on `.redraw` and `.restored` events.
 - For V UI, create a `&vui.Presenter{}` and place `presenter.canvas('scene')` in the window layout. `frame.present` stages the latest pixels for the next draw. Call it on the UI thread and refresh the window when you have new content.
 

@@ -15,6 +15,7 @@ RENDER_SOURCES = $(SOURCES) $(wildcard examples/render/*.v)
 STIV_SOURCES = $(wildcard lib/v3d/stiv/*.v examples/termkeys/*.v examples/stivsettings/*.v)
 FLIGHT_SOURCES = $(wildcard lib/v3d/*.v examples/flight/*.v) $(STIV_SOURCES) v3d/alias.v v.mod Makefile
 FLIGHT_SDL_SOURCES = $(FLIGHT_SOURCES) $(wildcard lib/v3d/sdl/*.v)
+VTK_FLIGHT_SOURCES = $(FLIGHT_SOURCES) $(wildcard app/vtkcolor/*.v)
 
 ifneq ($(strip $(SYSROOT)),)
 ARM64_SYSFLAGS = --sysroot="$(SYSROOT)"
@@ -78,11 +79,11 @@ flight-vtk: vtk-flight
 
 vtk-flight: $(VTK_FLIGHT).vtk-app $(VTK_FLIGHT)$(VTK_PLUGIN_SUFFIX)
 
-$(VTK_FLIGHT): $(FLIGHT_SOURCES) app/vtk.mk $(VTK_SHARED_INPUTS) | shared-toolkit
+$(VTK_FLIGHT): $(VTK_FLIGHT_SOURCES) app/vtk.mk $(VTK_SHARED_INPUTS) | shared-toolkit
 	@mkdir -p $(@D)
 	$(V) $(VFLAGS) $(VTK_FLIGHT_FLAGS) -o "$@" examples/flight
 
-$(VTK_FLIGHT)$(VTK_PLUGIN_SUFFIX): $(FLIGHT_SOURCES) app/vtk.mk $(VTK_SHARED_INPUTS) | shared-toolkit
+$(VTK_FLIGHT)$(VTK_PLUGIN_SUFFIX): $(VTK_FLIGHT_SOURCES) app/vtk.mk $(VTK_SHARED_INPUTS) | shared-toolkit
 	@mkdir -p $(@D)
 	$(V) $(VFLAGS) $(VTK_FLIGHT_FLAGS) -shared -d v3d_vtk_plugin -o "$@" examples/flight
 

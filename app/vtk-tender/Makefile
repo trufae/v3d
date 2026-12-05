@@ -5,7 +5,7 @@ TARGET = ../../build/standalone/vtk-tender$(VTK_EXE_EXT)
 SHARED_TARGET = ../../build/vtk-tender$(VTK_EXE_EXT)
 MODULES = $(abspath $(VTK_DIR)/..)|@vlib
 SHARED_MODULES = $(CURDIR)/shared|@vlib
-SOURCES = $(wildcard *.v ../../lib/v3d/*.v ../../lib/v3d/stiv/*.v) ../../v3d/alias.v ../../v.mod Makefile
+SOURCES = $(wildcard *.v ../vtkcolor/*.v ../../lib/v3d/*.v ../../lib/v3d/stiv/*.v) ../../v3d/alias.v ../../v.mod Makefile
 SHARED_SOURCES = $(SOURCES) $(wildcard shared/vtkshared/*.v) ../vtk.mk
 VTK_SOURCES = $(wildcard $(VTK_DIR)/lib/*.v $(VTK_DIR)/lib/*.h $(VTK_DIR)/render/*.v) $(VTK_DIR)/v.mod
 

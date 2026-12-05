@@ -72,6 +72,7 @@ enum Action {
 	shadows
 	fog
 	display
+	color_depth
 	about
 }
 
@@ -81,8 +82,8 @@ struct Command {
 	key    string
 }
 
-const render_fields = [Action.shading, .shadows, .fog, .display, .ambient, .background, .exposure,
-	.bloom, .filtering, .grid, .light_guides]
+const render_fields = [Action.shading, .shadows, .fog, .display, .color_depth, .ambient,
+	.background, .exposure, .bloom, .filtering, .grid, .light_guides]
 
 fn (mut e Editor) make_menus(mut window vtk.Ctl) {
 	mut file := window.add_menu('File')
@@ -250,7 +251,7 @@ fn (mut e Editor) run_action(action Action, mut app vtk.App) {
 		}
 		.render_panel { e.switch_tab(!e.render_tab) }
 		.shading, .ambient, .background, .exposure, .bloom, .filtering, .grid, .light_guides,
-		.shadows, .fog, .display {
+		.shadows, .fog, .display, .color_depth {
 			e.edit_render(action, mut app)
 		}
 		else { e.edit_entity(action, mut app) }

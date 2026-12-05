@@ -13,18 +13,25 @@ pub fn from_mode(mode stiv.Mode, depth stiv.ColorDepth) Settings {
 		TerminalColor.truecolor
 	}
 	return Settings{
-		ascii:            mode.is_ascii()
+		glyphs:           match mode {
+			.ascii, .ascii_color, .ascii_background { .ascii }
+			.blocks, .blocks_gray { .blocks }
+			else { .braille }
+		}
+		gray_blocks:      mode == .blocks_gray
 		color:            color
-		allow_ansi256:    true
 		background_color: mode !in [.braille_foreground, .ascii_color]
 	}
 }
 
 pub fn (settings &Settings) mode() stiv.Mode {
-	if settings.color == .monochrome {
-		return if settings.ascii { .ascii } else { .braille_mono }
+	if settings.glyphs == .blocks {
+		return if settings.gray_blocks { .blocks_gray } else { .blocks }
 	}
-	if settings.ascii {
+	if settings.color == .monochrome {
+		return if settings.glyphs == .ascii { .ascii } else { .braille_mono }
+	}
+	if settings.glyphs == .ascii {
 		return if settings.background_color { .ascii_background } else { .ascii_color }
 	}
 	return if settings.background_color { .braille } else { .braille_foreground }

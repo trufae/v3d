@@ -93,6 +93,7 @@ fn (e &Editor) field_value(action Action) (string, int) {
 				if settings.fog { 'On' } else { 'Off' }
 			}
 			.display { display_labels[int(settings.display)] }
+			.color_depth { color_depth_labels[int(settings.color_depth)] }
 			else { '' }
 		}
 		return value, if action == .background { settings.background } else { -1 }

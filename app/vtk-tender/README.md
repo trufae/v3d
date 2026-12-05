@@ -98,7 +98,7 @@ Group members can include other groups. Select a group in the outliner to transf
 
 ## Rendering
 
-Use the **Render** tab or menu to switch between lit and unlit shading and set shadows, fog, ambient light, background color, exposure, bloom, texture filtering, and viewport guides. **Display** offers color and grayscale blocks, Braille with color or monochrome dots, and color or monochrome ASCII. Scroll the sidebar to reach additional settings. The viewport applies changes immediately.
+Use the **Render** tab or menu to switch between lit and unlit shading and set shadows, fog, ambient light, background color, exposure, bloom, texture filtering, and viewport guides. **Display** offers color and grayscale half blocks, plus Braille and ASCII with foreground and background colors, foreground color only, or monochrome. **Color depth** selects truecolor or ANSI 256 colors for modes that use color. The viewport applies changes immediately and saves both choices with the scene. Scroll the sidebar to reach additional settings.
 
 Point lights cast hard shadows onto visible geometry when **Shadows** and **Lit** shading are enabled. Add a plane below your meshes as a shadow receiver in earlier scenes. Fog points have a position, color, radius, and density. They create local spherical fog that can cover a surface or the background.
 

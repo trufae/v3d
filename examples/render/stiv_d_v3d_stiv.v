@@ -246,7 +246,7 @@ fn (mut viewer StivViewer) write_line(row int, text string) {
 }
 
 fn stiv_frame_size(columns int, rows int, mode stiv.Mode) (int, int) {
-	cell_width := if mode.is_ascii() { 1 } else { 2 }
+	cell_width := mode.cell_width()
 	cell_height := cell_width * 2
 	width_limit := math.min(demo_width, math.max(1, columns - 1)) * cell_width
 	height_limit := math.min(demo_height, math.max(1, rows)) * cell_height

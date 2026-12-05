@@ -1,5 +1,6 @@
 module main
 
+import app.vtkcolor
 import math
 import os
 import term.ui as tui
@@ -83,7 +84,6 @@ fn C.vtk_control_on_mouse(&C.vtk_control, fn (&C.vtk_control, &C.vtk_event, void
 fn C.vtk_screen_ascii(&C.vtk_screen) bool
 fn C.vtk_screen_put(&C.vtk_screen, i32, i32, u32, i32, i32, i32)
 fn C.vtk_screen_text(&C.vtk_screen, i32, i32, &char, i32, i32, i32)
-fn C.vtk_color_rgb(i32, i32, i32) i32
 
 const vtk_flight_title = 'V3D Flight'
 const vtk_flight_usage = 'Usage: vtk-flight [--fullscreen]'
@@ -145,6 +145,8 @@ fn open_vtk_flight(app &C.vtk_app, fullscreen bool) ! {
 	window := C.vtk_app_window(app, vtk_flight_title.str, 100, 34)
 	mut flight := &VtkFlight{ app: app, window: window, game: game }
 	vtk_flights[uint(flight)] = flight
+	graphics := C.vtk_add_menu(window, c'Graphics')
+	C.vtk_menu_item(graphics, c'Settings', c',', vtk_flight_settings, flight)
 	help := C.vtk_add_menu(window, c'Help')
 	C.vtk_menu_item(help, c'About', c'', vtk_flight_about, flight)
 	flight.canvas = C.vtk_canvas(window, 1, 1, vtk_flight_paint, flight)
@@ -156,6 +158,16 @@ fn open_vtk_flight(app &C.vtk_app, fullscreen bool) ! {
 	flight.timer = C.vtk_app_every(app, 8, vtk_flight_tick, flight)
 	C.vtk_app_set_focus(app, flight.canvas)
 	if fullscreen { C.vtk_window_set_fullscreen(app, window, true) }
+}
+
+fn vtk_flight_settings(_ &C.vtk_control, data voidptr) {
+	mut flight := unsafe { &VtkFlight(data) }
+	if !flight.game.menu_open {
+		flight.game.toggle_settings(time.sys_mono_now())
+		flight.dirty = true
+		C.vtk_control_invalidate_paint(flight.canvas)
+	}
+	C.vtk_app_set_focus(flight.app, flight.canvas)
 }
 
 fn vtk_flight_about(_ &C.vtk_control, data voidptr) {
@@ -185,16 +197,7 @@ fn vtk_flight_paint(canvas &C.vtk_control, screen &C.vtk_screen, data voidptr) {
 	if columns < 1 || area.height < 1 { return }
 	rows := flight.game.terminal_scene_rows(int(area.height))
 	mode := flight.game.settings.mode()
-	glyphs := if C.vtk_screen_ascii(screen) {
-		match mode {
-			.braille { stiv.Mode.ascii_background }
-			.braille_foreground { stiv.Mode.ascii_color }
-			.braille_mono { stiv.Mode.ascii }
-			else { mode }
-		}
-	} else {
-		mode
-	}
+	glyphs := if C.vtk_screen_ascii(screen) { mode.ascii_fallback() } else { mode }
 	now := time.sys_mono_now()
 	due := !flight.game.menu_open && flight.game.settings.begin_frame(now)
 	if flight.failure == '' && (due || flight.dirty || flight.columns != columns
@@ -205,20 +208,16 @@ fn vtk_flight_paint(canvas &C.vtk_control, screen &C.vtk_screen, data voidptr) {
 		C.vtk_screen_text(screen, area.x, area.y, flight.failure.str, 15, 0, 0)
 		return
 	}
+	depth := flight.game.settings.color_depth()
 	for i, cell in flight.cells {
-		fg := if color := cell.fg { vtk_flight_color(color) } else { i32(15) }
-		bg := if color := cell.bg { vtk_flight_color(color) } else { i32(0) }
-		C.vtk_screen_put(screen, area.x + i32(i % columns), area.y + 1 + i32(i / columns),
-			u32(cell.glyph), fg, bg, 0)
+		vtk_flight_put(screen, area.x + i32(i % columns), area.y + 1 + i32(i / columns), cell, depth)
 	}
 	hud := flight.game.terminal_hud(columns)
 	C.vtk_screen_text(screen, area.x, area.y, hud.str, 15, 0, 0)
 	if rows >= minimap_height && columns >= minimap_width + 18 {
 		for i, cell in flight.game.minimap_cells(glyphs) {
-			fg := if color := cell.fg { vtk_flight_color(color) } else { i32(15) }
-			bg := if color := cell.bg { vtk_flight_color(color) } else { i32(0) }
-			C.vtk_screen_put(screen, area.x + i32(columns - minimap_width + i % minimap_width),
-				area.y + 1 + i32(i / minimap_width), u32(cell.glyph), fg, bg, 0)
+			vtk_flight_put(screen, area.x + i32(columns - minimap_width + i % minimap_width),
+				area.y + 1 + i32(i / minimap_width), cell, depth)
 		}
 	}
 	for i, line in flight.game.terminal_footer(flight.selection) {
@@ -241,8 +240,10 @@ fn (mut flight VtkFlight) refresh(columns int, rows int, mode stiv.Mode, now u64
 	flight.dirty = false
 }
 
-fn vtk_flight_color(rgb u32) i32 {
-	return C.vtk_color_rgb(i32(rgb >> 16), i32((rgb >> 8) & 255), i32(rgb & 255))
+fn vtk_flight_put(screen &C.vtk_screen, x i32, y i32, cell stiv.RasterCell, depth stiv.ColorDepth) {
+	fg := if color := cell.fg { vtkcolor.encode(color, depth) } else { 15 }
+	bg := if color := cell.bg { vtkcolor.encode(color, depth) } else { 0 }
+	C.vtk_screen_put(screen, x, y, u32(cell.glyph), i32(fg), i32(bg), 0)
 }
 
 fn vtk_flight_keyboard(canvas &C.vtk_control, input &C.vtk_keyboard_event, data voidptr) bool {

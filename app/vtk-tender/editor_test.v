@@ -98,6 +98,8 @@ fn test_project_round_trip_keeps_images_and_render_settings() {
 	project.render.unlit = true
 	project.render.exposure = 1.5
 	project.render.linear = false
+	project.render.display = .ascii_background
+	project.render.color_depth = .ansi256
 	project.orbit.distance = 6.25
 	save_project(path, &project) or { panic(err) }
 	loaded, textures := load_project(path) or { panic(err) }
@@ -108,6 +110,8 @@ fn test_project_round_trip_keeps_images_and_render_settings() {
 	assert loaded.entities[2].kind == .light
 	assert loaded.render.unlit && !loaded.render.linear
 	assert loaded.render.exposure == 1.5
+	assert loaded.render.display == .ascii_background
+	assert loaded.render.color_depth == .ansi256
 	assert loaded.orbit.distance == 6.25
 	assert textures[u32(1)].sample(0, 0) == v3d.color(1, 0, 0)
 	assert textures[u32(2)].sample(0.01, 0.01) != textures[u32(2)].sample(0.13, 0.01)
@@ -227,4 +231,26 @@ fn test_display_modes_and_v1_projects() {
 	assert project.version == scene_version
 	assert project.entities[0].transform.scale_xyz.scale(project.entities[0].transform.scale) == v3d.vec3(2, 2, 2)
 	assert project.render.shadows
+	assert project.render.color_depth == .truecolor
+}
+
+fn test_viewport_emits_indexed_colors_for_blocks_and_ascii_background() {
+	mut screen := vtk.Screen{}
+	screen.resize(16, 5)
+	mut editor := Editor{ project: new_project(true) }
+	view := vtk.Rect{0, 0, 16, 5}
+	for mode in [DisplayMode.blocks, .mono_blocks, .ascii_background] {
+		editor.project.render.display = mode
+		editor.project.render.color_depth = .truecolor
+		editor.paint_view(mut screen, view)
+		assert screen.diff().contains('48;2;')
+		editor.project.render.color_depth = .ansi256
+		editor.paint_view(mut screen, view)
+		assert screen.diff().contains('48;5;')
+	}
+	screen.ascii = true
+	editor.project.render.display = .braille_foreground
+	editor.paint_view(mut screen, view)
+	assert screen.snapshot().runes().all(it < 128)
+	assert screen.diff().contains('38;5;')
 }
