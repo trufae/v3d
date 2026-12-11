@@ -24,6 +24,17 @@ make -C app/vtk-tender run ARGS=/path/to/scene.vtk3d
 make -C app/vtk-tender check
 ```
 
+The experimental CFabric target compiles the standalone editor directly from
+V source and writes `build/standalone/vtk-tender-cfabric`.
+
+```sh
+make -C app/vtk-tender cfabric
+```
+
+Set `CFABRIC` to select a build of CFabric with V frontend support. If the
+compiler cannot find the V standard library, set `VROOT` to the V checkout
+or `VLIBROOT` to its `vlib` directory.
+
 Use these commands to build against the library from VTK's `make shared`.
 
 ```sh

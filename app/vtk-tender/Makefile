@@ -1,7 +1,10 @@
 V ?= v
 VFLAGS ?= -prod
+CFABRIC ?= cfabric
+CFABRIC_FLAGS ?=
 VTK_DIR ?= $(if $(wildcard vtk/v.mod),vtk,../../../vtk)
 TARGET = ../../build/standalone/vtk-tender$(VTK_EXE_EXT)
+CFABRIC_TARGET = ../../build/standalone/vtk-tender-cfabric$(VTK_EXE_EXT)
 SHARED_TARGET = ../../build/vtk-tender$(VTK_EXE_EXT)
 MODULES = $(abspath $(VTK_DIR)/..)|@vlib
 SHARED_MODULES = $(CURDIR)/shared|@vlib
@@ -12,7 +15,7 @@ VTK_SOURCES = $(wildcard $(VTK_DIR)/lib/*.v $(VTK_DIR)/lib/*.h $(VTK_DIR)/render
 .DEFAULT_GOAL := all
 include ../vtk.mk
 
-.PHONY: all run check toolkit shared run-shared plugin
+.PHONY: all run check cfabric toolkit shared run-shared plugin
 
 all: $(TARGET)
 
@@ -28,6 +31,26 @@ run: $(TARGET)
 
 check: toolkit
 	$(V) -path '$(MODULES)' test .
+
+cfabric: $(CFABRIC_TARGET)
+
+# Stage both projects under one module root for CFabric's import lookup.
+$(CFABRIC_TARGET): $(SOURCES) $(VTK_SOURCES) | toolkit
+	@mkdir -p "$(@D)"
+	@set -e; \
+		stage=$$(mktemp -d "$(abspath $(@D))/vtk-tender-cfabric.XXXXXX"); \
+		trap 'rm -rf "$$stage"' 0; \
+		mkdir -p "$$stage/app/vtk-tender" "$$stage/lib"; \
+		ln -s "$(abspath ../../v.mod)" "$$stage/v.mod"; \
+		ln -s "$(abspath ../../v3d)" "$$stage/v3d"; \
+		ln -s "$(abspath ../../lib/v3d)" "$$stage/lib/v3d"; \
+		ln -s "$(abspath ../vtkcolor)" "$$stage/app/vtkcolor"; \
+		ln -s "$(abspath $(VTK_DIR))/lib/"* "$$stage/lib/"; \
+		ln -s "$(abspath $(VTK_DIR))/render" "$(abspath $(VTK_DIR))/v.mod" "$$stage/lib/"; \
+		ln -s lib "$$stage/vtk"; \
+		cp $(filter-out %_test.v,$(wildcard *.v)) "$$stage/app/vtk-tender/"; \
+		$(CFABRIC) $(CFABRIC_FLAGS) --exe -o "$$stage/$(@F)" "$$stage/app/vtk-tender"; \
+		mv "$$stage/$(@F)" "$@"
 
 shared: $(SHARED_TARGET)
 
