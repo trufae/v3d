@@ -1,6 +1,6 @@
 # Rendering and frontends
 
-The library lives in `lib/v3d/`. Code in this repository can use `import v3d` through the [module alias](../v3d/alias.v). From a separate project, you can import this checkout by adding its `lib/` directory to the V module search path with `-path '/path/to/v3d/lib|@vlib|@vmodules'`.
+Install the engine from GitHub with `v install https://github.com/trufae/v3d`. The library lives in `lib/v3d/`. Code in this repository can use `import v3d` through the [module alias](../v3d/alias.v). To use a manual checkout, add its `lib/` directory to the V module search path with `-path '/path/to/v3d/lib|@vlib|@vmodules'`.
 
 ## Render a scene
 
