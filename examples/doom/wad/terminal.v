@@ -237,8 +237,8 @@ fn (mut viewer TerminalViewer) draw() ! {
 	if !viewer.menu.paused {
 		if !viewer.menu.open {
 			// Terminals without key releases can only infer a hold from repeats.
-			up := viewer.held[.j] or { HeldKey{} }
-			down := viewer.held[.k] or { HeldKey{} }
+			up := viewer.held[.k] or { HeldKey{} }
+			down := viewer.held[.j] or { HeldKey{} }
 			releases := viewer.keys.reports_releases()
 			viewer.renderer.look(0, look_step * f32(int(up.look && (releases || up.repeated)) -
 				int(down.look && (releases || down.repeated))))
@@ -295,7 +295,7 @@ fn (mut viewer TerminalViewer) hold_key(key tui.KeyCode, now u64) {
 	}
 	match key {
 		.space { viewer.renderer.request_jump() }
-		.j, .k { viewer.renderer.look(0, if key == .j { look_step } else { -look_step }) }
+		.j, .k { viewer.renderer.look(0, if key == .k { look_step } else { -look_step }) }
 		.u { viewer.renderer.set_pitch(0) }
 		else {}
 	}
@@ -372,7 +372,7 @@ fn (mut viewer TerminalViewer) write_hud(columns int) {
 }
 
 fn (mut viewer TerminalViewer) write_settings(columns int, rows int) {
-	viewer.write_line(2, 'Settings  Up/Down  Enter or Space to change  ,/Esc to close', columns)
+	viewer.write_line(2, 'Settings  J/K or arrows  Enter or Space to change  ,/Esc to close', columns)
 	// Keep the selected row visible even when the terminal is short.
 	visible := math.min(settings_rows, math.max(0, rows - 2))
 	first := math.max(0, viewer.menu.selection - visible + 1)

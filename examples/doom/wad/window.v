@@ -118,6 +118,8 @@ fn (mut viewer WindowViewer) key_down(key gg.KeyCode, repeated bool) {
 			.down { tui.KeyCode.down }
 			.left { tui.KeyCode.left }
 			.right { tui.KeyCode.right }
+			.j { tui.KeyCode.j }
+			.k { tui.KeyCode.k }
 			.enter { tui.KeyCode.enter }
 			.space { tui.KeyCode.space }
 			.f { tui.KeyCode.f }
@@ -137,9 +139,9 @@ fn (mut viewer WindowViewer) key_down(key gg.KeyCode, repeated bool) {
 	match key {
 		.space { viewer.renderer.request_jump() }
 		.j, .k {
-			viewer.look_up = viewer.look_up || key == .j
-			viewer.look_down = viewer.look_down || key == .k
-			viewer.renderer.look(0, if key == .j { look_step } else { -look_step })
+			viewer.look_up = viewer.look_up || key == .k
+			viewer.look_down = viewer.look_down || key == .j
+			viewer.renderer.look(0, if key == .k { look_step } else { -look_step })
 		}
 		.u { viewer.renderer.set_pitch(0) }
 		else {}
@@ -154,9 +156,9 @@ fn (mut viewer WindowViewer) key_down(key gg.KeyCode, repeated bool) {
 fn (mut viewer WindowViewer) release_key(key gg.KeyCode) {
 	code := viewer.held[key] or { return }
 	viewer.held.delete(key)
-	if key == .j {
+	if key == .k {
 		viewer.look_up = false
-	} else if key == .k {
+	} else if key == .j {
 		viewer.look_down = false
 	}
 	if code != 0 && !viewer.held.values().contains(code) {
@@ -186,7 +188,7 @@ fn (mut viewer WindowViewer) draw_settings() {
 	x, y := int(rect.x), int(rect.y)
 	viewer.context.draw_rect_filled(rect.x, rect.y, rect.width, rect.height, gg.rgb(22, 24, 30))
 	viewer.context.draw_text(x + 14, y + 8, 'Settings', size: 21, color: gg.white)
-	viewer.context.draw_text(x + 14, y + 34, '↑/↓ Select   Enter Change   ,/Esc Close',
+	viewer.context.draw_text(x + 14, y + 34, 'J/K or ↑/↓ Select   Enter Change   ,/Esc Close',
 		size:  14
 		color: gg.rgb(190, 195, 205)
 	)

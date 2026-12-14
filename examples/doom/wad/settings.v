@@ -83,8 +83,8 @@ fn (mut menu DoomMenu) toggle() {
 
 fn (mut menu DoomMenu) key(code tui.KeyCode) bool {
 	match code {
-		.up, .down {
-			step := if code == .up { settings_rows - 1 } else { 1 }
+		.j, .k, .up, .down {
+			step := if code in [.k, .up] { settings_rows - 1 } else { 1 }
 			menu.selection = (menu.selection + step) % settings_rows
 		}
 		.enter, .space, .left, .right, .f { return true }
