@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "d_event.h"
 #include "doomstat.h"
 #include "i_video.h"
 #include "info.h"
@@ -57,13 +58,11 @@ int v3d_doom_map_name(unsigned char *out, int capacity)
     return 1;
 }
 
-// v3d_doom_view returns x, y, eye height, yaw and pitch in map units and radians.
-// It also reports the player's floor and ceiling so the host can place the eye.
+// v3d_doom_view returns x, y, eye height and yaw in map units and radians.
 int v3d_doom_view(float *out)
 {
     player_t *p;
     mobj_t *mo;
-    sector_t *sector;
 
     if (out == NULL || numsectors <= 0)
         return 0;
@@ -78,12 +77,49 @@ int v3d_doom_view(float *out)
                            : v3d_fixed(mo->z) + v3d_fixed(p->viewheight);
     // Doom angles are full turns over the unsigned 32-bit range.
     out[3] = (float)((double)mo->angle * 6.28318530717958647692 / 4294967296.0);
-    out[4] = 0.0f;
-    sector = mo->subsector != NULL ? mo->subsector->sector : NULL;
-    out[5] = sector != NULL ? v3d_fixed(sector->floorheight) : 0.0f;
-    out[6] = sector != NULL ? v3d_fixed(sector->ceilingheight) : 0.0f;
     return 1;
 }
+
+int v3d_doom_level_time(void)
+{
+    return leveltime;
+}
+
+int v3d_doom_can_look(void)
+{
+    player_t *p = &players[consoleplayer];
+    return !v3d_doom_show_engine_screen() && !demoplayback
+        && p->mo != NULL && p->playerstate == PST_LIVE;
+}
+
+int v3d_doom_can_pause(void)
+{
+    return !netgame;
+}
+
+void v3d_doom_mouse_turn(int delta)
+{
+    if (delta != 0 && v3d_doom_can_look()) {
+        event_t event = { .type = ev_mouse, .data2 = delta };
+        D_PostEvent(&event);
+    }
+}
+
+#ifndef V3D_DOOM_NO_JUMP
+void v3d_doom_jump(void)
+{
+    mobj_t *mo = players[consoleplayer].mo;
+
+    // Vanilla demo and network tic commands have no jump input.
+    if (netgame || demorecording || !v3d_doom_can_look() || mo->reactiontime
+        || mo->z != mo->floorz || mo->momz != 0
+        || mo->ceilingz <= mo->z + mo->height)
+        return;
+
+    // Doom's thinker applies gravity, floor and ceiling collision to this impulse.
+    mo->momz = 7 * V3D_FIXED_ONE;
+}
+#endif
 
 // v3d_doom_sector_heights writes floor, ceiling and light for every sector.
 // Each sector takes three floats; out must hold three times the requested count.

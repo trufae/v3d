@@ -78,9 +78,11 @@ fn run() ! {
 	mut paths := [options.iwad]
 	paths << options.wads
 	mut renderer := new_renderer(paths, 320, 200)!
-	renderer.lights_enabled = !options.no_lights
-	renderer.shadows_enabled = renderer.lights_enabled && !options.no_shadows
-	renderer.fog_enabled = !options.no_fog
+	renderer.settings = DoomSettings{
+		lights:  !options.no_lights
+		shadows: !options.no_shadows
+		fog:     !options.no_fog
+	}
 	start_engine(options.engine)
 	match options.frontend {
 		.terminal {

@@ -6,7 +6,7 @@ import math
 const max_scene_lights = 8
 
 fn (renderer &DoomRenderer) scene_lights(frustum &v3d.Frustum) []v3d.Light {
-	if !renderer.lights_enabled {
+	if !renderer.settings.lights {
 		return []
 	}
 	eye := renderer.camera.position

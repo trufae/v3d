@@ -10,7 +10,6 @@ mut:
 	y     f32
 	z     f32
 	angle f32
-	pitch f32
 	valid bool
 }
 
@@ -21,6 +20,8 @@ fn C.v3d_doom_view(out &f32) int
 fn C.v3d_doom_sector_heights(out &f32, count int) int
 
 fn C.v3d_doom_sector_count() int
+
+fn C.v3d_doom_level_time() int
 
 fn C.v3d_doom_hud(out &i32)
 
@@ -82,9 +83,11 @@ mut:
 	hud              StatusBar
 	engine_screen    bool
 	engine_rgb       []u8
-	lights_enabled   bool
-	shadows_enabled  bool
-	fog_enabled      bool
+	settings         DoomSettings
+	look_pitch       f32
+	look_yaw         f32
+	jump_pending     bool
+	level_time       int
 }
 
 fn new_renderer(paths []string, width int, height int) !DoomRenderer {
@@ -139,6 +142,7 @@ fn (mut renderer DoomRenderer) load_level(name string) ! {
 	renderer.dirty = []bool{len: heights.len}
 	renderer.map_name = name
 	renderer.loaded = true
+	renderer.set_pitch(0)
 }
 
 // read_things refreshes the world sprites.
@@ -179,14 +183,13 @@ fn (mut renderer DoomRenderer) read_things() {
 }
 
 fn (mut renderer DoomRenderer) read_view() {
-	mut buffer := [7]f32{}
+	mut buffer := [4]f32{}
 	if C.v3d_doom_view(&buffer[0]) == 0 {
 		renderer.view.valid = false
 		return
 	}
 	changed := !renderer.view.valid || buffer[0] != renderer.view.x || buffer[1] != renderer.view.y
 		|| buffer[2] != renderer.view.z || buffer[3] != renderer.view.angle
-		|| buffer[4] != renderer.view.pitch
 	if changed {
 		renderer.version++
 	}
@@ -195,7 +198,6 @@ fn (mut renderer DoomRenderer) read_view() {
 		y:     buffer[1]
 		z:     buffer[2]
 		angle: buffer[3]
-		pitch: buffer[4]
 		valid: true
 	}
 }
@@ -219,6 +221,11 @@ fn (mut renderer DoomRenderer) sync() ! {
 	renderer.read_view()
 	renderer.read_things()
 	renderer.read_player_sprites()
+	tic := int(C.v3d_doom_level_time())
+	if tic < renderer.level_time {
+		renderer.set_pitch(0)
+	}
+	renderer.level_time = tic
 	if renderer.dirty.len != count {
 		renderer.dirty = []bool{len: count}
 	}
@@ -271,7 +278,7 @@ fn (renderer &DoomRenderer) camera_for(width int, height int) v3d.Camera {
 			shift_y: -f32(hud_height) / (2 * doom_screen_height)
 		}
 	}
-	camera.turn(f32(math.pi) / 2 - view.angle, view.pitch)
+	camera.turn(f32(math.pi) / 2 - view.angle, renderer.look_pitch)
 	return camera
 }
 
@@ -287,7 +294,7 @@ fn (renderer &DoomRenderer) material_for(part Part, light int) v3d.Material {
 		color:      v3d.color(bright, bright, bright)
 		texture:    part.texture
 		filter:     .nearest
-		unlit:      !renderer.lights_enabled || sky
+		unlit:      !renderer.settings.lights || sky
 		no_shadow:  sky
 		shader:     doom_dim
 		alpha_test: if part.cutout { f32(0.5) } else { f32(0) }
@@ -306,7 +313,7 @@ fn (mut renderer DoomRenderer) update_scene() ! {
 		mesh := &renderer.geometry.meshes[i]
 		bounds := v3d.aabb(mesh.low, mesh.high)
 		visible := frustum.intersects(bounds)
-		if !visible && (!renderer.shadows_enabled || !renderer.scene.lights.any(it.reaches(bounds))) {
+		if !visible && (!(renderer.settings.lights && renderer.settings.shadows) || !renderer.scene.lights.any(it.reaches(bounds))) {
 			continue
 		}
 		for part in mesh.parts {
@@ -346,7 +353,7 @@ fn (mut renderer DoomRenderer) update_scene() ! {
 		bounds := v3d.aabb(top_left, bottom_right)
 		visible := frustum.intersects(bounds)
 		casts_shadow := thing_light(&thing) == none
-		if !visible && (!casts_shadow || !renderer.shadows_enabled
+		if !visible && (!casts_shadow || !(renderer.settings.lights && renderer.settings.shadows)
 			|| !renderer.scene.lights.any(it.reaches(bounds))) {
 			continue
 		}
@@ -417,9 +424,9 @@ fn (mut renderer DoomRenderer) render() !bool {
 		reflections:       false
 		bump_mapping:      false
 		bilinear_textures: false
-		fog:               renderer.fog_enabled
-		shadows:           renderer.shadows_enabled
-		depth_prepass:     renderer.shadows_enabled
+		fog:               renderer.settings.fog
+		shadows:           (renderer.settings.lights && renderer.settings.shadows)
+		depth_prepass:     (renderer.settings.lights && renderer.settings.shadows)
 		post_process:      v3d.PostProcess{
 			exposure: 0.6
 		}

@@ -14,6 +14,7 @@ const terminal_max_width = 400
 // HeldKey remembers when a key was last seen and whether the terminal repeated it.
 struct HeldKey {
 	code u8
+	look bool
 mut:
 	last     u64
 	repeated bool
@@ -30,6 +31,7 @@ mut:
 	mode_index int
 	held       map[tui.KeyCode]HeldKey
 	keys       termkeys.Keys
+	menu       DoomMenu
 	columns    int
 	rows       int
 	layout     bool
@@ -100,12 +102,35 @@ fn terminal_event(event &tui.Event, data voidptr) {
 		for key in viewer.held.keys() {
 			viewer.release_key(key)
 		}
+		viewer.renderer.clear_input()
 	}
 	if event.typ == .key_up {
 		viewer.release_key(event.code)
 	}
 	now := time.sys_mono_now()
+	viewer.release_stale_keys(now)
 	for key in presses {
+		if key == .comma || (key == .escape && viewer.menu.open) {
+			if key !in viewer.held {
+				viewer.toggle_menu()
+				viewer.held[key] = HeldKey{ last: now }
+			} else {
+				viewer.remember_repeat(key, now)
+			}
+			continue
+		}
+		if viewer.menu.open {
+			if key !in viewer.held {
+				if viewer.menu.key(key) {
+					viewer.renderer.settings.toggle(viewer.menu.selection)
+					viewer.renderer.refresh()
+				}
+				viewer.held[key] = HeldKey{ last: now }
+			} else {
+				viewer.remember_repeat(key, now)
+			}
+			continue
+		}
 		if key == .m && key !in viewer.held && !event.modifiers.has(.shift) {
 			viewer.mode_index = (viewer.mode_index + 1) % viewer.modes.len
 			viewer.mode = viewer.modes[viewer.mode_index]
@@ -114,6 +139,19 @@ fn terminal_event(event &tui.Event, data voidptr) {
 		}
 		viewer.hold_key(key, now)
 	}
+}
+
+fn (mut viewer TerminalViewer) toggle_menu() {
+	for key in viewer.held.keys() {
+		held := viewer.held[key]
+		viewer.release_key(key)
+		viewer.held[key] = HeldKey{ ...held, code: 0, look: false }
+	}
+	viewer.renderer.clear_input()
+	viewer.menu.toggle()
+	viewer.hud_rows = if viewer.menu.open { hud_rows + settings_rows + 2 } else { hud_rows }
+	viewer.screen.invalidate()
+	viewer.layout = true
 }
 
 fn doom_key_code(code tui.KeyCode) u8 {
@@ -137,6 +175,8 @@ fn doom_key_code(code tui.KeyCode) u8 {
 		.s { return C.KEY_DOWNARROW }
 		.a { return C.KEY_LEFTARROW }
 		.d { return C.KEY_RIGHTARROW }
+		.q { return C.KEY_STRAFE_L }
+		.e { return C.KEY_STRAFE_R }
 		.f1 { return C.KEY_F1 }
 		.f2 { return C.KEY_F2 }
 		.f3 { return C.KEY_F3 }
@@ -187,27 +227,38 @@ fn (mut viewer TerminalViewer) draw() ! {
 		viewer.layout = true
 	}
 	width, height := viewer.frame_size(columns, rows)
-	if width == 0 {
+	if width == 0 && !viewer.menu.open {
 		time.sleep(20 * time.millisecond)
 		return
 	}
 
 	viewer.release_stale_keys(now)
 	just_cleared := viewer.layout
-	// The engine runs one tic per frame and paces itself to 35 Hz.
-	C.doomgeneric_Tick()
+	if !viewer.menu.paused {
+		if !viewer.menu.open {
+			// Terminals without key releases can only infer a hold from repeats.
+			up := viewer.held[.j] or { HeldKey{} }
+			down := viewer.held[.k] or { HeldKey{} }
+			releases := viewer.keys.reports_releases()
+			viewer.renderer.look(0, look_step * f32(int(up.look && (releases || up.repeated)) -
+				int(down.look && (releases || down.repeated))))
+		}
+		viewer.renderer.tick()
+	}
 	if viewer.layout {
 		viewer.renderer.refresh()
 		viewer.layout = false
 	}
-	viewer.renderer.resize(width, height)!
 	mut patch := ''
-	if viewer.renderer.render()! {
-		patch = viewer.screen.update_at(viewer.renderer.frame.rgb(), width, height, width, height,
-			viewer.mode, viewer.hud_rows,
-			color_depth: viewer.depth
-		)!
-		viewer.frames++
+	if width > 0 {
+		viewer.renderer.resize(width, height)!
+		if viewer.renderer.render()! {
+			patch = viewer.screen.update_at(viewer.renderer.frame.rgb(), width, height, width,
+				height, viewer.mode, viewer.hud_rows,
+				color_depth: viewer.depth
+			)!
+			viewer.frames++
+		}
 	}
 	if viewer.fps_since == 0 {
 		viewer.fps_since = now
@@ -225,6 +276,12 @@ fn (mut viewer TerminalViewer) draw() ! {
 		viewer.terminal.write(patch)
 	}
 	viewer.write_hud(columns)
+	if viewer.menu.open {
+		viewer.write_settings(columns, rows)
+		if viewer.menu.paused {
+			time.sleep(20 * time.millisecond)
+		}
+	}
 	// Park the cursor outside the viewport before presenting the patch.
 	viewer.terminal.set_cursor_position(columns, rows)
 	viewer.terminal.write('\x1b[?2026l')
@@ -233,17 +290,30 @@ fn (mut viewer TerminalViewer) draw() ! {
 
 // Keep physical keys separate so releasing W cannot release a held Up arrow.
 fn (mut viewer TerminalViewer) hold_key(key tui.KeyCode, now u64) {
+	if viewer.remember_repeat(key, now) {
+		return
+	}
+	match key {
+		.space { viewer.renderer.request_jump() }
+		.j, .k { viewer.renderer.look(0, if key == .j { look_step } else { -look_step }) }
+		.u { viewer.renderer.set_pitch(0) }
+		else {}
+	}
+	code := if key in [.m, .j, .k, .u] { u8(0) } else { doom_key_code(key) }
+	if code != 0 && !viewer.code_held(code) {
+		push_doom_key(code, true)
+	}
+	viewer.held[key] = HeldKey{ code: code, look: key in [.j, .k], last: now }
+}
+
+fn (mut viewer TerminalViewer) remember_repeat(key tui.KeyCode, now u64) bool {
 	if mut held := viewer.held[key] {
 		held.last = now
 		held.repeated = true
 		viewer.held[key] = held
-		return
+		return true
 	}
-	code := if key == .m { u8(0) } else { doom_key_code(key) }
-	if code != 0 && !viewer.code_held(code) {
-		push_doom_key(code, true)
-	}
-	viewer.held[key] = HeldKey{ code: code, last: now }
+	return false
 }
 
 fn (viewer &TerminalViewer) code_held(code u8) bool {
@@ -294,8 +364,23 @@ fn (mut viewer TerminalViewer) write_hud(columns int) {
 	}}'
 	status += '  ${viewer.fps}fps  ${viewer.renderer.triangles}tris  ${viewer.renderer.view.x:.0f},${viewer.renderer.view.y:.0f}'
 	viewer.write_line(1, status, columns)
-	viewer.write_line(2, 'WASD/arrows move  F fire  Space use  R run  Tab map  M cells  Ctrl-C quit',
-		columns)
+	if !viewer.menu.open {
+		space := if viewer.renderer.settings.jump { 'use/jump' } else { 'use' }
+		controls := ', settings  Q/E strafe  J/K look  Space ${space}  WASD move  F fire  R run  Tab map  M cells  Ctrl-C quit'
+		viewer.write_line(2, controls, columns)
+	}
+}
+
+fn (mut viewer TerminalViewer) write_settings(columns int, rows int) {
+	viewer.write_line(2, 'Settings  Up/Down  Enter or Space to change  ,/Esc to close', columns)
+	// Keep the selected row visible even when the terminal is short.
+	visible := math.min(settings_rows, math.max(0, rows - 2))
+	first := math.max(0, viewer.menu.selection - visible + 1)
+	for slot in 0 .. visible {
+		i := first + slot
+		marker := if i == viewer.menu.selection { '> ' } else { '  ' }
+		viewer.write_line(3 + slot, marker + viewer.renderer.settings.line(i), columns)
+	}
 }
 
 fn (mut viewer TerminalViewer) write_line(row int, text string, columns int) {

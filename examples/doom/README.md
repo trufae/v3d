@@ -11,7 +11,9 @@ make -C examples/doom wad-snapshot     # one v3d frame to build/doom-scene.png
 make -C examples/doom wad-blit-snapshot # Doom's own framebuffer, for comparison
 ```
 
-`run-wad` downloads and verifies Doom 1.9 shareware on first use, then starts E1M1. Use W/S or Up/Down to move, A/D or Left/Right to turn, and Space for doors and switches. Tab opens the automap, Esc opens the menu, and number keys select weapons. In the terminal, F fires, R runs, M cycles the cell style, and Ctrl-C quits. In the native window, Ctrl fires and Shift runs.
+`run-wad` downloads and verifies Doom 1.9 shareware on first use, then starts E1M1. Use W/S or Up/Down to move, A/D or Left/Right to turn, and Q/E to strafe. J/K look up and down, and U centers the view. Click the native viewport to capture the mouse for horizontal and vertical look. Tab opens the automap, Esc opens Doom's menu, and number keys select weapons. In the terminal, F fires, R runs, M cycles the cell style, and Ctrl-C quits. In the native window, Ctrl fires and Shift runs.
+
+Press comma to open Settings. Use Up/Down and Enter or press a setting's number to toggle it. Space opens doors and operates switches. Enable **Space jump** to also jump on a fresh Space press when grounded. Jumping is off by default and is available in local games outside demo playback and recording. Build with `WAD_JUMP=0` to omit the jump feature and its settings row.
 
 Kitty keyboard mode and the Windows console report independent key releases, so movement, turning and firing can be held together. Other terminals send key presses and repeats. The terminal viewer handles those as timed holds.
 

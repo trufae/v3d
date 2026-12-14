@@ -5,6 +5,7 @@ SNAPSHOT ?= build/relay-drift.png
 PKG_CONFIG ?= pkg-config
 REFERENCE_ARGS ?=
 WAD_ARGS ?=
+WAD_JUMP ?= 1
 # Doom shows the title screen and demos unless it is told to start a level.
 WAD_START ?= -warp 1 1
 WAD_SNAPSHOT ?= $(BUILD)/doom-scene.png
@@ -21,7 +22,16 @@ TERMINAL_SOURCES := $(wildcard $(ROOT)/lib/v3d/stiv/*.v $(ROOT)/examples/termkey
 ANSI_REV := a4db9215283af4ed5587f24b89cb6cd5480e0c7a
 ANSI_ROOT := ansi-doom-$(ANSI_REV)
 ANSI_DIR := $(BUILD)/$(ANSI_ROOT)
-WAD_OBJECTS := $(BUILD)/ansi-doom.o $(BUILD)/wad-state.o
+ifeq ($(WAD_JUMP),0)
+WAD_APP := $(BUILD)/v3d-doom-no-jump
+WAD_STATE := $(BUILD)/wad-state-no-jump.o
+WAD_VFLAGS := -d v3d_doom_no_jump
+WAD_CFLAGS := -DV3D_DOOM_NO_JUMP
+else
+WAD_APP := $(BUILD)/v3d-doom
+WAD_STATE := $(BUILD)/wad-state.o
+endif
+WAD_OBJECTS := $(BUILD)/ansi-doom.o $(WAD_STATE)
 WAD := $(BUILD)/doom1.wad
 IWAD ?= $(WAD)
 WAD_SHA256 := 1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771
@@ -79,30 +89,30 @@ $(BUILD)/ansi-doom: $(ANSI_DIR)/.extracted Makefile
 $(BUILD)/ansi-doom.o: $(ANSI_DIR)/.extracted Makefile
 	$(CC) -std=c99 -O2 $(CFLAGS) -Dmain=ansi_doom_main -c "$(ANSI_DIR)/doom.c" -o "$@"
 
-$(BUILD)/wad-state.o: wad/state.c wad/host.h $(ANSI_DIR)/.extracted Makefile
-	$(CC) -std=c99 -O2 $(CFLAGS) -I"$(ANSI_DIR)/upstream/src" -c "$<" -o "$@"
+$(WAD_STATE): wad/state.c wad/host.h $(ANSI_DIR)/.extracted Makefile
+	$(CC) -std=c99 -O2 $(CFLAGS) $(WAD_CFLAGS) -I"$(ANSI_DIR)/upstream/src" -c "$<" -o "$@"
 
-$(BUILD)/v3d-doom: $(WAD_OBJECTS) $(wildcard wad/*.v wad/*.h) $(WINDOW_SOURCES) $(TERMINAL_SOURCES) $(SOURCES)
-	cd "$(ROOT)" && $(V) $(VFLAGS) -enable-globals \
+$(WAD_APP): $(WAD_OBJECTS) $(wildcard wad/*.v wad/*.h) $(WINDOW_SOURCES) $(TERMINAL_SOURCES) $(SOURCES)
+	cd "$(ROOT)" && $(V) $(VFLAGS) $(WAD_VFLAGS) -enable-globals \
 		-cflags '-I"$(abspath $(ANSI_DIR)/upstream/src)"' \
 		-ldflags '$(foreach object,$(WAD_OBJECTS),"$(abspath $(object))")' \
 		-o "$(EXAMPLE)/$@" "$(EXAMPLE)/wad"
 
-run-wad: $(BUILD)/v3d-doom $(IWAD)
-	cd "$(BUILD)" && ./v3d-doom -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)
+run-wad: $(WAD_APP) $(IWAD)
+	cd "$(BUILD)" && ./$(notdir $<) -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)
 
-run-wad-window: $(BUILD)/v3d-doom $(IWAD)
-	cd "$(BUILD)" && ./v3d-doom --window -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)
+run-wad-window: $(WAD_APP) $(IWAD)
+	cd "$(BUILD)" && ./$(notdir $<) --window -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)
 
-run-wad-blit: $(BUILD)/v3d-doom $(IWAD)
-	cd "$(BUILD)" && ./v3d-doom --blit -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)
+run-wad-blit: $(WAD_APP) $(IWAD)
+	cd "$(BUILD)" && ./$(notdir $<) --blit -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)
 
-wad-snapshot: $(BUILD)/v3d-doom $(IWAD)
-	cd "$(BUILD)" && ./v3d-doom --snapshot "$(abspath $(WAD_SNAPSHOT))" \
+wad-snapshot: $(WAD_APP) $(IWAD)
+	cd "$(BUILD)" && ./$(notdir $<) --snapshot "$(abspath $(WAD_SNAPSHOT))" \
 		-iwad "$(abspath $(IWAD))" -warp 1 1 $(WAD_ARGS)
 
-wad-blit-snapshot: $(BUILD)/v3d-doom $(IWAD)
-	cd "$(BUILD)" && ./v3d-doom --blit-snapshot "$(abspath $(WAD_FRAMEBUFFER))" \
+wad-blit-snapshot: $(WAD_APP) $(IWAD)
+	cd "$(BUILD)" && ./$(notdir $<) --blit-snapshot "$(abspath $(WAD_FRAMEBUFFER))" \
 		-iwad "$(abspath $(IWAD))" -warp 1 1 $(WAD_ARGS)
 
 reference: $(BUILD)/ansi-doom $(WAD)
