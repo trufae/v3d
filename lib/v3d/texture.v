@@ -11,6 +11,8 @@ pub struct Texture {
 	width  int
 	height int
 	rgb    []u8
+	// alpha is optional; an empty slice means every texel is opaque.
+	alpha []u8
 }
 
 // texture copies packed, row-major RGB8 texels. Values are treated as linear RGB.
@@ -18,7 +20,41 @@ pub fn texture(width int, height int, rgb []u8) !Texture {
 	if width < 1 || height < 1 || i64(width) * height != rgb.len / 3 || rgb.len % 3 != 0 {
 		return error('texture dimensions do not match the RGB buffer')
 	}
-	return Texture{width, height, rgb.clone()}
+	return Texture{
+		width:  width
+		height: height
+		rgb:    rgb.clone()
+	}
+}
+
+// texture_alpha copies packed RGB8 texels plus a matching coverage mask. Use it
+// with Material.alpha_test for cutout surfaces such as sprites and grates.
+pub fn texture_alpha(width int, height int, rgb []u8, alpha []u8) !Texture {
+	if width < 1 || height < 1 || i64(width) * height != rgb.len / 3 || rgb.len % 3 != 0 {
+		return error('texture dimensions do not match the RGB buffer')
+	}
+	if alpha.len != 0 && alpha.len != width * height {
+		return error('texture alpha mask must have one byte per texel')
+	}
+	return Texture{
+		width:  width
+		height: height
+		rgb:    rgb.clone()
+		alpha:  if alpha.len > 0 { alpha.clone() } else { []u8{} }
+	}
+}
+
+// alpha_at returns the coverage of a texel, or 255 when the texture has no mask.
+pub fn (t &Texture) alpha_at(u f32, v f32) u8 {
+	if t.alpha.len == 0 {
+		return 255
+	}
+	if !math.is_finite(u) || !math.is_finite(v) {
+		return 0
+	}
+	x := math.min(int(wrap(u) * t.width), t.width - 1)
+	y := math.min(int(wrap(v) * t.height), t.height - 1)
+	return t.alpha[y * t.width + x]
 }
 
 // sample uses nearest-neighbor filtering with UVs that repeat in both directions.

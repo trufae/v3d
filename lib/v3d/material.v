@@ -22,6 +22,9 @@ pub:
 	reflection Reflection
 	shader     ?Shader
 	unlit      bool
+	// alpha_test discards fragments whose texel coverage is below the threshold.
+	// Zero draws every texel, which is what opaque materials want.
+	alpha_test f32
 }
 
 struct RenderContext {
@@ -49,6 +52,15 @@ mut:
 
 fn new_surface(material Material, id u32) Surface {
 	return Surface{ material: material, id: id, reflection_strength: material.reflection.amount() }
+}
+
+// cutout reports whether the fragment's texel is too transparent to draw.
+fn (s &Surface) cutout(fragment Fragment) bool {
+	threshold := s.material.alpha_test
+	if threshold <= 0 {
+		return false
+	}
+	return f32(s.material.texture.alpha_at(fragment.u, fragment.v)) / 255.0 < threshold
 }
 
 fn (s &Surface) shade(context &RenderContext, fragment Fragment, tangents TangentFrame, pixel int) Color {

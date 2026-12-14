@@ -142,8 +142,11 @@ fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex,
 				continue
 			}
 			weights := perspective.scale(inv_sum)
-			f.colors[at] = surface.shade(context, fragment_at(a.vertex, b.vertex, c.vertex, weights,
-				depth, surface.id), tangents, at)
+			fragment := fragment_at(a.vertex, b.vertex, c.vertex, weights, depth, surface.id)
+			if surface.cutout(fragment) {
+				continue
+			}
+			f.colors[at] = surface.shade(context, fragment, tangents, at)
 			f.depths[at] = depth
 			f.ids[at] = surface.id
 			if f.triangles.len > 0 { f.triangles[at] = surface.triangle_index }
