@@ -5,6 +5,40 @@ struct Plane {
 	offset f32
 }
 
+pub struct Frustum {
+	view   View
+	planes [6]Plane
+}
+
+// frustum returns the same viewing volume used to rasterize a frame of this size.
+pub fn (camera Camera) frustum(width int, height int) !Frustum {
+	if width <= 0 || height <= 0 {
+		return error('frustum dimensions must be positive')
+	}
+	view := make_view(camera, width, height)!
+	return Frustum{view, view.planes()}
+}
+
+// intersects conservatively tests a world-space box against the six clip planes.
+// Flat boxes are supported, including the bounds of a billboard.
+pub fn (f &Frustum) intersects(bounds Aabb) bool {
+	if !bounds.min.finite() || !bounds.max.finite() || bounds.min.x > bounds.max.x
+		|| bounds.min.y > bounds.max.y || bounds.min.z > bounds.max.z {
+		return false
+	}
+	mut outside := u8(0x3f)
+	for corner in 0 .. 8 {
+		point := f.view.transform(vec3(if corner & 1 == 0 { bounds.min.x } else { bounds.max.x },
+			if corner & 2 == 0 { bounds.min.y } else { bounds.max.y },
+			if corner & 4 == 0 { bounds.min.z } else { bounds.max.z }))
+		outside &= outcode(f.planes, point)
+		if outside == 0 {
+			return true
+		}
+	}
+	return false
+}
+
 fn (p Plane) distance(point Vec3) f64 {
 	return f64(p.normal.x) * point.x + f64(p.normal.y) * point.y + f64(p.normal.z) * point.z + p.offset
 }
@@ -20,9 +54,14 @@ fn (v View) planes() [6]Plane {
 // frustum_outcode identifies the planes outside a view-space point.
 @[inline]
 fn (f &Frame) frustum_outcode(point Vec3) u8 {
-	x := f64(f.planes[2].normal.z) * point.z
-	y := f64(f.planes[4].normal.z) * point.z
-	return u8(point.z < f.view.near) | (u8(point.z > f.view.far) << 1) |
+	return outcode(f.planes, point)
+}
+
+@[inline]
+fn outcode(planes [6]Plane, point Vec3) u8 {
+	x := f64(planes[2].normal.z) * point.z
+	y := f64(planes[4].normal.z) * point.z
+	return u8(point.z < -planes[0].offset) | (u8(point.z > planes[1].offset) << 1) |
 		(u8(point.x < -x) << 2) | (u8(point.x > x) << 3) |
 		(u8(point.y < -y) << 4) | (u8(point.y > y) << 5)
 }
