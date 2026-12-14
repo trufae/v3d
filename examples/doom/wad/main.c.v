@@ -47,6 +47,7 @@ mut:
 	snapshot   string
 	no_lights  bool
 	no_shadows bool
+	no_fog     bool
 }
 
 const usage = "v3d-doom - Doom rendered as a v3d scene
@@ -57,6 +58,7 @@ const usage = "v3d-doom - Doom rendered as a v3d scene
   --blit-snapshot PATH save Doom's framebuffer to a PNG file
   --no-lights          use the WAD's sector lighting alone
   --no-shadows         keep point lights but disable cast shadows
+  --no-fog             disable distance fog
   -iwad PATH           IWAD to load (required)
   other arguments are passed to Doom, for example -warp 1 1"
 
@@ -78,6 +80,7 @@ fn run() ! {
 	mut renderer := new_renderer(paths, 320, 200)!
 	renderer.lights_enabled = !options.no_lights
 	renderer.shadows_enabled = renderer.lights_enabled && !options.no_shadows
+	renderer.fog_enabled = !options.no_fog
 	start_engine(options.engine)
 	match options.frontend {
 		.terminal {
@@ -138,6 +141,10 @@ fn parse_options(args []string) !Options {
 			}
 			'--no-shadows' {
 				options.no_shadows = true
+				index++
+			}
+			'--no-fog' {
+				options.no_fog = true
 				index++
 			}
 			'--snapshot' {

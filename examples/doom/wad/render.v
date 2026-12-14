@@ -84,6 +84,7 @@ mut:
 	engine_rgb       []u8
 	lights_enabled   bool
 	shadows_enabled  bool
+	fog_enabled      bool
 }
 
 fn new_renderer(paths []string, width int, height int) !DoomRenderer {
@@ -96,6 +97,10 @@ fn new_renderer(paths []string, width int, height int) !DoomRenderer {
 		frame:       v3d.new_frame(width, height)!
 		scene:       v3d.Scene{
 			background: v3d.color(0.0, 0.0, 0.0)
+			fog:        v3d.Fog{
+				color:   v3d.color(0.055, 0.067, 0.092)
+				density: 0.034
+			}
 		}
 	}
 }
@@ -411,7 +416,7 @@ fn (mut renderer DoomRenderer) render() !bool {
 		reflections:       false
 		bump_mapping:      false
 		bilinear_textures: false
-		fog:               false
+		fog:               renderer.fog_enabled
 		shadows:           renderer.shadows_enabled
 		post_process:      v3d.PostProcess{
 			exposure: 0.6
