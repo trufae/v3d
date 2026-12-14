@@ -195,10 +195,12 @@ struct MapSector {
 }
 
 struct MapSide {
-	sector int
-	top    string
-	bottom string
-	mid    string
+	sector   int
+	top      string
+	bottom   string
+	mid      string
+	x_offset f32
+	y_offset f32
 }
 
 struct MapLine {
@@ -206,6 +208,7 @@ struct MapLine {
 	v2    int
 	side0 int
 	side1 int
+	flags u16
 }
 
 struct MapSeg {
@@ -274,10 +277,12 @@ fn parse_sides(data []u8) []MapSide {
 	mut out := []MapSide{cap: data.len / 30}
 	for at := 0; at + 30 <= data.len; at += 30 {
 		out << MapSide{
-			sector: int(rd_u16(data, at + 28))
-			top:    lump_name(data, at + 4)
-			bottom: lump_name(data, at + 12)
-			mid:    lump_name(data, at + 20)
+			sector:   int(rd_u16(data, at + 28))
+			top:      lump_name(data, at + 4)
+			bottom:   lump_name(data, at + 12)
+			mid:      lump_name(data, at + 20)
+			x_offset: f32(rd_i16(data, at))
+			y_offset: f32(rd_i16(data, at + 2))
 		}
 	}
 	return out
@@ -296,6 +301,7 @@ fn parse_lines(data []u8) []MapLine {
 			v2:    int(rd_u16(data, at + 2))
 			side0: side_index(data, at + 10)
 			side1: side_index(data, at + 12)
+			flags: rd_u16(data, at + 4)
 		}
 	}
 	return out

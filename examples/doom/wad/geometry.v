@@ -6,10 +6,11 @@ import v3d
 // Part is one texture's worth of triangles inside a sector.
 struct Part {
 	tex     string
-	tris    []v3d.Triangle
 	texture v3d.Texture
 	// cutout enables alpha testing, which masked mid textures and sprites need.
 	cutout bool
+mut:
+	tris []v3d.Triangle
 }
 
 struct SectorHeights {
@@ -35,11 +36,16 @@ mut:
 }
 
 struct WallSpan {
-	bottom f32
-	top    f32
-	tex    string
-	cutout bool
+	bottom     f32
+	top        f32
+	tex        string
+	texture_y  f32
+	bottom_peg bool
+	cutout     bool
 }
+
+const dont_peg_top = u16(8)
+const dont_peg_bottom = u16(16)
 
 fn make_tri(a v3d.Vec3, b v3d.Vec3, c v3d.Vec3, ua f32, va f32, ub f32, vb f32, uc f32, vc f32, normal v3d.Vec3) v3d.Triangle {
 	return v3d.Triangle{
@@ -71,24 +77,34 @@ fn (level &DoomMap) subsector_polygon(sub int) []MapPoint {
 }
 
 // wall_quad builds the textured quad of one sidedef between two heights.
-fn (level &DoomMap) wall_quad(line MapLine, side int, bottom f32, top f32, tex_w f32, tex_h f32) []v3d.Triangle {
+fn (level &DoomMap) wall_quad(line MapLine, side int, sidedef MapSide, span WallSpan, wall WallTexture) []v3d.Triangle {
 	mut a := level.vertexes[line.v1]
 	mut b := level.vertexes[line.v2]
 	if side == 1 {
 		a, b = b, a
+	}
+	tex_h := f32(wall.height)
+	anchor := span.texture_y + sidedef.y_offset + if span.bottom_peg { tex_h } else { f32(0) }
+	// A masked mid texture has one vertical copy within the portal.
+	bottom := if span.cutout { math.max(span.bottom, anchor - tex_h) } else { span.bottom }
+	top := if span.cutout { math.min(span.top, anchor) } else { span.top }
+	if top <= bottom {
+		return []
 	}
 	pa := world(a.x, a.y, bottom)
 	pb := world(b.x, b.y, bottom)
 	pc := world(b.x, b.y, top)
 	pd := world(a.x, a.y, top)
 	dx, dz := pb.x - pa.x, pb.z - pa.z
-	length := math.sqrtf(dx * dx + dz * dz)
-	u := length / math.max(tex_w, f32(1))
-	v := (top - bottom) / math.max(tex_h, f32(1))
-	normal := v3d.vec3(dz, 0, -dx).normalized()
+	length := math.sqrtf(dx * dx + dz * dz) / unit_scale
+	u0 := sidedef.x_offset / f32(wall.width)
+	u1 := (sidedef.x_offset + length) / f32(wall.width)
+	v0 := (anchor - top) / tex_h
+	v1 := (anchor - bottom) / tex_h
+	normal := v3d.vec3(-dz, 0, dx).normalized()
 	return [
-		make_tri(pd, pc, pb, 0, 0, u, 0, u, v, normal),
-		make_tri(pd, pb, pa, 0, 0, u, v, 0, v, normal),
+		make_tri(pd, pb, pc, u0, v0, u1, v1, u1, v0, normal),
+		make_tri(pd, pa, pb, u0, v0, u0, v1, u1, v1, normal),
 	]
 }
 
@@ -199,10 +215,7 @@ fn rebuild_sector(level &DoomMap, heights []SectorHeights, mut textures TextureS
 		}
 	}
 
-	mut wall_names := []string{}
-	mut wall_tris := [][]v3d.Triangle{}
-	mut wall_textures := []v3d.Texture{}
-	mut wall_cutout := []bool{}
+	mut wall_groups := map[string]int{}
 	for line_index in mesh.lines {
 		line := level.lines[line_index]
 		for side_number in 0 .. 2 {
@@ -220,51 +233,62 @@ fn rebuild_sector(level &DoomMap, heights []SectorHeights, mut textures TextureS
 				back = level.sides[other].sector
 			}
 			mut spans := []WallSpan{}
+			peg_bottom := line.flags & dont_peg_bottom != 0
 			if back >= 0 && back < heights.len {
 				behind := heights[back]
 				if behind.floor > current.floor + 0.01 {
-					spans << WallSpan{current.floor, behind.floor, sidedef.bottom, false}
+					spans << WallSpan{current.floor, math.min(behind.floor, current.ceil), sidedef.bottom, if peg_bottom {
+						current.ceil
+					} else {
+						behind.floor
+					}, false, false}
 				}
 				if behind.ceil < current.ceil - 0.01 {
-					spans << WallSpan{behind.ceil, current.ceil, sidedef.top, false}
+					peg_top := line.flags & dont_peg_top != 0
+					spans << WallSpan{math.max(behind.ceil, current.floor), current.ceil, sidedef.top, if peg_top {
+						current.ceil
+					} else {
+						behind.ceil
+					}, !peg_top, false}
 				}
 				// The mid texture fills the opening; masked ones are alpha tested.
 				mid_bottom := math.max(current.floor, behind.floor)
 				mid_top := math.min(current.ceil, behind.ceil)
 				if mid_top > mid_bottom + 0.01 {
-					spans << WallSpan{mid_bottom, mid_top, sidedef.mid, true}
+					spans << WallSpan{mid_bottom, mid_top, sidedef.mid, if peg_bottom {
+						mid_bottom
+					} else {
+						mid_top
+					}, peg_bottom, true}
 				}
 			} else {
-				spans << WallSpan{current.floor, current.ceil, sidedef.mid, false}
+				spans << WallSpan{current.floor, current.ceil, sidedef.mid, if peg_bottom {
+					current.floor
+				} else {
+					current.ceil
+				}, peg_bottom, false}
 			}
 			for span in spans {
 				if span.top - span.bottom <= 0.01 || span.tex == '' || span.tex == '-' {
 					continue
 				}
 				wall := textures.wall(span.tex)
-				quad := level.wall_quad(line, side_number, span.bottom, span.top, f32(wall.width),
-					f32(wall.height))
-				mut group := wall_names.index(span.tex)
-				if group < 0 {
-					wall_names << span.tex
-					wall_tris << []v3d.Triangle{}
-					wall_textures << wall.tex
-					wall_cutout << span.cutout
-					group = wall_names.len - 1
-				} else if span.cutout {
-					wall_cutout[group] = true
+				quad := level.wall_quad(line, side_number, sidedef, span, wall)
+				if quad.len == 0 {
+					continue
 				}
-				wall_tris[group] << quad
-			}
-		}
-	}
-	for i, name in wall_names {
-		if wall_tris[i].len > 0 {
-			mesh.parts << Part{
-				tex:     name
-				tris:    wall_tris[i]
-				texture: wall_textures[i]
-				cutout:  wall_cutout[i]
+				key := if span.cutout { span.tex + '/' } else { span.tex }
+				if group := wall_groups[key] {
+					mesh.parts[group].tris << quad
+				} else {
+					wall_groups[key] = mesh.parts.len
+					mesh.parts << Part{
+						tex:     span.tex
+						texture: wall.tex
+						cutout:  span.cutout
+						tris:    quad
+					}
+				}
 			}
 		}
 	}
