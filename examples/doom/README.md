@@ -31,6 +31,21 @@ Set `IWAD=/path/to/doom.wad` for a local IWAD and use `WAD_ARGS` to pass extra a
 
 The WAD frontends use the engine's silent host.
 
+## Play in VTK
+
+With the VTK checkout next to this repository, build and run from the repository root.
+
+```sh
+make -C ../vtk shared
+make vtk-doom
+make doom-vtk
+make doom-vtk ARGS=--fullscreen
+```
+
+`make vtk-doom` builds `build/vtk-doom` and its desktop metadata and places the verified shareware IWAD beside the binary. Run the binary directly to open the title screen, or use `make doom-vtk` to start E1M1. To launch from VTK Desktop, put `build` on `PATH` and select **V3D Doom** from the Start menu. Set `VTK_DIR` if the checkout is elsewhere.
+
+The VTK window uses the terminal controls above. Press **M** to cycle half blocks, Braille, and ASCII, or **Ctrl-Q** to close the window. Use `IWAD=/path/to/doom.wad` with `make doom-vtk` or `-iwad /path/to/doom.wad` with the binary to load another WAD.
+
 ## Relay Drift
 
 Relay Drift is an original first-person sector demo and benchmark written in V. It renders a 34-room maintenance deck through v3d's software triangle renderer at 320 × 200. Collect the three relays and return to the exit marked in orange on the map.

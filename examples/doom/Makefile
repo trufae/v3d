@@ -14,6 +14,7 @@ WAD_FRAMEBUFFER ?= $(BUILD)/doom-framebuffer.png
 ROOT := ../..
 BUILD := build
 EXAMPLE := examples/doom
+VTK_DIR ?= $(if $(wildcard $(ROOT)/vtk/v.mod),$(ROOT)/vtk,$(ROOT)/../vtk)
 SOURCES := $(wildcard *.v $(ROOT)/lib/v3d/*.v $(ROOT)/lib/v3d/image/*.v) \
 	$(ROOT)/v3d/alias.v $(ROOT)/v.mod Makefile
 WINDOW_SOURCES := $(wildcard $(ROOT)/lib/v3d/ggframe/*.v)
@@ -25,6 +26,7 @@ ANSI_DIR := $(BUILD)/$(ANSI_ROOT)
 ifeq ($(WAD_JUMP),0)
 WAD_APP := $(BUILD)/v3d-doom-no-jump
 WAD_STATE := $(BUILD)/wad-state-no-jump.o
+WAD_SUFFIX := -no-jump
 WAD_VFLAGS := -d v3d_doom_no_jump
 WAD_CFLAGS := -DV3D_DOOM_NO_JUMP
 else
@@ -32,6 +34,9 @@ WAD_APP := $(BUILD)/v3d-doom
 WAD_STATE := $(BUILD)/wad-state.o
 endif
 WAD_OBJECTS := $(BUILD)/ansi-doom.o $(WAD_STATE)
+WAD_SOURCES := $(wildcard wad/*.v wad/*.h) $(SOURCES)
+WAD_INCLUDES = -I"$(abspath $(ANSI_DIR)/upstream/src)"
+WAD_LINK = $(foreach object,$(WAD_OBJECTS),"$(abspath $(object))")
 WAD := $(BUILD)/doom1.wad
 IWAD ?= $(WAD)
 WAD_SHA256 := 1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771
@@ -39,7 +44,12 @@ WAD_SHA256 := 1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771
 .DEFAULT_GOAL := all
 .DELETE_ON_ERROR:
 .PHONY: all run bench snapshot check reference reference-wad run-reference run-wad \
-	run-wad-window run-wad-blit wad-snapshot wad-blit-snapshot
+	run-wad-window run-wad-blit wad-snapshot wad-blit-snapshot vtk-doom doom-vtk
+
+include $(ROOT)/app/vtk.mk
+
+VTK_APP = $(ROOT)/build/vtk-doom$(WAD_SUFFIX)$(VTK_EXE_EXT)
+VTK_WAD := $(ROOT)/build/doom1.wad
 
 all: $(BUILD)/relay-drift
 
@@ -92,11 +102,30 @@ $(BUILD)/ansi-doom.o: $(ANSI_DIR)/.extracted Makefile
 $(WAD_STATE): wad/state.c wad/host.h $(ANSI_DIR)/.extracted Makefile
 	$(CC) -std=c99 -O2 $(CFLAGS) $(WAD_CFLAGS) -I"$(ANSI_DIR)/upstream/src" -c "$<" -o "$@"
 
-$(WAD_APP): $(WAD_OBJECTS) $(wildcard wad/*.v wad/*.h) $(WINDOW_SOURCES) $(TERMINAL_SOURCES) $(SOURCES)
+$(WAD_APP): $(WAD_OBJECTS) $(WAD_SOURCES) $(WINDOW_SOURCES) $(TERMINAL_SOURCES)
 	cd "$(ROOT)" && $(V) $(VFLAGS) $(WAD_VFLAGS) -enable-globals \
-		-cflags '-I"$(abspath $(ANSI_DIR)/upstream/src)"' \
-		-ldflags '$(foreach object,$(WAD_OBJECTS),"$(abspath $(object))")' \
+		-cflags '$(WAD_INCLUDES)' -ldflags '$(WAD_LINK)' \
 		-o "$(EXAMPLE)/$@" "$(EXAMPLE)/wad"
+
+vtk-doom: $(VTK_APP).vtk-app
+ifeq ($(IWAD),$(WAD))
+vtk-doom: $(VTK_WAD)
+endif
+
+$(VTK_APP): $(WAD_OBJECTS) $(WAD_SOURCES) $(ROOT)/app/vtk.mk $(VTK_SHARED_INPUTS) | shared-toolkit
+	@mkdir -p "$(@D)"
+	cd "$(ROOT)" && $(V) $(VFLAGS) $(WAD_VFLAGS) -cc "$(CC)" -enable-globals -d v3d_doom_vtk \
+		-cflags '$(WAD_INCLUDES) $(VTK_CFLAGS)' -ldflags '$(WAD_LINK) $(VTK_LINK)' \
+		-o "$(abspath $@)" "$(EXAMPLE)/wad"
+
+$(VTK_WAD): $(WAD)
+	@mkdir -p "$(@D)"
+	cp "$<" "$@.tmp"
+	mv "$@.tmp" "$@"
+
+doom-vtk: vtk-doom $(IWAD)
+	cd "$(BUILD)" && $(VTK_RUN_ENV) "$(abspath $(VTK_APP))" \
+		-iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS) $(ARGS)
 
 run-wad: $(WAD_APP) $(IWAD)
 	cd "$(BUILD)" && ./$(notdir $<) -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)

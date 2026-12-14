@@ -11,6 +11,7 @@
 
 #include "d_event.h"
 #include "doomstat.h"
+#include "i_system.h"
 #include "i_video.h"
 #include "info.h"
 #include "r_main.h"
@@ -30,6 +31,14 @@ int DG_MakeDirectory(const char *path)
 void DG_SetWindowTitle(const char *title)
 {
     (void)title;
+}
+
+void v3d_doom_on_quit(void (*callback)(void))
+{
+    extern int show_endoom;
+    // Let the frontend restore the terminal when Doom quits.
+    show_endoom = 0;
+    I_AtExit(callback, false);
 }
 
 // fixed_t is 16.16 unless the engine is rebuilt with a different FRACBITS.

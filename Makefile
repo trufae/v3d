@@ -29,7 +29,7 @@ ARM64_SDL_CFLAGS ?= $(shell $(ARM64_PKG_CFG) --cflags sdl2)
 ARM64_SDL_LIBS ?= $(shell $(ARM64_PKG_CFG) --libs sdl2)
 endif
 
-.PHONY: all check flight flight-sdl flight-sdl-arm64 flight-vtk flight-vui flight-web native ppm render vtk-apps vtk-flight vtk-tender
+.PHONY: all check doom-vtk flight flight-sdl flight-sdl-arm64 flight-vtk flight-vui flight-web native ppm render vtk-apps vtk-doom vtk-flight vtk-tender
 
 all: build/native build/demo.ppm
 
@@ -91,7 +91,13 @@ vtk-tender:
 	$(MAKE) -C app/vtk-tender plugin VTK_DIR="$(abspath $(VTK_DIR))" \
 		VTK_LIB_DIR="$(abspath $(VTK_LIB_DIR))" VTK_INCLUDE_DIR="$(abspath $(VTK_INCLUDE_DIR))"
 
-vtk-apps: vtk-flight vtk-tender
+doom-vtk: vtk-doom
+
+vtk-doom doom-vtk:
+	$(MAKE) -C examples/doom $@ VTK_DIR="$(abspath $(VTK_DIR))" \
+		VTK_LIB_DIR="$(abspath $(VTK_LIB_DIR))" VTK_INCLUDE_DIR="$(abspath $(VTK_INCLUDE_DIR))"
+
+vtk-apps: vtk-doom vtk-flight vtk-tender
 
 flight-sdl: build/flight-sdl
 	./build/flight-sdl
