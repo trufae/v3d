@@ -19,11 +19,12 @@ Kitty keyboard mode and the Windows console report independent key releases, so 
 
 Doors, lifts and light changes rebuild the affected sectors. Monsters, items and projectiles are depth-tested billboards with the patch offsets and mirrored rotations selected by Doom. The first-person weapon uses the engine's active animation and muzzle flash. v3d composites both of those layers and the graphical status bar over the world.
 
-Point lights from ceiling panels, torches, projectiles and muzzle flashes complement the sector lighting. Walls and cutout surfaces cast shadows, and cool distance fog softens far rooms. The window renders at 320 × 200 and snapshots render at 640 × 400. Each effect can be disabled from the command line.
+Wall and ceiling panels, torches, projectiles and muzzle flashes produce colored highlights against darker shadows cast by walls and cutout sprites. Bloom softens the brightest fixtures. Smoke rises from muzzle flashes and impacts, mist drifts over liquids, and glossy floors and liquids reflect nearby geometry on the selected floor plane. The window renders at 320 × 200 and snapshots render at 640 × 400. The comma panel lets you toggle each effect during play.
 
 ```sh
 make -C examples/doom run-wad WAD_ARGS='--no-shadows'
-make -C examples/doom wad-snapshot WAD_ARGS='--no-lights --no-fog'
+make -C examples/doom wad-snapshot WAD_ARGS='--no-lights --no-fog --no-smoke --no-reflections'
+make -C examples/doom run-wad-window WAD_JUMP=0
 ```
 
 Set `IWAD=/path/to/doom.wad` for a local IWAD and use `WAD_ARGS` to pass extra arguments. Set `WAD_START=''` to start at the title screen.

@@ -8,24 +8,30 @@ enum DoomSetting {
 	lights
 	shadows
 	fog
+	smoke
+	reflections
 	jump
 }
 
-const settings_rows = if jump_supported { 4 } else { 3 }
+const settings_rows = if jump_supported { 6 } else { 5 }
 
 struct DoomSettings {
 mut:
-	lights  bool = true
-	shadows bool = true
-	fog     bool = true
-	jump    bool
+	lights      bool = true
+	shadows     bool = true
+	fog         bool = true
+	smoke       bool = true
+	reflections bool = true
+	jump        bool
 }
 
 fn (settings &DoomSettings) line(row int) string {
 	label, enabled := match unsafe { DoomSetting(row) } {
-		.lights { 'Dynamic lighting', settings.lights }
+		.lights { 'Dynamic lighting and bloom', settings.lights }
 		.shadows { 'Cast shadows', settings.shadows }
 		.fog { 'Distance fog', settings.fog }
+		.smoke { 'Smoke and mist', settings.smoke }
+		.reflections { 'Floor reflections', settings.reflections }
 		.jump { 'Space jump', settings.jump }
 	}
 	value := if row == int(DoomSetting.shadows) && !settings.lights {
@@ -43,6 +49,8 @@ fn (mut settings DoomSettings) toggle(row int) {
 		.lights { settings.lights = !settings.lights }
 		.shadows { settings.shadows = !settings.shadows }
 		.fog { settings.fog = !settings.fog }
+		.smoke { settings.smoke = !settings.smoke }
+		.reflections { settings.reflections = !settings.reflections }
 		.jump {
 			$if !v3d_doom_no_jump ? {
 				settings.jump = !settings.jump

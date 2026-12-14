@@ -40,14 +40,16 @@ enum Frontend {
 
 struct Options {
 mut:
-	frontend   Frontend
-	iwad       string
-	wads       []string
-	engine     []string
-	snapshot   string
-	no_lights  bool
-	no_shadows bool
-	no_fog     bool
+	frontend       Frontend
+	iwad           string
+	wads           []string
+	engine         []string
+	snapshot       string
+	no_lights      bool
+	no_shadows     bool
+	no_fog         bool
+	no_smoke       bool
+	no_reflections bool
 }
 
 const usage = "v3d-doom - Doom rendered as a v3d scene
@@ -59,6 +61,8 @@ const usage = "v3d-doom - Doom rendered as a v3d scene
   --no-lights          use the WAD's sector lighting alone
   --no-shadows         keep point lights but disable cast shadows
   --no-fog             disable distance fog
+  --no-smoke           disable local smoke and mist
+  --no-reflections     disable floor reflections
   -iwad PATH           IWAD to load (required)
   other arguments are passed to Doom, for example -warp 1 1"
 
@@ -79,9 +83,11 @@ fn run() ! {
 	paths << options.wads
 	mut renderer := new_renderer(paths, 320, 200)!
 	renderer.settings = DoomSettings{
-		lights:  !options.no_lights
-		shadows: !options.no_shadows
-		fog:     !options.no_fog
+		lights:      !options.no_lights
+		shadows:     !options.no_shadows
+		fog:         !options.no_fog
+		smoke:       !options.no_smoke
+		reflections: !options.no_reflections
 	}
 	start_engine(options.engine)
 	match options.frontend {
@@ -147,6 +153,14 @@ fn parse_options(args []string) !Options {
 			}
 			'--no-fog' {
 				options.no_fog = true
+				index++
+			}
+			'--no-smoke' {
+				options.no_smoke = true
+				index++
+			}
+			'--no-reflections' {
+				options.no_reflections = true
 				index++
 			}
 			'--snapshot' {

@@ -135,6 +135,23 @@ fn test_planar_reflection_clips_behind_the_mirror_and_reuses_its_frame() {
 	assert center_rgb(&frame) == [u8(180), 0, 0]!
 }
 
+fn test_soft_fog_fades_and_stops_at_opaque_geometry() {
+	mut scene := v3d.Scene{
+		fog_volumes: [v3d.FogVolume{ position: v3d.vec3(0, 0, -4), density: 1 }]
+	}
+	mut frame := v3d.new_frame(65, 65)!
+	frame.render(&scene, v3d.Camera{}, v3d.PostProcess{})!
+	uniform := center_rgb(&frame)
+	scene.fog_volumes[0] = v3d.FogVolume{ ...scene.fog_volumes[0], soft_edges: true }
+	frame.render(&scene, v3d.Camera{}, v3d.PostProcess{})!
+	soft := center_rgb(&frame)
+	assert soft[0] > 0 && soft[0] < uniform[0]
+	assert frame.rgb()[(32 * frame.width + 43) * 3] < soft[0]
+	scene.objects = [flat_object(1, -3, v3d.Material{ color: v3d.Color{}, unlit: true })]
+	frame.render(&scene, v3d.Camera{}, v3d.PostProcess{})!
+	assert center_rgb(&frame) == [u8(0), 0, 0]!
+}
+
 fn test_animation_samples_absolute_time_and_moves_colliders() {
 	start := v3d.Transform{ position: v3d.vec3(-4, 0, -5) }
 	middle := v3d.Transform{ position: v3d.vec3(0, 0, -5), rotation: v3d.vec3(0, f32(math.pi), 0), scale: 2 }

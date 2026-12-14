@@ -88,6 +88,7 @@ mut:
 	look_yaw         f32
 	jump_pending     bool
 	level_time       int
+	muzzle_smoke     []SmokePuff
 }
 
 fn new_renderer(paths []string, width int, height int) !DoomRenderer {
@@ -100,10 +101,6 @@ fn new_renderer(paths []string, width int, height int) !DoomRenderer {
 		frame:       v3d.new_frame(width, height)!
 		scene:       v3d.Scene{
 			background: v3d.color(0.0, 0.0, 0.0)
-			fog:        v3d.Fog{
-				color:   v3d.color(0.055, 0.067, 0.092)
-				density: 0.034
-			}
 		}
 	}
 }
@@ -143,6 +140,7 @@ fn (mut renderer DoomRenderer) load_level(name string) ! {
 	renderer.map_name = name
 	renderer.loaded = true
 	renderer.set_pitch(0)
+	renderer.muzzle_smoke.clear()
 }
 
 // read_things refreshes the world sprites.
@@ -220,10 +218,15 @@ fn (mut renderer DoomRenderer) sync() ! {
 	}
 	renderer.read_view()
 	renderer.read_things()
+	flash := renderer.player_sprites[1]
 	renderer.read_player_sprites()
 	tic := int(C.v3d_doom_level_time())
 	if tic < renderer.level_time {
 		renderer.set_pitch(0)
+		renderer.muzzle_smoke.clear()
+	}
+	if tic != renderer.level_time && renderer.settings.smoke {
+		renderer.advance_smoke(tic, flash)
 	}
 	renderer.level_time = tic
 	if renderer.dirty.len != count {
@@ -287,45 +290,59 @@ fn doom_dim(fragment v3d.Fragment, base v3d.Color) v3d.Color {
 	return base.scale(f32(1) / (f32(1) + fragment.depth * 0.05))
 }
 
-fn (renderer &DoomRenderer) material_for(part Part, light int) v3d.Material {
+fn (renderer &DoomRenderer) material_for(part Part, light int, reflection f32) v3d.Material {
 	bright := f32(0.25) + 0.75 * f32(light) / 255.0
 	sky := part.tex.starts_with('F_SKY')
+	fixture := renderer.settings.lights && is_light_panel(part.tex)
+	luminance := if fixture { bright * 2.4 } else { bright }
 	return v3d.Material{
-		color:      v3d.color(bright, bright, bright)
+		color:      v3d.color(luminance, luminance, luminance)
 		texture:    part.texture
 		filter:     .nearest
-		unlit:      !renderer.settings.lights || sky
+		unlit:      !renderer.settings.lights || sky || fixture
 		no_shadow:  sky
 		shader:     doom_dim
 		alpha_test: if part.cutout { f32(0.5) } else { f32(0) }
+		reflection: v3d.Reflection{ mode: .planar, strength: reflection }
 	}
 }
 
 fn (mut renderer DoomRenderer) update_scene() ! {
 	renderer.camera = renderer.camera_for(renderer.frame.width, renderer.frame.height)
 	frustum := renderer.camera.frustum(renderer.frame.width, renderer.frame.height)!
-	renderer.scene.ambient = v3d.color(0.82, 0.82, 0.82)
+	renderer.scene.ambient = v3d.color(0.42, 0.44, 0.49)
 	renderer.scene.lights = renderer.scene_lights(&frustum)
+	renderer.scene.mirror = renderer.floor_mirror(&frustum)
+	renderer.scene.fog_volumes = renderer.smoke_volumes(&frustum)
+	shadows := renderer.settings.lights && renderer.settings.shadows
 	mut objects := []v3d.Object{cap: renderer.objects}
 	mut shadow_objects := []v3d.Object{}
 	mut triangles := 0
 	for i in 0 .. renderer.geometry.meshes.len {
 		mesh := &renderer.geometry.meshes[i]
 		bounds := v3d.aabb(mesh.low, mesh.high)
-		visible := frustum.intersects(bounds)
-		if !visible && (!(renderer.settings.lights && renderer.settings.shadows) || !renderer.scene.lights.any(it.reaches(bounds))) {
+		visible := frustum.intersects(bounds) || reflected_in_view(bounds, &frustum, renderer.scene.mirror)
+		if !visible && (!shadows || !renderer.scene.lights.any(it.reaches(bounds))) {
 			continue
 		}
 		for part in mesh.parts {
 			if part.tris.len == 0 {
 				continue
 			}
+			mut reflection := f32(0)
+			if part.floor {
+				if plane := renderer.scene.mirror {
+					if mesh.low.y == plane.point.y {
+						reflection = floor_reflectivity(part.tex)
+					}
+				}
+			}
 			object := v3d.Object{
 				id:       u32(i + 1)
 				mesh:     v3d.Mesh{
 					triangles: part.tris
 				}
-				material: renderer.material_for(part, renderer.heights[i].light)
+				material: renderer.material_for(part, renderer.heights[i].light, reflection)
 			}
 			if visible {
 				objects << object
@@ -351,9 +368,9 @@ fn (mut renderer DoomRenderer) update_scene() ! {
 		bottom_left := top_left + down
 		bottom_right := top_right + down
 		bounds := v3d.aabb(top_left, bottom_right)
-		visible := frustum.intersects(bounds)
+		visible := frustum.intersects(bounds) || reflected_in_view(bounds, &frustum, renderer.scene.mirror)
 		casts_shadow := thing_light(&thing) == none
-		if !visible && (!casts_shadow || !(renderer.settings.lights && renderer.settings.shadows)
+		if !visible && (!casts_shadow || !shadows
 			|| !renderer.scene.lights.any(it.reaches(bounds))) {
 			continue
 		}
@@ -420,15 +437,22 @@ fn (mut renderer DoomRenderer) render() !bool {
 		return false
 	}
 	renderer.update_scene()!
+	renderer.scene.fog = if renderer.settings.fog {
+		v3d.Fog{ color: v3d.color(0.035, 0.046, 0.069), density: 0.042 }
+	} else {
+		v3d.Fog{}
+	}
+	shadows := renderer.settings.lights && renderer.settings.shadows
 	renderer.frame.render_with_options(&renderer.scene, renderer.camera, v3d.RenderOptions{
-		reflections:       false
+		reflections:       renderer.settings.reflections
 		bump_mapping:      false
 		bilinear_textures: false
-		fog:               renderer.settings.fog
-		shadows:           (renderer.settings.lights && renderer.settings.shadows)
-		depth_prepass:     (renderer.settings.lights && renderer.settings.shadows)
+		fog:               renderer.settings.fog || renderer.settings.smoke
+		shadows:           shadows
+		depth_prepass:     shadows
 		post_process:      v3d.PostProcess{
-			exposure: 0.6
+			exposure: 0.72
+			bloom:    if renderer.settings.lights { f32(0.55) } else { f32(0) }
 		}
 	})!
 	renderer.draw_player_sprites()

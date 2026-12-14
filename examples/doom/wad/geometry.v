@@ -7,6 +7,7 @@ import v3d
 struct Part {
 	tex     string
 	texture v3d.Texture
+	floor   bool
 	// cutout enables alpha testing, which masked mid textures and sprites need.
 	cutout bool
 mut:
@@ -22,6 +23,7 @@ struct SectorHeights {
 struct SectorMesh {
 mut:
 	parts      []Part
+	lights     []v3d.Light
 	subsectors []int
 	lines      []int
 	// Footprint in world space with y = 0; rebuild_sector replaces y with the heights.
@@ -173,6 +175,7 @@ fn footprint(level &DoomMap, subsectors []int) (v3d.Vec3, v3d.Vec3) {
 
 fn rebuild_sector(level &DoomMap, heights []SectorHeights, mut textures TextureSet, mut mesh SectorMesh, index int) {
 	mesh.parts = []
+	mesh.lights.clear()
 	if index < 0 || index >= heights.len {
 		return
 	}
@@ -205,6 +208,7 @@ fn rebuild_sector(level &DoomMap, heights []SectorHeights, mut textures TextureS
 			tex:     definition.floorpic
 			tris:    floor_tris
 			texture: textures.flat(definition.floorpic)
+			floor:   true
 		}
 	}
 	if ceiling_tris.len > 0 && current.ceil > current.floor {
@@ -276,6 +280,9 @@ fn rebuild_sector(level &DoomMap, heights []SectorHeights, mut textures TextureS
 				quad := level.wall_quad(line, side_number, sidedef, span, wall)
 				if quad.len == 0 {
 					continue
+				}
+				if is_light_panel(span.tex) {
+					mesh.lights << wall_light(span.tex, quad[0], current.light)
 				}
 				key := if span.cutout { span.tex + '/' } else { span.tex }
 				if group := wall_groups[key] {

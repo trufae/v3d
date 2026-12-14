@@ -3,7 +3,7 @@ module main
 import v3d
 import math
 
-const max_scene_lights = 8
+const max_scene_lights = 4
 
 fn (renderer &DoomRenderer) scene_lights(frustum &v3d.Frustum) []v3d.Light {
 	if !renderer.settings.lights {
@@ -14,10 +14,10 @@ fn (renderer &DoomRenderer) scene_lights(frustum &v3d.Frustum) []v3d.Light {
 	// Offset the fill from the eye so nearby props cast visible shadows.
 	lights << v3d.Light{
 		kind:      .point
-		position:  eye + renderer.camera.right().scale(0.32) + renderer.camera.up().scale(0.16)
-		color:     v3d.color(1, 0.87, 0.72)
-		range:     10
-		intensity: 0.85
+		position:  eye + renderer.camera.right().scale(0.42) + v3d.vec3(0, 0.22, 0)
+		color:     v3d.color(0.78, 0.87, 1)
+		range:     10.5
+		intensity: 1.9
 	}
 	if renderer.player_sprites[1].name != '' {
 		lights << v3d.Light{
@@ -25,7 +25,7 @@ fn (renderer &DoomRenderer) scene_lights(frustum &v3d.Frustum) []v3d.Light {
 			position:  eye + renderer.camera.forward().scale(0.18)
 			color:     v3d.color(1, 0.66, 0.3)
 			range:     11
-			intensity: 1.8
+			intensity: 3.5
 		}
 	}
 	mut fixtures := []v3d.Light{}
@@ -36,8 +36,19 @@ fn (renderer &DoomRenderer) scene_lights(frustum &v3d.Frustum) []v3d.Light {
 		}
 	}
 	for i, sector in renderer.level.sectors {
+		for light in renderer.geometry.meshes[i].lights {
+			if light_in_view(&light, frustum) {
+				fixtures << light
+			}
+		}
 		if sector.ceilpic.starts_with('TLITE') {
 			light := renderer.ceiling_light(i, sector.ceilpic) or { continue }
+			if light_in_view(&light, frustum) {
+				fixtures << light
+			}
+		}
+		if liquid_flat(sector.floorpic) {
+			light := renderer.pool_light(i) or { continue }
 			if light_in_view(&light, frustum) {
 				fixtures << light
 			}
@@ -46,7 +57,9 @@ fn (renderer &DoomRenderer) scene_lights(frustum &v3d.Frustum) []v3d.Light {
 	fixtures.sort_with_compare(fn [eye] (a &v3d.Light, b &v3d.Light) int {
 		delta_a := a.position - eye
 		delta_b := b.position - eye
-		difference := (delta_a.dot(delta_a) - delta_b.dot(delta_b))
+		// Prefer a source that can light more of the view over a nearer, dimmer one.
+		difference := (4 + delta_a.dot(delta_a)) / (a.range * a.intensity) -
+			(4 + delta_b.dot(delta_b)) / (b.range * b.intensity)
 		return if difference < 0 {
 			-1
 		} else if difference > 0 {
@@ -59,12 +72,53 @@ fn (renderer &DoomRenderer) scene_lights(frustum &v3d.Frustum) []v3d.Light {
 		if lights.len == max_scene_lights {
 			break
 		}
+		// Adjacent panels of the same color form one source at this resolution.
+		if lights.any(it.color == light.color && (it.position - light.position).length() < 1.6) {
+			continue
+		}
 		lights << light
 	}
 	return lights
 }
 
+fn is_light_panel(name string) bool {
+	return name.starts_with('LITE') || name.starts_with('TLITE')
+}
+
+fn wall_light(name string, triangle v3d.Triangle, level int) v3d.Light {
+	// Opposite corners of the wall quad and a small offset into the room.
+	center := (triangle.a.position + triangle.b.position).scale(0.5)
+	tint := if name == 'LITE3' { v3d.color(1, 0.73, 0.38) } else { v3d.color(0.64, 0.82, 1) }
+	return v3d.Light{
+		kind:      .point
+		position:  center + triangle.a.normal.scale(0.32)
+		color:     tint
+		range:     6.5
+		intensity: 3.8 * f32(level) / 255
+	}
+}
+
+fn (renderer &DoomRenderer) pool_light(index int) ?v3d.Light {
+	mesh := &renderer.geometry.meshes[index]
+	span := mesh.high - mesh.low
+	level := renderer.heights[index].light
+	if mesh.subsectors.len == 0 || span.y < 1.4 || span.x * span.z < 4 || level < 128 {
+		return none
+	}
+	center := (mesh.low + mesh.high).scale(0.5)
+	return v3d.Light{
+		kind:      .point
+		position:  center + v3d.vec3(span.x * 0.22, span.y * 0.24, span.z * 0.12)
+		color:     v3d.color(0.39, 0.62, 1)
+		range:     6.5
+		intensity: 5.6 * f32(level) / 255
+	}
+}
+
 fn light_in_view(light &v3d.Light, frustum &v3d.Frustum) bool {
+	if light.intensity <= 0 {
+		return false
+	}
 	radius := v3d.vec3(light.range, light.range, light.range)
 	return frustum.intersects(v3d.aabb(light.position - radius, light.position + radius))
 }
@@ -94,7 +148,7 @@ fn (renderer &DoomRenderer) ceiling_light(index int, name string) ?v3d.Light {
 		position:  v3d.vec3(center.x, (rim - 7) * unit_scale, center.z)
 		color:     tint
 		range:     9
-		intensity: 3 * f32(heights.light) / 255
+		intensity: 5.2 * f32(heights.light) / 255
 	}
 }
 
@@ -118,6 +172,6 @@ fn thing_light(thing &DoomThing) ?v3d.Light {
 		position:  world(thing.x, thing.y, thing.z + thing.sprite.top - thing.sprite.height * f32(0.2))
 		color:     tint
 		range:     radius
-		intensity: power
+		intensity: power * 1.5
 	}
 }
