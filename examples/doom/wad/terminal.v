@@ -89,7 +89,10 @@ fn terminal_event(event &tui.Event, data voidptr) {
 		return
 	}
 	quit, presses := viewer.keys.event(event, mut viewer.terminal)
-	if quit {
+	if quit || (event.typ == .key_down && event.modifiers.has(.ctrl) && event.code in [
+		.q,
+		.x,
+	]) {
 		terminal_cleanup(data)
 		exit(0)
 	}
