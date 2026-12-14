@@ -7,7 +7,8 @@ import v3d
 
 pub struct Presenter {
 pub mut:
-	filter gg.TextureFilter = .nearest
+	filter       gg.TextureFilter = .nearest
+	pixel_aspect f32              = 1 // Displayed pixel width divided by pixel height.
 mut:
 	image_id       int = -1
 	width          int
@@ -77,8 +78,14 @@ pub fn (mut p Presenter) draw(mut ctx gg.Context, viewport gg.Rect) {
 		ctx.update_pixel_data(p.image_id, &p.rgba[0])
 		p.dirty = false
 	}
-	scale := math.min(viewport.width / p.width, viewport.height / p.height)
-	width, height := p.width * scale, p.height * scale
+	pixel_aspect := if p.pixel_aspect > 0 && math.is_finite(p.pixel_aspect) {
+		p.pixel_aspect
+	} else {
+		f32(1)
+	}
+	display_width := f32(p.width) * pixel_aspect
+	scale := math.min(viewport.width / display_width, viewport.height / p.height)
+	width, height := display_width * scale, p.height * scale
 	ctx.draw_image_by_id(viewport.x + (viewport.width - width) / 2,
 		viewport.y + (viewport.height - height) / 2, width, height, p.image_id)
 }

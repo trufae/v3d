@@ -1,7 +1,6 @@
 module main
 
 import gg
-import math
 import v3d.ggframe
 
 // The window renders the v3d scene and scales it to the window.
@@ -15,7 +14,8 @@ mut:
 
 fn play_window(mut renderer DoomRenderer) ! {
 	mut viewer := &WindowViewer{
-		renderer: renderer
+		renderer:  renderer
+		presenter: ggframe.Presenter{ pixel_aspect: f32(5) / 6 }
 	}
 	viewer.context = gg.new_context(
 		width:         960
@@ -43,10 +43,8 @@ fn window_draw(data voidptr) {
 		viewer.presenter.present(&viewer.renderer.frame) or { panic(err) }
 	}
 	size := viewer.context.window_size()
-	width := math.min(f32(size.width), f32(size.height) * 4 / 3)
-	height := width * 3 / 4
 	viewer.context.begin()
-	viewer.presenter.draw(mut viewer.context, gg.Rect{(size.width - width) / 2, (size.height - height) / 2, width, height})
+	viewer.presenter.draw(mut viewer.context, gg.Rect{0, 0, size.width, size.height})
 	viewer.context.end()
 }
 
