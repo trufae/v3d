@@ -24,6 +24,21 @@ fn (l Light) prepared() Light {
 	return l
 }
 
+// reaches reports whether the light's influence can enter a world-space box.
+pub fn (l Light) reaches(bounds Aabb) bool {
+	if l.intensity <= 0 {
+		return false
+	}
+	if l.kind == .directional {
+		return true
+	}
+	if l.range <= 0 {
+		return false
+	}
+	delta := l.position - l.position.max(bounds.min).min(bounds.max)
+	return delta.dot(delta) <= l.range * l.range
+}
+
 fn (l Light) at(f Fragment) Color {
 	if l.intensity <= 0 {
 		return Color{}

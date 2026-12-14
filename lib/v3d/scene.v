@@ -13,14 +13,15 @@ pub mut:
 
 pub struct Scene {
 pub mut:
-	objects     []Object
-	lights      []Light
-	ambient     Color = Color{0.25, 0.25, 0.25}
-	background  Color
-	environment Texture // Equirectangular reflection map.
-	mirror      ?MirrorPlane
-	fog         Fog
-	fog_volumes []FogVolume
+	objects        []Object
+	shadow_objects []Object // Additional shadow casters outside the draw list.
+	lights         []Light
+	ambient        Color = Color{0.25, 0.25, 0.25}
+	background     Color
+	environment    Texture // Equirectangular reflection map.
+	mirror         ?MirrorPlane
+	fog            Fog
+	fog_volumes    []FogVolume
 }
 
 pub struct RenderOptions {
@@ -50,6 +51,7 @@ pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options Re
 	mut context := scene.render_context(f.view, options)
 	if options.shadows {
 		context.ray_scene = build_ray_scene(scene, options)
+		context.ray_scene.prepare_lights(context.lights)
 	}
 	if options.reflections {
 		context.mirror = f.render_mirror(scene, context, options)!

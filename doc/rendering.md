@@ -32,6 +32,15 @@ Call `frame.render_with_options(&scene, camera, v3d.RenderOptions{reflections: f
 
 For immediate-mode rendering, call `begin`, issue `draw_triangle`, `draw_line`, or `draw_point` calls, and call `finish`. `project` maps a world position to pixel coordinates. `pick` returns the depth and object ID of the opaque surface at a pixel. Use nonzero object IDs to identify scene objects. Additive lines and points blend into the color buffer and leave depth and picking intact.
 
+For HUDs and other screen-space graphics, call `frame.overlay` after rendering.
+It scales a texture into a `PixelRect` and uses the texture's alpha for
+compositing. `camera.frustum(width, height)` can test world-space object bounds
+before scene submission.
+
+With `RenderOptions.shadows` enabled, cutouts cast shadows using their alpha
+coverage. `Scene.shadow_objects` supplies additional casters outside the draw
+list, and `Material.no_shadow` prevents a surface from blocking a light.
+
 ## Attach a frontend
 
 Call `frame.present(mut presenter)!` after rendering. V specializes the call for the concrete presenter type at compile time. Each presenter lives in a separate V module. Import the one your application uses.

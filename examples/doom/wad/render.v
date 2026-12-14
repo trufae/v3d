@@ -83,6 +83,7 @@ mut:
 	engine_screen    bool
 	engine_rgb       []u8
 	lights_enabled   bool
+	shadows_enabled  bool
 }
 
 fn new_renderer(paths []string, width int, height int) !DoomRenderer {
@@ -275,11 +276,13 @@ fn doom_dim(fragment v3d.Fragment, base v3d.Color) v3d.Color {
 
 fn (renderer &DoomRenderer) material_for(part Part, light int) v3d.Material {
 	bright := f32(0.25) + 0.75 * f32(light) / 255.0
+	sky := part.tex.starts_with('F_SKY')
 	return v3d.Material{
 		color:      v3d.color(bright, bright, bright)
 		texture:    part.texture
 		filter:     .nearest
-		unlit:      !renderer.lights_enabled || part.tex.starts_with('F_SKY')
+		unlit:      !renderer.lights_enabled || sky
+		no_shadow:  sky
 		shader:     doom_dim
 		alpha_test: if part.cutout { f32(0.5) } else { f32(0) }
 	}
@@ -291,24 +294,32 @@ fn (mut renderer DoomRenderer) update_scene() ! {
 	renderer.scene.ambient = v3d.color(0.82, 0.82, 0.82)
 	renderer.scene.lights = renderer.scene_lights(&frustum)
 	mut objects := []v3d.Object{cap: renderer.objects}
+	mut shadow_objects := []v3d.Object{}
 	mut triangles := 0
 	for i in 0 .. renderer.geometry.meshes.len {
 		mesh := &renderer.geometry.meshes[i]
-		if mesh.parts.len == 0 || !frustum.intersects(v3d.aabb(mesh.low, mesh.high)) {
+		bounds := v3d.aabb(mesh.low, mesh.high)
+		visible := frustum.intersects(bounds)
+		if !visible && (!renderer.shadows_enabled || !renderer.scene.lights.any(it.reaches(bounds))) {
 			continue
 		}
 		for part in mesh.parts {
 			if part.tris.len == 0 {
 				continue
 			}
-			objects << v3d.Object{
+			object := v3d.Object{
 				id:       u32(i + 1)
 				mesh:     v3d.Mesh{
 					triangles: part.tris
 				}
 				material: renderer.material_for(part, renderer.heights[i].light)
 			}
-			triangles += part.tris.len
+			if visible {
+				objects << object
+				triangles += part.tris.len
+			} else if !object.material.no_shadow {
+				shadow_objects << object
+			}
 		}
 	}
 	// Sprites are vertical billboards: the horizontal axis follows the camera and
@@ -326,7 +337,11 @@ fn (mut renderer DoomRenderer) update_scene() ! {
 		down := v3d.vec3(0, -f32(sprite.height) * unit_scale, 0)
 		bottom_left := top_left + down
 		bottom_right := top_right + down
-		if !frustum.intersects(v3d.aabb(top_left, bottom_right)) {
+		bounds := v3d.aabb(top_left, bottom_right)
+		visible := frustum.intersects(bounds)
+		casts_shadow := thing_light(&thing) == none
+		if !visible && (!casts_shadow || !renderer.shadows_enabled
+			|| !renderer.scene.lights.any(it.reaches(bounds))) {
 			continue
 		}
 		u0, u1 := if thing.flip { f32(1), f32(0) } else { f32(0), f32(1) }
@@ -335,28 +350,35 @@ fn (mut renderer DoomRenderer) update_scene() ! {
 			make_tri(top_left, top_right, bottom_right, u0, 0, u1, 0, u1, 1, normal),
 			make_tri(top_left, bottom_right, bottom_left, u0, 0, u1, 1, u0, 1, normal),
 		]
-		objects << v3d.Object{
+		object := v3d.Object{
 			mesh:     v3d.Mesh{
 				triangles: quad
 			}
-			material: sprite_material(sprite.tex, thing.light)
+			material: sprite_material(sprite.tex, thing.light, casts_shadow)
 		}
-		triangles += 2
+		if visible {
+			objects << object
+			triangles += 2
+		} else {
+			shadow_objects << object
+		}
 	}
 
 	renderer.scene.objects = objects
+	renderer.scene.shadow_objects = shadow_objects
 	renderer.objects = objects.len
 	renderer.triangles = triangles
 }
 
 // sprite_material draws cutout art at the sector's light level.
-fn sprite_material(texture v3d.Texture, light int) v3d.Material {
+fn sprite_material(texture v3d.Texture, light int, casts_shadow bool) v3d.Material {
 	bright := f32(0.45) + 0.55 * f32(light) / 255.0
 	return v3d.Material{
 		color:      v3d.color(bright, bright, bright)
 		texture:    texture
 		filter:     .nearest
 		unlit:      true
+		no_shadow:  !casts_shadow
 		shader:     doom_dim
 		alpha_test: 0.5
 	}
@@ -390,7 +412,7 @@ fn (mut renderer DoomRenderer) render() !bool {
 		bump_mapping:      false
 		bilinear_textures: false
 		fog:               false
-		shadows:           false
+		shadows:           renderer.shadows_enabled
 		post_process:      v3d.PostProcess{
 			exposure: 0.6
 		}

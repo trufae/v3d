@@ -86,3 +86,44 @@ fn test_opaque_textures_keep_every_texel() {
 		}
 	}
 }
+
+fn test_shadow_only_geometry_respects_texture_coverage() {
+	mut frame := v3d.new_frame(33, 33)!
+	receiver := v3d.Object{
+		id:        1
+		mesh:      v3d.Mesh{ triangles: cutout_quad(3) }
+		transform: v3d.Transform{ position: v3d.vec3(0, 0, -3) }
+	}
+	mut scene := v3d.Scene{
+		ambient: v3d.Color{}
+		objects: [receiver]
+		lights:  [v3d.Light{
+			kind:     .point
+			position: v3d.vec3(0, 0, -0.5)
+			range:    12
+		}]
+	}
+	options := v3d.RenderOptions{ shadows: true }
+	rgb := [u8(255), 255, 255]
+	scene.shadow_objects << v3d.Object{
+		id:        2
+		mesh:      v3d.Mesh{ triangles: cutout_quad(1) }
+		transform: v3d.Transform{ position: v3d.vec3(0, 0, -1) }
+		material:  v3d.Material{
+			texture:    v3d.texture_alpha(1, 1, rgb, [u8(255)])!
+			alpha_test: 0.5
+		}
+	}
+	frame.render_with_options(&scene, v3d.Camera{}, options)!
+	assert sample_pixel(&frame, 16, 16) == [u8(0), 0, 0]!
+	assert (frame.pick(16, 16) or { panic('missing receiver') }).object_id == 1
+	scene.shadow_objects[0].material = v3d.Material{
+		texture:    v3d.texture_alpha(1, 1, rgb, [u8(0)])!
+		alpha_test: 0.5
+	}
+	frame.render_with_options(&scene, v3d.Camera{}, options)!
+	assert sample_pixel(&frame, 16, 16)[0] > 100
+	scene.shadow_objects[0].material = v3d.Material{ no_shadow: true }
+	frame.render_with_options(&scene, v3d.Camera{}, options)!
+	assert sample_pixel(&frame, 16, 16)[0] > 100
+}

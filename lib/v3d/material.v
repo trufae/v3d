@@ -22,6 +22,7 @@ pub:
 	reflection Reflection
 	shader     ?Shader
 	unlit      bool
+	no_shadow  bool // The surface can receive lighting but does not block shadow rays.
 	// alpha_test discards fragments whose texel coverage is below the threshold.
 	// Zero draws every texel, which is what opaque materials want.
 	alpha_test f32
@@ -56,11 +57,15 @@ fn new_surface(material Material, id u32) Surface {
 
 // cutout reports whether the fragment's texel is too transparent to draw.
 fn (s &Surface) cutout(fragment Fragment) bool {
-	threshold := s.material.alpha_test
+	return s.material.cutout_at(fragment.u, fragment.v)
+}
+
+fn (m &Material) cutout_at(u f32, v f32) bool {
+	threshold := m.alpha_test
 	if threshold <= 0 {
 		return false
 	}
-	return f32(s.material.texture.alpha_at(fragment.u, fragment.v)) / 255.0 < threshold
+	return f32(m.texture.alpha_at(u, v)) / 255.0 < threshold
 }
 
 fn (s &Surface) shade(context &RenderContext, fragment Fragment, tangents TangentFrame, pixel int) Color {
@@ -101,9 +106,9 @@ fn (c &RenderContext) shade_local(m &Material, f Fragment) Color {
 	}
 	if !m.unlit {
 		mut illumination := c.ambient
-		for light in c.lights {
+		for i, light in c.lights {
 			contribution := light.at(f)
-			if !c.shadows || contribution == Color{} || !c.light_blocked(light, f.position) {
+			if !c.shadows || contribution == Color{} || !c.light_blocked(i, light, f.position) {
 				illumination = illumination + contribution
 			}
 		}

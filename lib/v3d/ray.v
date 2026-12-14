@@ -17,16 +17,28 @@ struct RaySlab {
 }
 
 struct RayScene {
-	objects   []RayMesh
-	triangles []Triangle
+mut:
+	objects      []RayMesh
+	triangles    []Triangle
+	light_meshes [][]int
 }
 
 struct RayMesh {
-	bounds   Aabb
-	start    int
-	end      int
-	material Material
-	id       u32
+	bounds      Aabb
+	start       int
+	end         int
+	material    Material
+	id          u32
+	shadow_only bool
+}
+
+fn (m &RayMesh) cutout(t Triangle, weights Vec3) bool {
+	if m.material.alpha_test <= 0 {
+		return false
+	}
+	u := t.a.u * weights.x + t.b.u * weights.y + t.c.u * weights.z
+	v := t.a.v * weights.x + t.b.v * weights.y + t.c.v * weights.z
+	return m.material.cutout_at(u, v)
 }
 
 struct RayHit {
@@ -48,35 +60,61 @@ fn build_ray_scene(scene &Scene, options RenderOptions) RayScene {
 	if !trace_geometry {
 		return RayScene{}
 	}
-	mut meshes := []RayMesh{cap: scene.objects.len}
-	mut triangles := []Triangle{}
-	for obj in scene.objects {
-		local := obj.mesh.bounds() or { continue }
-		pose := obj.transform.pose()
-		bounds := pose.bounds(local)
-		if !bounds.min.finite() || !bounds.max.finite() {
-			continue
-		}
-		start := triangles.len
-		for t in obj.mesh.triangles {
-			triangles << pose.triangle(t)
-		}
-		meshes << RayMesh{bounds, start, triangles.len, options.material(obj.material), obj.id}
+	mut rays := RayScene{
+		objects: []RayMesh{cap: scene.objects.len + scene.shadow_objects.len}
 	}
-	return RayScene{meshes, triangles}
+	for obj in scene.objects {
+		rays.add_object(&obj, options, false)
+	}
+	if options.shadows {
+		for obj in scene.shadow_objects {
+			rays.add_object(&obj, options, true)
+		}
+	}
+	return rays
 }
 
-fn (s &RayScene) occluded(ray Ray, limit f32) bool {
-	for obj in s.objects {
+fn (mut s RayScene) add_object(obj &Object, options RenderOptions, shadow_only bool) {
+	local := obj.mesh.bounds() or { return }
+	pose := obj.transform.pose()
+	bounds := pose.bounds(local)
+	if !bounds.min.finite() || !bounds.max.finite() {
+		return
+	}
+	start := s.triangles.len
+	for t in obj.mesh.triangles {
+		s.triangles << pose.triangle(t)
+	}
+	s.objects << RayMesh{bounds, start, s.triangles.len, options.material(obj.material), obj.id, shadow_only}
+}
+
+fn (mut s RayScene) prepare_lights(lights []Light) {
+	s.light_meshes = [][]int{len: lights.len}
+	for i, light in lights {
+		for j, obj in s.objects {
+			if !obj.material.no_shadow && light.reaches(obj.bounds) {
+				s.light_meshes[i] << j
+			}
+		}
+	}
+}
+
+fn (s &RayScene) occluded(light int, ray Ray, limit f32) bool {
+	for index in s.light_meshes[light] {
+		obj := &s.objects[index]
 		if !ray.crosses(obj.bounds, limit) { continue }
 		for i in obj.start .. obj.end {
-			if _, _ := ray.intersect(s.triangles[i], limit) { return true }
+			t := s.triangles[i]
+			weights, _ := ray.intersect(t, limit) or { continue }
+			if !obj.cutout(t, weights) {
+				return true
+			}
 		}
 	}
 	return false
 }
 
-fn (c &RenderContext) light_blocked(light Light, point Vec3) bool {
+fn (c &RenderContext) light_blocked(index int, light Light, point Vec3) bool {
 	mut direction := light.direction
 	mut distance := c.far
 	if light.kind == .point {
@@ -85,19 +123,22 @@ fn (c &RenderContext) light_blocked(light Light, point Vec3) bool {
 		direction = offset.scale(1 / distance)
 	}
 	bias := f32(0.0004)
-	return c.ray_scene.occluded(Ray{point + direction.scale(bias), direction}, distance - bias)
+	return c.ray_scene.occluded(index, Ray{point + direction.scale(bias), direction}, distance - bias)
 }
 
 fn (s &RayScene) trace(ray Ray, max_distance f32) ?RayHit {
 	mut closest := max_distance
 	mut hit := ?RayHit(none)
 	for obj in s.objects {
-		if !ray.crosses(obj.bounds, closest) {
+		if obj.shadow_only || !ray.crosses(obj.bounds, closest) {
 			continue
 		}
 		for i in obj.start .. obj.end {
 			t := s.triangles[i]
 			weights, distance := ray.intersect(t, closest) or { continue }
+			if obj.cutout(t, weights) {
+				continue
+			}
 			closest = distance
 			hit = RayHit{t, obj.material, weights, distance, obj.id}
 		}
