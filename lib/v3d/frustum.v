@@ -45,10 +45,11 @@ fn (p Plane) distance(point Vec3) f64 {
 
 fn (v View) planes() [6]Plane {
 	horizontal := v.center_x / v.focal
-	vertical := v.center_y / v.focal
+	above := v.center_y / v.focal
+	below := (2 * v.half_height - v.center_y) / v.focal
 	return [Plane{vec3(0, 0, 1), -v.near}, Plane{vec3(0, 0, -1), v.far},
 		Plane{vec3(1, 0, horizontal), 0}, Plane{vec3(-1, 0, horizontal), 0},
-		Plane{vec3(0, 1, vertical), 0}, Plane{vec3(0, -1, vertical), 0}]!
+		Plane{vec3(0, 1, below), 0}, Plane{vec3(0, -1, above), 0}]!
 }
 
 // frustum_outcode identifies the planes outside a view-space point.
@@ -60,10 +61,11 @@ fn (f &Frame) frustum_outcode(point Vec3) u8 {
 @[inline]
 fn outcode(planes [6]Plane, point Vec3) u8 {
 	x := f64(planes[2].normal.z) * point.z
-	y := f64(planes[4].normal.z) * point.z
+	bottom := f64(planes[4].normal.z) * point.z
+	top := f64(planes[5].normal.z) * point.z
 	return u8(point.z < -planes[0].offset) | (u8(point.z > planes[1].offset) << 1) |
 		(u8(point.x < -x) << 2) | (u8(point.x > x) << 3) |
-		(u8(point.y < -y) << 4) | (u8(point.y > y) << 5)
+		(u8(point.y < -bottom) << 4) | (u8(point.y > top) << 5)
 }
 
 fn intersection(a Vec3, b Vec3, da f64, db f64) Vec3 {

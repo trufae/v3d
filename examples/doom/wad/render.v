@@ -265,9 +265,10 @@ fn (renderer &DoomRenderer) camera_for(width int, height int) v3d.Camera {
 	mut camera := v3d.Camera{
 		position: v3d.vec3(view.x * unit_scale, view.z * unit_scale, -view.y * unit_scale)
 		lens:     v3d.Lens{
-			fov:  fov
-			near: 0.06
-			far:  62
+			fov:     fov
+			near:    0.06
+			far:     62
+			shift_y: -f32(hud_height) / (2 * doom_screen_height)
 		}
 	}
 	camera.turn(f32(math.pi) / 2 - view.angle, view.pitch)

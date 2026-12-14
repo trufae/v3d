@@ -35,7 +35,8 @@ For immediate-mode rendering, call `begin`, issue `draw_triangle`, `draw_line`, 
 For HUDs and other screen-space graphics, call `frame.overlay` after rendering.
 It scales a texture into a `PixelRect` and uses the texture's alpha for
 compositing. `camera.frustum(width, height)` can test world-space object bounds
-before scene submission.
+before scene submission. `Lens.shift_y` moves the optical center vertically,
+which lets a HUD reserve space without changing the camera angle.
 
 With `RenderOptions.shadows` enabled, cutouts cast shadows using their alpha
 coverage. `Scene.shadow_objects` supplies additional casters outside the draw

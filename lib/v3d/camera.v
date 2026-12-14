@@ -4,9 +4,10 @@ import math
 
 pub struct Lens {
 pub:
-	fov  f32 = 60 // Vertical field of view in degrees.
-	near f32 = 0.2
-	far  f32 = 20000
+	fov     f32 = 60 // Vertical field of view in degrees.
+	near    f32 = 0.2
+	far     f32 = 20000
+	shift_y f32 // Optical center offset in frame heights. Positive moves the image down.
 }
 
 pub struct Camera {
@@ -90,21 +91,23 @@ pub fn (mut c Camera) move_local(right_up_forward Vec3) {
 }
 
 struct View {
-	eye      Vec3
-	right    Vec3
-	up       Vec3
-	forward  Vec3
-	near     f32
-	far      f32
-	focal    f32
-	center_x f32
-	center_y f32
+	eye         Vec3
+	right       Vec3
+	up          Vec3
+	forward     Vec3
+	near        f32
+	far         f32
+	focal       f32
+	center_x    f32
+	center_y    f32
+	half_height f32
 }
 
 fn make_view(camera Camera, width int, height int) !View {
 	lens := camera.lens
 	if !camera.position.finite() || !math.is_finite(lens.fov) || lens.fov <= 0 || lens.fov >= 180
-		|| !math.is_finite(lens.near) || !math.is_finite(lens.far) || lens.near <= 0 || lens.far <= lens.near {
+		|| !math.is_finite(lens.near) || !math.is_finite(lens.far) || lens.near <= 0 || lens.far <= lens.near
+		|| !math.is_finite(lens.shift_y) || math.abs(lens.shift_y) > 0.5 {
 		return error('invalid camera or perspective lens')
 	}
 	half_height := f32(height) * 0.5
@@ -114,15 +117,16 @@ fn make_view(camera Camera, width int, height int) !View {
 	}
 	right, up, forward := camera.basis()
 	return View{
-		eye:      camera.position
-		right:    right
-		up:       up
-		forward:  forward
-		near:     lens.near
-		far:      lens.far
-		focal:    scale
-		center_x: f32(width) * 0.5
-		center_y: half_height
+		eye:         camera.position
+		right:       right
+		up:          up
+		forward:     forward
+		near:        lens.near
+		far:         lens.far
+		focal:       scale
+		center_x:    f32(width) * 0.5
+		center_y:    half_height + lens.shift_y * f32(height)
+		half_height: half_height
 	}
 }
 
