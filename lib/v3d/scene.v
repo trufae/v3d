@@ -31,6 +31,7 @@ pub mut:
 	bilinear_textures bool = true
 	fog               bool = true
 	shadows           bool
+	depth_prepass     bool // Resolve visibility before running expensive fragment effects.
 	track_triangles   bool
 	post_process      PostProcess
 }
@@ -51,11 +52,24 @@ pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options Re
 	mut context := scene.render_context(f.view, options)
 	if options.shadows {
 		context.ray_scene = build_ray_scene(scene, options)
-		context.ray_scene.prepare_lights(context.lights)
+		context.ray_scene.prepare_shadows(context.lights)
 	}
 	if options.reflections {
 		context.mirror = f.render_mirror(scene, context, options)!
 		if !options.shadows { context.ray_scene = build_ray_scene(scene, options) }
+	}
+	if options.depth_prepass {
+		if f.depth_prepass.len != f.depths.len {
+			f.depth_prepass = []f32{len: f.depths.len}
+		}
+		context.depth_only = true
+		f.draw_objects(scene, &context, options)
+		f.depth_prepass, f.depths = f.depths, f.depth_prepass
+		for i in 0 .. f.depths.len {
+			f.depths[i] = empty_depth
+		}
+		context.depth_only = false
+		context.visible_depths = f.depth_prepass
 	}
 	f.draw_objects(scene, &context, options)
 	if options.fog && scene.fog_volumes.len > 0 { f.apply_fog_volumes(scene.fog_volumes) }

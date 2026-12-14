@@ -419,6 +419,7 @@ fn (mut renderer DoomRenderer) render() !bool {
 		bilinear_textures: false
 		fog:               renderer.fog_enabled
 		shadows:           renderer.shadows_enabled
+		depth_prepass:     renderer.shadows_enabled
 		post_process:      v3d.PostProcess{
 			exposure: 0.6
 		}

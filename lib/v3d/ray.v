@@ -20,7 +20,9 @@ struct RayScene {
 mut:
 	objects      []RayMesh
 	triangles    []Triangle
-	light_meshes [][]int
+	blockers     []ShadowTriangle
+	shadow_tree  []ShadowNode
+	shadow_roots [][2]int
 }
 
 struct RayMesh {
@@ -86,32 +88,6 @@ fn (mut s RayScene) add_object(obj &Object, options RenderOptions, shadow_only b
 		s.triangles << pose.triangle(t)
 	}
 	s.objects << RayMesh{bounds, start, s.triangles.len, options.material(obj.material), obj.id, shadow_only}
-}
-
-fn (mut s RayScene) prepare_lights(lights []Light) {
-	s.light_meshes = [][]int{len: lights.len}
-	for i, light in lights {
-		for j, obj in s.objects {
-			if !obj.material.no_shadow && light.reaches(obj.bounds) {
-				s.light_meshes[i] << j
-			}
-		}
-	}
-}
-
-fn (s &RayScene) occluded(light int, ray Ray, limit f32) bool {
-	for index in s.light_meshes[light] {
-		obj := &s.objects[index]
-		if !ray.crosses(obj.bounds, limit) { continue }
-		for i in obj.start .. obj.end {
-			t := s.triangles[i]
-			weights, _ := ray.intersect(t, limit) or { continue }
-			if !obj.cutout(t, weights) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 fn (c &RenderContext) light_blocked(index int, light Light, point Vec3) bool {

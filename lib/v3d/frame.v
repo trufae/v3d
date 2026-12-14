@@ -10,17 +10,18 @@ pub:
 	width  int
 	height int
 mut:
-	view       View
-	planes     [6]Plane
-	background Color
-	colors     []Color
-	depths     []f32
-	ids        []u32
-	triangles  []int
-	pixels     []u8
-	bloom      []Color
-	scratch    []Color
-	mirror     &Frame = unsafe { nil }
+	view          View
+	planes        [6]Plane
+	background    Color
+	colors        []Color
+	depths        []f32
+	depth_prepass []f32
+	ids           []u32
+	triangles     []int
+	pixels        []u8
+	bloom         []Color
+	scratch       []Color
+	mirror        &Frame = unsafe { nil }
 }
 
 // triangle_at returns the zero-based triangle index when tracking is enabled.

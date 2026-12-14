@@ -98,7 +98,11 @@ fn (mut f Frame) draw_surface(t Triangle, surface &Surface, context &RenderConte
 		p := f.view.screen(vertices[i].view) or { return }
 		points[i] = ScreenVertex{vertices[i].vertex, p, 1.0 / p.depth}
 	}
-	tangents := t.bump_frame(&surface.material.bump)
+	tangents := if context.depth_only {
+		TangentFrame{}
+	} else {
+		t.bump_frame(&surface.material.bump)
+	}
 	for i in 1 .. count - 1 {
 		f.raster_triangle(points[0], points[i], points[i + 1], surface, tangents, context)
 	}
@@ -138,10 +142,22 @@ fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex,
 			inv_sum := 1 / (perspective.x + perspective.y + perspective.z)
 			depth := (wa + wb + wc) * inv_sum
 			at := y * f.width + x
-			if depth >= f.depths[at] {
+			if depth >= f.depths[at] || (context.visible_depths.len > 0
+				&& depth > context.visible_depths[at]) {
 				continue
 			}
 			weights := perspective.scale(inv_sum)
+			if context.depth_only {
+				if surface.material.alpha_test > 0 {
+					u := a.vertex.u * weights.x + b.vertex.u * weights.y + c.vertex.u * weights.z
+					v := a.vertex.v * weights.x + b.vertex.v * weights.y + c.vertex.v * weights.z
+					if surface.material.cutout_at(u, v) {
+						continue
+					}
+				}
+				f.depths[at] = depth
+				continue
+			}
 			fragment := fragment_at(a.vertex, b.vertex, c.vertex, weights, depth, surface.id)
 			if surface.cutout(fragment) {
 				continue

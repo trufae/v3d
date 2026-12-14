@@ -38,9 +38,11 @@ struct RenderContext {
 	far         f32
 	clip        ?Plane
 mut:
-	ray_scene RayScene
-	shadows   bool
-	mirror    []Color
+	ray_scene      RayScene
+	shadows        bool
+	mirror         []Color
+	depth_only     bool
+	visible_depths []f32
 }
 
 struct Surface {

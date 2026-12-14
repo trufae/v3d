@@ -41,6 +41,8 @@ which lets a HUD reserve space without changing the camera angle.
 With `RenderOptions.shadows` enabled, cutouts cast shadows using their alpha
 coverage. `Scene.shadow_objects` supplies additional casters outside the draw
 list, and `Material.no_shadow` prevents a surface from blocking a light.
+`RenderOptions.depth_prepass` can reduce lighting work when a scene draws
+many overlapping surfaces.
 
 ## Attach a frontend
 

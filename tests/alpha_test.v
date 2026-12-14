@@ -55,6 +55,18 @@ fn test_alpha_test_discards_transparent_texels() {
 	assert sample_pixel(&frame, 1, 0) == [u8(0), 0, 0]!
 	assert sample_pixel(&frame, 0, 1) == [u8(0), 0, 0]!
 	assert sample_pixel(&frame, 1, 1) == [u8(0), 0, 0]!
+	// A depth prepass must leave the solid rear surface visible through cutouts.
+	scene.objects << v3d.Object{
+		id:        9
+		mesh:      v3d.Mesh{ triangles: cutout_quad(1.2) }
+		transform: v3d.Transform{ position: v3d.vec3(0, 0, -1) }
+		material:  v3d.Material{ color: v3d.color(1, 0, 0), unlit: true }
+	}
+	frame.render_with_options(&scene, camera, v3d.RenderOptions{})!
+	ordinary := frame.rgb().clone()
+	frame.render_with_options(&scene, camera, v3d.RenderOptions{ depth_prepass: true })!
+	assert frame.rgb() == ordinary
+	assert (frame.pick(1, 1) or { panic('missing rear surface') }).object_id == 9
 }
 
 fn test_opaque_textures_keep_every_texel() {
@@ -112,6 +124,12 @@ fn test_shadow_only_geometry_respects_texture_coverage() {
 		material:  v3d.Material{
 			texture:    v3d.texture_alpha(1, 1, rgb, [u8(255)])!
 			alpha_test: 0.5
+		}
+	}
+	for offset in [-5, -3, 3, 5] {
+		scene.shadow_objects << v3d.Object{
+			mesh:      v3d.Mesh{ triangles: cutout_quad(0.5) }
+			transform: v3d.Transform{ position: v3d.vec3(offset, 0, -1) }
 		}
 	}
 	frame.render_with_options(&scene, v3d.Camera{}, options)!
