@@ -22,7 +22,7 @@ fn C.v3d_doom_sector_heights(out &f32, count int) int
 
 fn C.v3d_doom_sector_count() int
 
-fn C.v3d_doom_hud(out &int)
+fn C.v3d_doom_hud(out &i32)
 
 fn C.v3d_doom_things(out &f32, max_things int, names &u8) int
 
@@ -84,6 +84,9 @@ mut:
 	triangles        int
 	render_ms        f64
 	dirty            []bool
+	hud              StatusBar
+	engine_screen    bool
+	engine_rgb       []u8
 }
 
 fn new_renderer(paths []string, width int, height int) !DoomRenderer {
@@ -172,7 +175,7 @@ fn (mut renderer DoomRenderer) read_things() {
 	}
 	renderer.things = things
 
-	mut info := [13]int{}
+	mut info := [13]i32{}
 	C.v3d_doom_hud(&info[0])
 	weapon := if info[2] >= 0 && info[2] < weapon_sprites.len && info[0] > 0 {
 		weapon_sprites[info[2]]
@@ -407,6 +410,15 @@ fn sprite_material(texture v3d.Texture, light int) v3d.Material {
 
 // render draws one frame and reports whether anything changed since the last call.
 fn (mut renderer DoomRenderer) render() !bool {
+	if C.v3d_doom_show_engine_screen() != 0 {
+		renderer.engine_screen = true
+		renderer.draw_engine_screen()!
+		return true
+	}
+	if renderer.engine_screen {
+		renderer.engine_screen = false
+		renderer.refresh()
+	}
 	renderer.sync()!
 	if !renderer.loaded || !renderer.view.valid {
 		renderer.camera = renderer.camera_for(renderer.frame.width, renderer.frame.height)
@@ -414,7 +426,8 @@ fn (mut renderer DoomRenderer) render() !bool {
 		renderer.frame.finish(v3d.PostProcess{})
 		return true
 	}
-	if renderer.version == renderer.rendered_version {
+	renderer.hud.read(renderer.textures.palette)!
+	if renderer.version == renderer.rendered_version && !renderer.hud.changed {
 		return false
 	}
 	renderer.update_scene()!
@@ -428,6 +441,8 @@ fn (mut renderer DoomRenderer) render() !bool {
 			exposure: 0.6
 		}
 	})!
+	renderer.frame.overlay(&renderer.hud.texture, renderer.screen_rect(0, hud_top,
+		doom_screen_width, hud_height), v3d.OverlayOptions{})
 	renderer.rendered_version = renderer.version
 	return true
 }

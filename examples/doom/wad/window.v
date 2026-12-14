@@ -1,6 +1,7 @@
 module main
 
 import gg
+import math
 import v3d.ggframe
 
 // The window renders the v3d scene and scales it to the window.
@@ -42,8 +43,10 @@ fn window_draw(data voidptr) {
 		viewer.presenter.present(&viewer.renderer.frame) or { panic(err) }
 	}
 	size := viewer.context.window_size()
+	width := math.min(f32(size.width), f32(size.height) * 4 / 3)
+	height := width * 3 / 4
 	viewer.context.begin()
-	viewer.presenter.draw(mut viewer.context, gg.Rect{0, 0, size.width, size.height})
+	viewer.presenter.draw(mut viewer.context, gg.Rect{(size.width - width) / 2, (size.height - height) / 2, width, height})
 	viewer.context.end()
 }
 
@@ -109,7 +112,7 @@ fn doom_key_from_gg(key gg.KeyCode) u8 {
 		else {}
 	}
 	if value >= int(gg.KeyCode.a) && value <= int(gg.KeyCode.z) {
-		return u8(value - 32)
+		return u8(value)
 	}
 	if value >= int(gg.KeyCode._0) && value <= int(gg.KeyCode._9) {
 		return u8(value)
@@ -182,11 +185,6 @@ fn blit_event(event &gg.Event, data voidptr) {
 fn stage_framebuffer(mut viewer BlitViewer) ! {
 	width := int(C.DOOMGENERIC_RESX)
 	height := int(C.DOOMGENERIC_RESY)
-	for i in 0 .. width * height {
-		pixel := unsafe { C.DG_ScreenBuffer[i] }
-		viewer.rgb[i * 3] = u8(pixel >> 16)
-		viewer.rgb[i * 3 + 1] = u8(pixel >> 8)
-		viewer.rgb[i * 3 + 2] = u8(pixel)
-	}
+	read_framebuffer(mut viewer.rgb)
 	viewer.presenter.present_rgb(viewer.rgb, width, height)!
 }

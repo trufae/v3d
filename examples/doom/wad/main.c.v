@@ -203,13 +203,17 @@ fn write_blit_snapshot(path string) ! {
 	width := int(C.DOOMGENERIC_RESX)
 	height := int(C.DOOMGENERIC_RESY)
 	mut rgb := []u8{len: width * height * 3}
-	for i in 0 .. width * height {
+	read_framebuffer(mut rgb)
+	stbi.stbi_write_png(path, width, height, 3, unsafe { &rgb[0] }, width * 3)!
+}
+
+fn read_framebuffer(mut rgb []u8) {
+	for i in 0 .. rgb.len / 3 {
 		pixel := unsafe { C.DG_ScreenBuffer[i] }
 		rgb[i * 3] = u8(pixel >> 16)
 		rgb[i * 3 + 1] = u8(pixel >> 8)
 		rgb[i * 3 + 2] = u8(pixel)
 	}
-	stbi.stbi_write_png(path, width, height, 3, unsafe { &rgb[0] }, width * 3)!
 }
 
 @[export: 'DG_Init']

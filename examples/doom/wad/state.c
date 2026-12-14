@@ -10,9 +10,12 @@
 #include <string.h>
 
 #include "doomstat.h"
+#include "i_video.h"
 #include "info.h"
 #include "r_main.h"
 #include "r_state.h"
+#include "st_stuff.h"
+#include "v_video.h"
 #include "w_wad.h"
 
 #include "host.h"
@@ -180,4 +183,24 @@ void v3d_doom_hud(int *out)
     out[10] = p->cards[3] != 0;
     out[11] = p->cards[4] != 0;
     out[12] = p->cards[5] != 0;
+}
+
+// Draw with the engine's own status-bar widgets and WAD patches onto a scratch
+// screen. ST_refreshBackground calls V_RestoreBuffer, which uses I_VideoBuffer.
+void v3d_doom_status_bar(unsigned char *out)
+{
+    static unsigned char scratch[SCREENWIDTH * SCREENHEIGHT];
+    unsigned char *screen = I_VideoBuffer;
+
+    I_VideoBuffer = scratch;
+    V_UseBuffer(scratch);
+    ST_Drawer(false, true);
+    I_VideoBuffer = screen;
+    V_RestoreBuffer();
+    memcpy(out, scratch + ST_Y * SCREENWIDTH, ST_WIDTH * ST_HEIGHT);
+}
+
+int v3d_doom_show_engine_screen(void)
+{
+    return gamestate != GS_LEVEL || automapactive || menuactive || paused;
 }

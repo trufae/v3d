@@ -276,7 +276,7 @@ fn (mut viewer TerminalViewer) release_stale_keys(now u64) {
 }
 
 fn (mut viewer TerminalViewer) write_hud(columns int) {
-	mut info := [13]int{}
+	mut info := [13]i32{}
 	C.v3d_doom_hud(&info[0])
 	mut keys := ''
 	for index in 0 .. 6 {
@@ -291,7 +291,8 @@ fn (mut viewer TerminalViewer) write_hud(columns int) {
 	}}'
 	status += '  ${viewer.fps}fps  ${viewer.renderer.triangles}tris  ${viewer.renderer.view.x:.0f},${viewer.renderer.view.y:.0f}'
 	viewer.write_line(1, status, columns)
-	viewer.write_line(2, 'WASD or arrows move  F fire  Space use  R run  M cells  Ctrl-C quit', columns)
+	viewer.write_line(2, 'WASD/arrows move  F fire  Space use  R run  Tab map  M cells  Ctrl-C quit',
+		columns)
 }
 
 fn (mut viewer TerminalViewer) write_line(row int, text string, columns int) {

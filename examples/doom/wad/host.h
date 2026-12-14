@@ -15,5 +15,7 @@ int v3d_doom_sector_heights(float *out, int count);
 int v3d_doom_sector_count(void);
 int v3d_doom_things(float *out, int max_things, unsigned char *names);
 void v3d_doom_hud(int *out);
+void v3d_doom_status_bar(unsigned char *out);
+int v3d_doom_show_engine_screen(void);
 
 #endif
