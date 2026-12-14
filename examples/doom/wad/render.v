@@ -82,6 +82,7 @@ mut:
 	hud              StatusBar
 	engine_screen    bool
 	engine_rgb       []u8
+	lights_enabled   bool
 }
 
 fn new_renderer(paths []string, width int, height int) !DoomRenderer {
@@ -278,7 +279,7 @@ fn (renderer &DoomRenderer) material_for(part Part, light int) v3d.Material {
 		color:      v3d.color(bright, bright, bright)
 		texture:    part.texture
 		filter:     .nearest
-		unlit:      true
+		unlit:      !renderer.lights_enabled || part.tex.starts_with('F_SKY')
 		shader:     doom_dim
 		alpha_test: if part.cutout { f32(0.5) } else { f32(0) }
 	}
@@ -287,6 +288,8 @@ fn (renderer &DoomRenderer) material_for(part Part, light int) v3d.Material {
 fn (mut renderer DoomRenderer) update_scene() ! {
 	renderer.camera = renderer.camera_for(renderer.frame.width, renderer.frame.height)
 	frustum := renderer.camera.frustum(renderer.frame.width, renderer.frame.height)!
+	renderer.scene.ambient = v3d.color(0.82, 0.82, 0.82)
+	renderer.scene.lights = renderer.scene_lights(&frustum)
 	mut objects := []v3d.Object{cap: renderer.objects}
 	mut triangles := 0
 	for i in 0 .. renderer.geometry.meshes.len {

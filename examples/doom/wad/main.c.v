@@ -40,11 +40,12 @@ enum Frontend {
 
 struct Options {
 mut:
-	frontend Frontend
-	iwad     string
-	wads     []string
-	engine   []string
-	snapshot string
+	frontend  Frontend
+	iwad      string
+	wads      []string
+	engine    []string
+	snapshot  string
+	no_lights bool
 }
 
 const usage = "v3d-doom - Doom rendered as a v3d scene
@@ -53,6 +54,7 @@ const usage = "v3d-doom - Doom rendered as a v3d scene
   --blit               native window showing Doom's own framebuffer (reference)
   --snapshot PATH      render one v3d frame to a PNG file
   --blit-snapshot PATH save Doom's framebuffer to a PNG file
+  --no-lights          use the WAD's sector lighting alone
   -iwad PATH           IWAD to load (required)
   other arguments are passed to Doom, for example -warp 1 1"
 
@@ -72,6 +74,7 @@ fn run() ! {
 	mut paths := [options.iwad]
 	paths << options.wads
 	mut renderer := new_renderer(paths, 320, 200)!
+	renderer.lights_enabled = !options.no_lights
 	start_engine(options.engine)
 	match options.frontend {
 		.terminal {
@@ -125,6 +128,10 @@ fn parse_options(args []string) !Options {
 			}
 			'--blit' {
 				options.frontend = .blit
+				index++
+			}
+			'--no-lights' {
+				options.no_lights = true
 				index++
 			}
 			'--snapshot' {
