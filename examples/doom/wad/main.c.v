@@ -1,0 +1,255 @@
+module main
+
+import os
+import stbi
+import time
+import v3d
+
+#include "doomkeys.h"
+#include "@VMODROOT/examples/doom/wad/host.h"
+
+fn C.doomgeneric_Create(argc int, argv &&char)
+fn C.doomgeneric_Tick()
+
+// Doom keeps argv for its lifetime, so the host hands it stable C copies.
+fn C.strdup(text &char) &char
+
+__global C.DG_ScreenBuffer &u32
+
+__global (
+	doom_args       []string
+	doom_argv       []&char
+	doom_clock      time.StopWatch
+	doom_keys       []DoomKey
+	doom_key_cursor int
+)
+
+struct DoomKey {
+	code u8
+	down bool
+}
+
+enum Frontend {
+	terminal
+	window
+	blit
+	snapshot
+	blit_snapshot
+}
+
+struct Options {
+mut:
+	frontend Frontend
+	iwad     string
+	wads     []string
+	engine   []string
+	snapshot string
+}
+
+const usage = "v3d-doom - Doom rendered as a v3d scene
+  --terminal           play in the terminal through stiv (default)
+  --window             play in a native window, rendered by v3d
+  --blit               native window showing Doom's own framebuffer (reference)
+  --snapshot PATH      render one v3d frame to a PNG file
+  --blit-snapshot PATH save Doom's framebuffer to a PNG file
+  -iwad PATH           IWAD to load (required)
+  other arguments are passed to Doom, for example -warp 1 1"
+
+fn main() {
+	run() or {
+		eprintln(err)
+		exit(1)
+	}
+}
+
+fn run() ! {
+	if os.args.len == 1 || os.args[1] in ['-h', '--help'] {
+		println(usage)
+		return
+	}
+	options := parse_options(os.args[1..])!
+	mut paths := [options.iwad]
+	paths << options.wads
+	mut renderer := new_renderer(paths, 320, 200)!
+	start_engine(options.engine)
+	match options.frontend {
+		.terminal {
+			play_terminal(mut renderer)!
+		}
+		.window {
+			renderer.resize(640, 400)!
+			play_window(mut renderer)!
+		}
+		.blit {
+			play_blit()!
+		}
+		.snapshot {
+			renderer.resize(640, 400)!
+			mut start := time.new_stopwatch()
+			renderer.advance(400)!
+			advance_ms := f64(start.elapsed()) / time.millisecond
+			start.restart()
+			renderer.render()!
+			render_ms := f64(start.elapsed()) / time.millisecond
+			eprintln('v3d-doom: ${renderer.map_name} sectors=${renderer.heights.len} objects=${renderer.objects} triangles=${renderer.triangles} advance=${advance_ms:.0f}ms render=${render_ms:.1f}ms')
+			write_snapshot(options.snapshot, &renderer.frame)!
+		}
+		.blit_snapshot {
+			for _ in 0 .. 6 {
+				C.doomgeneric_Tick()
+			}
+			write_blit_snapshot(options.snapshot)!
+		}
+	}
+}
+
+fn parse_options(args []string) !Options {
+	mut options := Options{}
+	mut engine := []string{cap: args.len}
+	mut index := 0
+	for index < args.len {
+		arg := args[index]
+		match arg {
+			'--terminal', '--play' {
+				options.frontend = .terminal
+				index++
+			}
+			'--window' {
+				options.frontend = .window
+				index++
+			}
+			'--blit' {
+				options.frontend = .blit
+				index++
+			}
+			'--snapshot' {
+				if index + 1 >= args.len || os.file_ext(args[index + 1]).to_lower() != '.png' {
+					return error('--snapshot needs a PNG path')
+				}
+				options.frontend = .snapshot
+				options.snapshot = args[index + 1]
+				index += 2
+			}
+			'--blit-snapshot' {
+				if index + 1 >= args.len || os.file_ext(args[index + 1]).to_lower() != '.png' {
+					return error('--blit-snapshot needs a PNG path')
+				}
+				options.frontend = .blit_snapshot
+				options.snapshot = args[index + 1]
+				index += 2
+			}
+			else {
+				engine << arg
+				index++
+			}
+		}
+	}
+
+	index = 0
+	for index < engine.len {
+		arg := engine[index]
+		if arg == '-iwad' {
+			if index + 1 >= engine.len {
+				return error('-iwad needs a path')
+			}
+			options.iwad = engine[index + 1]
+			index += 2
+			continue
+		}
+		if arg == '-file' {
+			index++
+			for index < engine.len && !engine[index].starts_with('-') {
+				options.wads << engine[index]
+				index++
+			}
+			continue
+		}
+		index++
+	}
+	if options.iwad == '' || !os.is_file(options.iwad) {
+		return error('pass -iwad followed by an existing WAD file')
+	}
+	options.engine = engine
+	return options
+}
+
+fn start_engine(args []string) {
+	// Doom retains argv for the lifetime of the game.
+	mut engine_args := [os.args[0]]
+	engine_args << args
+	doom_args = engine_args.clone()
+	doom_argv = []&char{cap: engine_args.len + 1}
+	for arg in doom_args {
+		doom_argv << C.strdup(&char(arg.str))
+	}
+	doom_argv << unsafe { &char(nil) }
+	C.doomgeneric_Create(engine_args.len, &doom_argv[0])
+}
+
+fn push_doom_key(code u8, down bool) {
+	doom_keys << DoomKey{code, down}
+}
+
+fn write_snapshot(path string, frame &v3d.Frame) ! {
+	rgb := frame.rgb()
+	if rgb.len == 0 {
+		return error('the v3d frame is empty')
+	}
+	stbi.stbi_write_png(path, frame.width, frame.height, 3, unsafe { &rgb[0] }, frame.width * 3)!
+}
+
+fn write_blit_snapshot(path string) ! {
+	width := int(C.DOOMGENERIC_RESX)
+	height := int(C.DOOMGENERIC_RESY)
+	mut rgb := []u8{len: width * height * 3}
+	for i in 0 .. width * height {
+		pixel := unsafe { C.DG_ScreenBuffer[i] }
+		rgb[i * 3] = u8(pixel >> 16)
+		rgb[i * 3 + 1] = u8(pixel >> 8)
+		rgb[i * 3 + 2] = u8(pixel)
+	}
+	stbi.stbi_write_png(path, width, height, 3, unsafe { &rgb[0] }, width * 3)!
+}
+
+@[export: 'DG_Init']
+fn doom_init() {
+	doom_clock = time.new_stopwatch()
+}
+
+@[export: 'DG_DrawFrame']
+fn doom_draw_frame() {
+	// The v3d scene does not read Doom's software framebuffer.
+}
+
+@[export: 'DG_SleepMs']
+fn doom_sleep(ms u32) {
+	time.sleep(time.Duration(ms) * time.millisecond)
+}
+
+@[export: 'DG_GetTicksMs']
+fn doom_ticks() u32 {
+	return u32(doom_clock.elapsed().milliseconds())
+}
+
+// Doom passes a C int pointer, which stays 32-bit on hosts with 64-bit V ints.
+@[export: 'DG_GetKey']
+fn doom_get_key(pressed &i32, code &u8) int {
+	if doom_key_cursor == doom_keys.len {
+		doom_keys.clear()
+		doom_key_cursor = 0
+		return 0
+	}
+	key := doom_keys[doom_key_cursor]
+	doom_key_cursor++
+	unsafe {
+		*pressed = i32(key.down)
+		*code = key.code
+	}
+	return 1
+}
+
+@[export: 'v3d_doom_make_dir']
+fn doom_make_dir(path &char) int {
+	os.mkdir_all(unsafe { cstring_to_vstring(path) }) or { return -1 }
+	return 0
+}
