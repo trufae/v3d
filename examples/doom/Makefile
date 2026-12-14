@@ -1,0 +1,73 @@
+V ?= v
+VFLAGS ?= -prod
+FRAMES ?= 344
+SNAPSHOT ?= build/relay-drift.png
+PKG_CONFIG ?= pkg-config
+REFERENCE_ARGS ?=
+
+ROOT := ../..
+BUILD := build
+EXAMPLE := examples/doom
+SOURCES := $(wildcard *.v $(ROOT)/lib/v3d/*.v $(ROOT)/lib/v3d/image/*.v) \
+	$(ROOT)/v3d/alias.v $(ROOT)/v.mod Makefile
+WINDOW_SOURCES := $(wildcard $(ROOT)/lib/v3d/ggframe/*.v)
+
+ANSI_REV := a4db9215283af4ed5587f24b89cb6cd5480e0c7a
+ANSI_ROOT := ansi-doom-$(ANSI_REV)
+ANSI_DIR := $(BUILD)/$(ANSI_ROOT)
+WAD := $(BUILD)/doom1.wad
+WAD_SHA256 := 1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771
+
+.DEFAULT_GOAL := all
+.DELETE_ON_ERROR:
+.PHONY: all run bench snapshot check reference reference-wad run-reference
+
+all: $(BUILD)/relay-drift
+
+$(BUILD):
+	mkdir -p "$@"
+
+$(BUILD)/relay-drift: $(SOURCES) | $(BUILD)
+	cd "$(ROOT)" && $(V) $(VFLAGS) -o "$(EXAMPLE)/$@" "$(EXAMPLE)"
+
+$(BUILD)/relay-drift-window: $(SOURCES) $(WINDOW_SOURCES) | $(BUILD)
+	cd "$(ROOT)" && $(V) $(VFLAGS) -d v3d_doom_window -o "$(EXAMPLE)/$@" "$(EXAMPLE)"
+
+run: $(BUILD)/relay-drift-window
+	"./$<" --play
+
+bench: $(BUILD)/relay-drift
+	"./$<" --bench "$(FRAMES)"
+
+snapshot: $(BUILD)/relay-drift
+	"./$<" --snapshot "$(SNAPSHOT)"
+
+check:
+	cd "$(ROOT)" && $(V) test "$(EXAMPLE)"
+
+reference-wad: $(WAD)
+
+$(WAD): | $(BUILD)
+	curl -fLsS --retry 2 -o "$@.tmp" "https://raw.githubusercontent.com/GroundUpCoder/ansi-doom/$(ANSI_REV)/doom1.wad"
+	printf '%s  %s\n' "$(WAD_SHA256)" "$@.tmp" | shasum -a 256 -c -
+	mv "$@.tmp" "$@"
+
+$(BUILD)/$(ANSI_ROOT).tar.gz: | $(BUILD)
+	curl -fLsS --retry 2 -o "$@.tmp" "https://codeload.github.com/GroundUpCoder/ansi-doom/tar.gz/$(ANSI_REV)"
+	mv "$@.tmp" "$@"
+
+$(ANSI_DIR)/.extracted: $(BUILD)/$(ANSI_ROOT).tar.gz
+	tar -xzf "$<" -C "$(BUILD)" "$(ANSI_ROOT)/doom.c" "$(ANSI_ROOT)/LICENSE" \
+		"$(ANSI_ROOT)/README.md" "$(ANSI_ROOT)/upstream/src" "$(ANSI_ROOT)/upstream/test/dg_sdl.c"
+	touch "$@"
+
+$(BUILD)/ansi-doom: $(ANSI_DIR)/.extracted Makefile
+	$(PKG_CONFIG) --exists sdl3
+	$(CC) -std=c99 -O2 $(CFLAGS) -I"$(ANSI_DIR)/upstream/src" \
+		"$(ANSI_DIR)/doom.c" "$(ANSI_DIR)/upstream/test/dg_sdl.c" \
+		`$(PKG_CONFIG) --cflags --libs sdl3` $(LDFLAGS) -o "$@"
+
+reference: $(BUILD)/ansi-doom $(WAD)
+
+run-reference: reference
+	cd "$(BUILD)" && ./ansi-doom -iwad doom1.wad $(REFERENCE_ARGS)
