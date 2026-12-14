@@ -1,6 +1,7 @@
 module main
 
 import v3d
+import math
 
 const max_scene_lights = 8
 
@@ -10,13 +11,13 @@ fn (renderer &DoomRenderer) scene_lights(frustum &v3d.Frustum) []v3d.Light {
 	}
 	eye := renderer.camera.position
 	mut lights := []v3d.Light{cap: max_scene_lights}
-	// A short, soft fill keeps the space immediately around the player legible.
+	// Offset the fill from the eye so nearby props cast visible shadows.
 	lights << v3d.Light{
 		kind:      .point
-		position:  eye
+		position:  eye + renderer.camera.right().scale(0.32) + renderer.camera.up().scale(0.16)
 		color:     v3d.color(1, 0.87, 0.72)
-		range:     8
-		intensity: 0.65
+		range:     10
+		intensity: 0.85
 	}
 	if renderer.player_sprites[1].name != '' {
 		lights << v3d.Light{
@@ -30,9 +31,16 @@ fn (renderer &DoomRenderer) scene_lights(frustum &v3d.Frustum) []v3d.Light {
 	mut fixtures := []v3d.Light{}
 	for thing in renderer.things {
 		light := thing_light(&thing) or { continue }
-		radius := v3d.vec3(light.range, light.range, light.range)
-		if frustum.intersects(v3d.aabb(light.position - radius, light.position + radius)) {
+		if light_in_view(&light, frustum) {
 			fixtures << light
+		}
+	}
+	for i, sector in renderer.level.sectors {
+		if sector.ceilpic.starts_with('TLITE') {
+			light := renderer.ceiling_light(i, sector.ceilpic) or { continue }
+			if light_in_view(&light, frustum) {
+				fixtures << light
+			}
 		}
 	}
 	fixtures.sort_with_compare(fn [eye] (a &v3d.Light, b &v3d.Light) int {
@@ -54,6 +62,40 @@ fn (renderer &DoomRenderer) scene_lights(frustum &v3d.Frustum) []v3d.Light {
 		lights << light
 	}
 	return lights
+}
+
+fn light_in_view(light &v3d.Light, frustum &v3d.Frustum) bool {
+	radius := v3d.vec3(light.range, light.range, light.range)
+	return frustum.intersects(v3d.aabb(light.position - radius, light.position + radius))
+}
+
+fn (renderer &DoomRenderer) ceiling_light(index int, name string) ?v3d.Light {
+	heights := renderer.heights[index]
+	mesh := &renderer.geometry.meshes[index]
+	if mesh.subsectors.len == 0 || heights.light <= 0 || heights.ceil - heights.floor < 12 {
+		return none
+	}
+	// Recessed fixtures shine from just below the nearest surrounding ceiling.
+	mut rim := heights.ceil
+	for neighbor in renderer.geometry.neighbors[index] {
+		ceiling := renderer.heights[neighbor].ceil
+		if ceiling > heights.floor + 12 {
+			rim = math.min(rim, ceiling)
+		}
+	}
+	center := (mesh.low + mesh.high).scale(0.5)
+	tint := match name {
+		'TLITE6_4' { v3d.color(1, 0.52, 0.24) }
+		'TLITE6_5' { v3d.color(0.65, 0.82, 1) }
+		else { v3d.color(1, 0.93, 0.72) }
+	}
+	return v3d.Light{
+		kind:      .point
+		position:  v3d.vec3(center.x, (rim - 7) * unit_scale, center.z)
+		color:     tint
+		range:     9
+		intensity: 3 * f32(heights.light) / 255
+	}
 }
 
 fn thing_light(thing &DoomThing) ?v3d.Light {

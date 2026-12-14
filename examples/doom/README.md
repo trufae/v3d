@@ -17,7 +17,7 @@ Kitty keyboard mode and the Windows console report independent key releases, so 
 
 Doors, lifts and light changes rebuild the affected sectors. Monsters, items and projectiles are depth-tested billboards with the patch offsets and mirrored rotations selected by Doom. The first-person weapon uses the engine's active animation and muzzle flash. v3d composites both of those layers and the graphical status bar over the world.
 
-Point lights from fixtures, projectiles and muzzle flashes complement the sector lighting. Walls and cutout surfaces cast shadows, and cool distance fog softens far rooms. The window renders at 320 × 200 and snapshots render at 640 × 400. Each effect can be disabled independently from the command line.
+Point lights from ceiling panels, torches, projectiles and muzzle flashes complement the sector lighting. Walls and cutout surfaces cast shadows, and cool distance fog softens far rooms. The window renders at 320 × 200 and snapshots render at 640 × 400. Each effect can be disabled from the command line.
 
 ```sh
 make -C examples/doom run-wad WAD_ARGS='--no-shadows'
