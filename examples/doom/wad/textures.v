@@ -20,6 +20,14 @@ struct WallTexture {
 	height int
 }
 
+struct SpritePatch {
+	tex    v3d.Texture
+	width  int
+	height int
+	left   int
+	top    int
+}
+
 // TextureSet decodes the WAD's palette, flats and wall textures for v3d.
 struct TextureSet {
 mut:
@@ -29,20 +37,20 @@ mut:
 	defs    map[string]WallDef
 	flats   map[string]v3d.Texture
 	walls   map[string]WallTexture
-	sprites map[string]WallTexture
+	sprites map[string]SpritePatch
 	missing v3d.Texture
 }
 
 fn decode_patch(data []u8, palette []u8) (int, int, []u8) {
 	width := int(rd_i16(data, 0))
 	height := int(rd_i16(data, 2))
-	if width <= 0 || height <= 0 || width > 1024 || height > 1024 {
-		return 1, 1, []u8{len: 4, init: 255}
+	if width <= 0 || height <= 0 || width > 1024 || height > 1024 || data.len < 8 + width * 4 {
+		return 0, 0, []u8{}
 	}
 	mut rgba := []u8{len: width * height * 4}
 	for x in 0 .. width {
 		column := rd_i32(data, 8 + x * 4)
-		if column <= 0 || column >= data.len {
+		if column < 8 + width * 4 || column >= data.len {
 			continue
 		}
 		mut at := column
@@ -186,20 +194,17 @@ fn (mut set TextureSet) wall(name string) WallTexture {
 	return result
 }
 
-// sprite returns a cutout sprite patch. Sprites without rotations fall back to
-// the same lump with rotation 0, which is how Doom stores single-view things.
-fn (mut set TextureSet) sprite(name string) WallTexture {
+// sprite caches the exact patch selected by the engine, including its origin.
+fn (mut set TextureSet) sprite(name string) SpritePatch {
 	if name in set.sprites {
 		return set.sprites[name]
 	}
-	mut data := set.set.lump(name) or { []u8{} }
-	if data.len == 0 && name.len >= 5 {
-		data = set.set.lump(name[..4] + '0') or { []u8{} }
-	}
-	if data.len == 0 {
-		return WallTexture{set.missing, 64, 64}
-	}
+	data := set.set.lump(name) or { []u8{} }
 	width, height, rgba := decode_patch(data, set.palette)
+	if width == 0 {
+		set.sprites[name] = SpritePatch{}
+		return SpritePatch{}
+	}
 	mut rgb := []u8{len: width * height * 3}
 	mut alpha := []u8{len: width * height}
 	for i in 0 .. width * height {
@@ -208,8 +213,8 @@ fn (mut set TextureSet) sprite(name string) WallTexture {
 		rgb[i * 3 + 2] = rgba[i * 4 + 2]
 		alpha[i] = rgba[i * 4 + 3]
 	}
-	texture := v3d.texture_alpha(width, height, rgb, alpha) or { set.missing }
-	result := WallTexture{texture, width, height}
+	texture := v3d.texture_alpha(width, height, rgb, alpha) or { return SpritePatch{} }
+	result := SpritePatch{texture, width, height, int(rd_i16(data, 4)), int(rd_i16(data, 6))}
 	set.sprites[name] = result
 	return result
 }

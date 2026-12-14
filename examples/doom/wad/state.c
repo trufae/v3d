@@ -102,15 +102,14 @@ int v3d_doom_sector_heights(float *out, int count)
     return written;
 }
 
-// v3d_doom_things writes x, y, z and light for every map thing, plus the sprite
-// lump name that the current view angle selects. It returns the number written.
-int v3d_doom_things(float *out, int max_things, unsigned char *names, int name_size)
+// Each thing has x, y, z, light, a mirror flag and an eight-byte WAD lump name.
+int v3d_doom_things(float *out, int max_things, unsigned char *names)
 {
     int sector_index;
     int count = 0;
     player_t *self;
 
-    if (out == NULL || names == NULL || name_size < 6 || numsectors <= 0)
+    if (out == NULL || names == NULL || numsectors <= 0)
         return 0;
     self = &players[consoleplayer];
     for (sector_index = 0; sector_index < numsectors && count < max_things; sector_index++) {
@@ -118,7 +117,7 @@ int v3d_doom_things(float *out, int max_things, unsigned char *names, int name_s
 
         for (mo = sectors[sector_index].thinglist; mo != NULL; mo = mo->snext) {
             spriteframe_t *sprframe;
-            short lump_index;
+            int lump_index;
             angle_t ang;
             unsigned rot;
 
@@ -137,18 +136,18 @@ int v3d_doom_things(float *out, int max_things, unsigned char *names, int name_s
                       : 0;
             rot = (ang - mo->angle + (unsigned)(ANG45 / 2) * 9) >> 29;
             sprframe = &sprites[mo->sprite].spriteframes[mo->frame & FF_FRAMEMASK];
-            // Mirrored rotations share one lump, so use the name the engine resolved.
-            // Sprite frames store lump indices relative to the first sprite lump.
-            lump_index = sprframe->lump[sprframe->rotate ? (rot & 7) : 0] + firstspritelump;
-            out[count * 4] = v3d_fixed(mo->x);
-            out[count * 4 + 1] = v3d_fixed(mo->y);
-            out[count * 4 + 2] = v3d_fixed(mo->z);
-            out[count * 4 + 3] = (float)(mo->subsector != NULL && mo->subsector->sector != NULL
-                                             ? mo->subsector->sector->lightlevel
-                                             : 128);
-            memset(names + count * name_size, 0, (size_t)name_size);
-            strncpy((char *)(names + count * name_size), lumpinfo[lump_index].name,
-                    (size_t)name_size - 1);
+            rot = sprframe->rotate ? rot & 7 : 0;
+            lump_index = firstspritelump + sprframe->lump[rot];
+            if (lump_index < firstspritelump || lump_index > lastspritelump)
+                continue;
+            out[count * 5] = v3d_fixed(mo->x);
+            out[count * 5 + 1] = v3d_fixed(mo->y);
+            out[count * 5 + 2] = v3d_fixed(mo->z);
+            out[count * 5 + 3] = mo->frame & FF_FULLBRIGHT ? 255.0f
+                : (mo->subsector != NULL && mo->subsector->sector != NULL
+                    ? (float)mo->subsector->sector->lightlevel : 128.0f);
+            out[count * 5 + 4] = sprframe->flip[rot] != 0;
+            memcpy(names + count * 8, lumpinfo[lump_index].name, 8);
             count++;
         }
     }

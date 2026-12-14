@@ -14,18 +14,6 @@ mut:
 	valid bool
 }
 
-// Frustum culls whole sectors before they reach the rasterizer.
-struct Frustum {
-	eye     v3d.Vec3
-	right   v3d.Vec3
-	up      v3d.Vec3
-	forward v3d.Vec3
-	tan_h   f32
-	tan_v   f32
-	near    f32
-	far     f32
-}
-
 fn C.v3d_doom_map_name(out &u8, capacity int) int
 
 fn C.v3d_doom_view(out &f32) int
@@ -36,7 +24,7 @@ fn C.v3d_doom_sector_count() int
 
 fn C.v3d_doom_hud(out &int)
 
-fn C.v3d_doom_things(out &f32, max_things int, names &u8, name_size int) int
+fn C.v3d_doom_things(out &f32, max_things int, names &u8) int
 
 // thing_capacity bounds the sprite list: the shareware maps peak well below it.
 const thing_capacity = 1024
@@ -46,15 +34,18 @@ const thing_name_size = 8
 const weapon_sprites = ['PUNG', 'PISG', 'SHTG', 'CHGG', 'MISG', 'PLSG', 'BFGG', 'SAWG', 'SHT2']
 
 struct DoomThing {
-mut:
-	name    string
-	x       f32
-	y       f32
-	z       f32
-	light   int
-	texture v3d.Texture
-	width   f32
-	height  f32
+	name   string
+	x      f32
+	y      f32
+	z      f32
+	light  int
+	flip   bool
+	sprite SpritePatch
+}
+
+fn (thing &DoomThing) same_frame(other &DoomThing) bool {
+	return thing.name == other.name && thing.x == other.x && thing.y == other.y
+		&& thing.z == other.z && thing.light == other.light && thing.flip == other.flip
 }
 
 fn current_map_name() string {
@@ -89,7 +80,6 @@ mut:
 	scene            v3d.Scene
 	view             ViewState
 	camera           v3d.Camera
-	frustum          Frustum
 	objects          int
 	triangles        int
 	render_ms        f64
@@ -101,7 +91,7 @@ fn new_renderer(paths []string, width int, height int) !DoomRenderer {
 	return DoomRenderer{
 		set:         set
 		textures:    load_textures(set)!
-		thing_buf:   []f32{len: thing_capacity * 4}
+		thing_buf:   []f32{len: thing_capacity * 5}
 		thing_names: []u8{len: thing_capacity * thing_name_size}
 		frame:       v3d.new_frame(width, height)!
 		scene:       v3d.Scene{
@@ -111,7 +101,10 @@ fn new_renderer(paths []string, width int, height int) !DoomRenderer {
 }
 
 fn (mut renderer DoomRenderer) resize(width int, height int) ! {
-	renderer.frame.resize(width, height)!
+	if width != renderer.frame.width || height != renderer.frame.height {
+		renderer.frame.resize(width, height)!
+		renderer.refresh()
+	}
 }
 
 fn read_sector_heights() []SectorHeights {
@@ -150,21 +143,20 @@ fn (mut renderer DoomRenderer) read_things() {
 	}
 	count := int(C.v3d_doom_things(unsafe { &renderer.thing_buf[0] }, thing_capacity, unsafe {
 		&renderer.thing_names[0]
-	}, thing_name_size))
+	}))
 	mut things := []DoomThing{cap: count}
 	for i in 0 .. count {
 		name := renderer.thing_names[i * thing_name_size..i * thing_name_size +
 			thing_name_size].bytestr().trim('\x00')
-		sprite := renderer.textures.sprite(name)
+		at := i * 5
 		things << DoomThing{
-			name:    name
-			x:       renderer.thing_buf[i * 4]
-			y:       renderer.thing_buf[i * 4 + 1]
-			z:       renderer.thing_buf[i * 4 + 2]
-			light:   int(renderer.thing_buf[i * 4 + 3])
-			texture: sprite.tex
-			width:   f32(sprite.width)
-			height:  f32(sprite.height)
+			name:   name
+			x:      renderer.thing_buf[at]
+			y:      renderer.thing_buf[at + 1]
+			z:      renderer.thing_buf[at + 2]
+			light:  int(renderer.thing_buf[at + 3])
+			flip:   renderer.thing_buf[at + 4] != 0
+			sprite: renderer.textures.sprite(name)
 		}
 	}
 	if things.len != renderer.things.len {
@@ -172,7 +164,7 @@ fn (mut renderer DoomRenderer) read_things() {
 	} else {
 		for i, thing in things {
 			known := renderer.things[i]
-			if thing.x != known.x || thing.y != known.y || thing.z != known.z {
+			if !thing.same_frame(&known) {
 				renderer.version++
 				break
 			}
@@ -233,7 +225,7 @@ fn (mut renderer DoomRenderer) sync() ! {
 	}
 	if !renderer.loaded || name != renderer.map_name || count != renderer.heights.len {
 		renderer.load_level(name)!
-		return
+		renderer.refresh()
 	}
 	renderer.read_view()
 	renderer.read_things()
@@ -292,52 +284,6 @@ fn (renderer &DoomRenderer) camera_for(width int, height int) v3d.Camera {
 	return camera
 }
 
-fn frustum_for(camera v3d.Camera, width int, height int) Frustum {
-	half_height := f32(height) * 0.5
-	focal := half_height / math.tanf(camera.lens.fov * f32(math.pi / 360))
-	return Frustum{
-		eye:     camera.position
-		right:   camera.right()
-		up:      camera.up()
-		forward: camera.forward()
-		tan_h:   f32(width) * 0.5 / focal
-		tan_v:   half_height / focal
-		near:    camera.lens.near
-		far:     camera.lens.far
-	}
-}
-
-// visible reports whether any corner of the box can be inside the view.
-fn (frustum &Frustum) visible(low v3d.Vec3, high v3d.Vec3) bool {
-	mut z_min, mut z_max := math.max_f32, -math.max_f32
-	mut right_min := math.max_f32
-	mut left_max := -math.max_f32
-	mut top_min := math.max_f32
-	mut bottom_max := -math.max_f32
-	for corner in 0 .. 8 {
-		point := v3d.vec3(if corner & 1 == 0 { low.x } else { high.x },
-			if corner & 2 == 0 { low.y } else { high.y },
-			if corner & 4 == 0 { low.z } else { high.z })
-		delta := point - frustum.eye
-		z := delta.dot(frustum.forward)
-		x := delta.dot(frustum.right)
-		y := delta.dot(frustum.up)
-		z_min = math.min(z_min, z)
-		z_max = math.max(z_max, z)
-		right_min = math.min(right_min, x - z * frustum.tan_h)
-		left_max = math.max(left_max, x + z * frustum.tan_h)
-		top_min = math.min(top_min, y - z * frustum.tan_v)
-		bottom_max = math.max(bottom_max, y + z * frustum.tan_v)
-	}
-	if z_max < frustum.near || z_min > frustum.far {
-		return false
-	}
-	if right_min > 0 || left_max < 0 || top_min > 0 || bottom_max < 0 {
-		return false
-	}
-	return true
-}
-
 // doom_dim mimics Doom's light diminishing, which darkens with view distance.
 fn doom_dim(fragment v3d.Fragment, base v3d.Color) v3d.Color {
 	return base.scale(f32(1) / (f32(1) + fragment.depth * 0.05))
@@ -355,14 +301,14 @@ fn (renderer &DoomRenderer) material_for(part Part, light int) v3d.Material {
 	}
 }
 
-fn (mut renderer DoomRenderer) update_scene() {
+fn (mut renderer DoomRenderer) update_scene() ! {
 	renderer.camera = renderer.camera_for(renderer.frame.width, renderer.frame.height)
-	renderer.frustum = frustum_for(renderer.camera, renderer.frame.width, renderer.frame.height)
+	frustum := renderer.camera.frustum(renderer.frame.width, renderer.frame.height)!
 	mut objects := []v3d.Object{cap: renderer.objects}
 	mut triangles := 0
 	for i in 0 .. renderer.geometry.meshes.len {
 		mesh := &renderer.geometry.meshes[i]
-		if mesh.parts.len == 0 || !renderer.frustum.visible(mesh.low, mesh.high) {
+		if mesh.parts.len == 0 || !frustum.intersects(v3d.aabb(mesh.low, mesh.high)) {
 			continue
 		}
 		for part in mesh.parts {
@@ -383,30 +329,31 @@ fn (mut renderer DoomRenderer) update_scene() {
 	// the vertical one stays world up, which is how Doom draws its things.
 	right := renderer.camera.right()
 	for thing in renderer.things {
-		if thing.width <= 0 || thing.height <= 0 {
+		sprite := thing.sprite
+		if sprite.width <= 0 || sprite.height <= 0 {
 			continue
 		}
 		position := world(thing.x, thing.y, thing.z)
-		if !renderer.frustum.visible(position, v3d.vec3(position.x, position.y +
-			thing.height * unit_scale, position.z)) {
+		top_left := position - right.scale(f32(sprite.left) * unit_scale) +
+			v3d.vec3(0, f32(sprite.top) * unit_scale, 0)
+		top_right := top_left + right.scale(f32(sprite.width) * unit_scale)
+		down := v3d.vec3(0, -f32(sprite.height) * unit_scale, 0)
+		bottom_left := top_left + down
+		bottom_right := top_right + down
+		if !frustum.intersects(v3d.aabb(top_left, bottom_right)) {
 			continue
 		}
-		half := right.scale(thing.width * unit_scale * 0.5)
-		top := position.y + thing.height * unit_scale
-		normal := v3d.vec3(-right.z, 0, right.x)
+		u0, u1 := if thing.flip { f32(1), f32(0) } else { f32(0), f32(1) }
+		normal := right.cross(v3d.vec3(0, 1, 0))
 		quad := [
-			make_tri(v3d.vec3(position.x - half.x, top, position.z - half.z), v3d.vec3(position.x +
-				half.x, top, position.z + half.z), v3d.vec3(position.x + half.x, position.y,
-				position.z + half.z), 0, 0, 1, 0, 1, 1, normal),
-			make_tri(v3d.vec3(position.x - half.x, top, position.z - half.z), v3d.vec3(position.x +
-				half.x, position.y, position.z + half.z), v3d.vec3(position.x - half.x,
-				position.y, position.z - half.z), 0, 0, 1, 1, 0, 1, normal),
+			make_tri(top_left, top_right, bottom_right, u0, 0, u1, 0, u1, 1, normal),
+			make_tri(top_left, bottom_right, bottom_left, u0, 0, u1, 1, u0, 1, normal),
 		]
 		objects << v3d.Object{
 			mesh:     v3d.Mesh{
 				triangles: quad
 			}
-			material: sprite_material(thing.texture, thing.light)
+			material: sprite_material(sprite.tex, thing.light)
 		}
 		triangles += 2
 	}
@@ -470,8 +417,7 @@ fn (mut renderer DoomRenderer) render() !bool {
 	if renderer.version == renderer.rendered_version {
 		return false
 	}
-	renderer.rendered_version = renderer.version
-	renderer.update_scene()
+	renderer.update_scene()!
 	renderer.frame.render_with_options(&renderer.scene, renderer.camera, v3d.RenderOptions{
 		reflections:       false
 		bump_mapping:      false
@@ -482,6 +428,7 @@ fn (mut renderer DoomRenderer) render() !bool {
 			exposure: 0.6
 		}
 	})!
+	renderer.rendered_version = renderer.version
 	return true
 }
 
