@@ -17,11 +17,12 @@ fn C.strdup(text &char) &char
 __global C.DG_ScreenBuffer &u32
 
 __global (
-	doom_args       []string
-	doom_argv       []&char
-	doom_clock      time.StopWatch
-	doom_keys       []DoomKey
-	doom_key_cursor int
+	doom_args        []string
+	doom_argv        []&char
+	doom_clock       time.StopWatch
+	doom_keys        []DoomKey
+	doom_key_cursor  int
+	doom_key_presses [256]bool
 )
 
 struct DoomKey {
@@ -237,10 +238,22 @@ fn doom_get_key(pressed &i32, code &u8) int {
 	if doom_key_cursor == doom_keys.len {
 		doom_keys.clear()
 		doom_key_cursor = 0
+		doom_key_presses = [256]bool{}
 		return 0
 	}
 	key := doom_keys[doom_key_cursor]
+	if !key.down && doom_key_presses[key.code] {
+		// Let the engine consume the press for one poll before releasing a tap.
+		doom_key_presses = [256]bool{}
+		return 0
+	}
 	doom_key_cursor++
+	if key.down {
+		doom_key_presses[key.code] = true
+	} else {
+		// ANSI Doom ends its poll after a release.
+		doom_key_presses = [256]bool{}
+	}
 	unsafe {
 		*pressed = i32(key.down)
 		*code = key.code

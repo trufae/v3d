@@ -16,6 +16,7 @@ EXAMPLE := examples/doom
 SOURCES := $(wildcard *.v $(ROOT)/lib/v3d/*.v $(ROOT)/lib/v3d/image/*.v) \
 	$(ROOT)/v3d/alias.v $(ROOT)/v.mod Makefile
 WINDOW_SOURCES := $(wildcard $(ROOT)/lib/v3d/ggframe/*.v)
+TERMINAL_SOURCES := $(wildcard $(ROOT)/lib/v3d/stiv/*.v $(ROOT)/examples/termkeys/*.v)
 
 ANSI_REV := a4db9215283af4ed5587f24b89cb6cd5480e0c7a
 ANSI_ROOT := ansi-doom-$(ANSI_REV)
@@ -81,7 +82,7 @@ $(BUILD)/ansi-doom.o: $(ANSI_DIR)/.extracted Makefile
 $(BUILD)/wad-state.o: wad/state.c wad/host.h $(ANSI_DIR)/.extracted Makefile
 	$(CC) -std=c99 -O2 $(CFLAGS) -I"$(ANSI_DIR)/upstream/src" -c "$<" -o "$@"
 
-$(BUILD)/v3d-doom: $(WAD_OBJECTS) $(wildcard wad/*.v wad/*.h) $(WINDOW_SOURCES) $(SOURCES)
+$(BUILD)/v3d-doom: $(WAD_OBJECTS) $(wildcard wad/*.v wad/*.h) $(WINDOW_SOURCES) $(TERMINAL_SOURCES) $(SOURCES)
 	cd "$(ROOT)" && $(V) $(VFLAGS) -enable-globals \
 		-cflags '-I"$(abspath $(ANSI_DIR)/upstream/src)"' \
 		-ldflags '$(foreach object,$(WAD_OBJECTS),"$(abspath $(object))")' \

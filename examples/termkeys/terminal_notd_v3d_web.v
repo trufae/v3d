@@ -47,7 +47,8 @@ pub fn (mut keys Keys) event(event &tui.Event, mut terminal tui.Context) (bool, 
 	if event.code == .c && event.modifiers.has(.ctrl) {
 		return true, []tui.KeyCode{}
 	}
-	if !keys.releases && event.utf8.len > 1 && event.ascii > 0 && event.ascii < 128
+	if !keys.releases && event.utf8.len > 0 && (event.utf8.len > 1 || event.ascii == 13)
+		&& event.ascii > 0 && event.ascii < 128
 		&& event.utf8[0] == event.ascii {
 		return legacy_presses(event.utf8)
 	}
@@ -66,6 +67,10 @@ fn legacy_presses(text string) (bool, []tui.KeyCode) {
 		i++
 		if byte == 3 {
 			return true, presses
+		}
+		if byte in [u8(9), 10, 13, 127] {
+			presses << unsafe { tui.KeyCode(if byte == 13 { u8(10) } else { byte }) }
+			continue
 		}
 		if byte == 27 {
 			if i == text.len {

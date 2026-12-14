@@ -1,5 +1,6 @@
 module main
 
+import examples.termkeys
 import math
 import term
 import term.ui as tui
@@ -12,6 +13,7 @@ const terminal_max_width = 400
 
 // HeldKey remembers when a key was last seen and whether the terminal repeated it.
 struct HeldKey {
+	code u8
 mut:
 	last     u64
 	repeated bool
@@ -26,17 +28,15 @@ mut:
 	depth      stiv.ColorDepth = .truecolor
 	modes      []stiv.Mode     = [.blocks, .braille, .ascii_background]
 	mode_index int
-	// held tracks keys the terminal reported, with the time of the last repeat.
-	held map[int]HeldKey
-	// releases is set once the terminal reports key-up, which makes holds exact.
-	releases  bool
-	columns   int
-	rows      int
-	layout    bool
-	fps       int
-	frames    int
-	fps_since u64
-	hud_rows  int = hud_rows
+	held       map[tui.KeyCode]HeldKey
+	keys       termkeys.Keys
+	columns    int
+	rows       int
+	layout     bool
+	fps        int
+	frames     int
+	fps_since  u64
+	hud_rows   int = hud_rows
 }
 
 fn play_terminal(mut renderer DoomRenderer) ! {
@@ -61,10 +61,12 @@ fn play_terminal(mut renderer DoomRenderer) ! {
 fn terminal_init(data voidptr) {
 	mut viewer := unsafe { &TerminalViewer(data) }
 	viewer.layout = true
+	viewer.keys.start(mut viewer.terminal)
 }
 
 fn terminal_cleanup(data voidptr) {
 	mut viewer := unsafe { &TerminalViewer(data) }
+	termkeys.stop(mut viewer.terminal)
 	viewer.terminal.write('\x1b[0m')
 	viewer.terminal.show_cursor()
 	viewer.terminal.flush()
@@ -81,34 +83,33 @@ fn terminal_frame(data voidptr) {
 
 fn terminal_event(event &tui.Event, data voidptr) {
 	mut viewer := unsafe { &TerminalViewer(data) }
-	match event.typ {
-		.key_down, .key_up {
-			down := event.typ == .key_down
-			if down && event.modifiers.has(.ctrl)
-				&& (event.code == .c || event.code == .q || event.code == .x) {
-				terminal_cleanup(data)
-				exit(0)
-			}
-			if down && event.code == .m && int(event.modifiers) == 0 {
-				viewer.mode_index = (viewer.mode_index + 1) % viewer.modes.len
-				viewer.mode = viewer.modes[viewer.mode_index]
-				viewer.screen.invalidate()
-				viewer.layout = true
-			}
-			if !down {
-				// A real release arrives with the kitty keyboard protocol.
-				viewer.releases = true
-			}
-			code := doom_key_code(event.code)
-			if code != 0 {
-				viewer.hold_key(code, down)
-			}
+	if event.typ == .resized {
+		viewer.screen.invalidate()
+		viewer.layout = true
+		return
+	}
+	quit, presses := viewer.keys.event(event, mut viewer.terminal)
+	if quit {
+		terminal_cleanup(data)
+		exit(0)
+	}
+	if event.utf8 == '\x1b[O' {
+		for key in viewer.held.keys() {
+			viewer.release_key(key)
 		}
-		.resized {
+	}
+	if event.typ == .key_up {
+		viewer.release_key(event.code)
+	}
+	now := time.sys_mono_now()
+	for key in presses {
+		if key == .m && key !in viewer.held && !event.modifiers.has(.shift) {
+			viewer.mode_index = (viewer.mode_index + 1) % viewer.modes.len
+			viewer.mode = viewer.modes[viewer.mode_index]
 			viewer.screen.invalidate()
 			viewer.layout = true
 		}
-		else {}
+		viewer.hold_key(key, now)
 	}
 }
 
@@ -126,6 +127,8 @@ fn doom_key_code(code tui.KeyCode) u8 {
 		.space { return C.KEY_USE }
 		.f { return C.KEY_FIRE }
 		.r { return C.KEY_RSHIFT }
+		.minus { return C.KEY_MINUS }
+		.equal, .plus { return C.KEY_EQUALS }
 		// WASD mirrors the arrow keys so either hand position works.
 		.w { return C.KEY_UPARROW }
 		.s { return C.KEY_DOWNARROW }
@@ -144,7 +147,7 @@ fn doom_key_code(code tui.KeyCode) u8 {
 		else {}
 	}
 	if value >= int(tui.KeyCode.a) && value <= int(tui.KeyCode.z) {
-		return u8(value - 32)
+		return u8(value)
 	}
 	if value >= int(tui.KeyCode._0) && value <= int(tui.KeyCode._9) {
 		return u8(value)
@@ -225,60 +228,50 @@ fn (mut viewer TerminalViewer) draw() ! {
 	viewer.terminal.flush()
 }
 
-// hold_key tracks a key across terminals that only repeat keys, never release
-// them. Any key activity refreshes every hold, so chords such as forward and
-// turn stay down together even though the terminal repeats only the last key.
-fn (mut viewer TerminalViewer) hold_key(code u8, down bool) {
-	now := time.sys_mono_now()
-	if !down {
-		if int(code) in viewer.held {
-			push_doom_key(code, false)
-			viewer.held.delete(int(code))
-		}
+// Keep physical keys separate so releasing W cannot release a held Up arrow.
+fn (mut viewer TerminalViewer) hold_key(key tui.KeyCode, now u64) {
+	if mut held := viewer.held[key] {
+		held.last = now
+		held.repeated = true
+		viewer.held[key] = held
 		return
 	}
-	if int(code) in viewer.held {
-		existing := viewer.held[int(code)]
-		viewer.held[int(code)] = HeldKey{
-			last:     now
-			repeated: true
-		}
-		if existing.last == 0 {
-			push_doom_key(code, true)
-		}
-	} else {
+	code := if key == .m { u8(0) } else { doom_key_code(key) }
+	if code != 0 && !viewer.code_held(code) {
 		push_doom_key(code, true)
-		viewer.held[int(code)] = HeldKey{
-			last: now
+	}
+	viewer.held[key] = HeldKey{ code: code, last: now }
+}
+
+fn (viewer &TerminalViewer) code_held(code u8) bool {
+	for _, held in viewer.held {
+		if held.code == code {
+			return true
 		}
 	}
-	for other, held in viewer.held {
-		if other == int(code) {
-			continue
-		}
-		viewer.held[other] = HeldKey{
-			last:     now
-			repeated: held.repeated
-		}
+	return false
+}
+
+fn (mut viewer TerminalViewer) release_key(key tui.KeyCode) {
+	held := viewer.held[key] or { return }
+	viewer.held.delete(key)
+	if held.code != 0 && !viewer.code_held(held.code) {
+		push_doom_key(held.code, false)
 	}
 }
 
-// release_stale_keys ends holds the terminal stopped reporting. The first hold
-// allows for the terminal's repeat delay; repeats then use a shorter window.
+// Legacy terminals report repeats only for the last key. Expire each key on
+// its own timer; refreshing every key with every repeat leaves chords stuck.
 fn (mut viewer TerminalViewer) release_stale_keys(now u64) {
-	if viewer.releases {
+	if viewer.keys.reports_releases() {
 		return
 	}
-	mut stale := []int{}
-	for code, held in viewer.held {
-		window := if held.repeated { 300 * time.millisecond } else { 800 * time.millisecond }
+	for key in viewer.held.keys() {
+		held := viewer.held[key]
+		window := if held.repeated { 150 * time.millisecond } else { 650 * time.millisecond }
 		if now - held.last > window {
-			stale << code
+			viewer.release_key(key)
 		}
-	}
-	for code in stale {
-		push_doom_key(u8(code), false)
-		viewer.held.delete(code)
 	}
 }
 

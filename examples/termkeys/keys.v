@@ -19,6 +19,10 @@ pub fn (mut keys Keys) enable_releases() {
 	}
 }
 
+pub fn (keys &Keys) reports_releases() bool {
+	return keys.releases
+}
+
 pub fn (mut keys Keys) up(code tui.KeyCode) {
 	keys.pressed.delete(int(code))
 }
