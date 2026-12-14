@@ -30,9 +30,6 @@ fn C.v3d_doom_things(out &f32, max_things int, names &u8) int
 const thing_capacity = 1024
 const thing_name_size = 8
 
-// weapon_sprites maps weapontype_t to the sprite Doom uses in first person.
-const weapon_sprites = ['PUNG', 'PISG', 'SHTG', 'CHGG', 'MISG', 'PLSG', 'BFGG', 'SAWG', 'SHT2']
-
 struct DoomThing {
 	name   string
 	x      f32
@@ -72,9 +69,7 @@ mut:
 	things           []DoomThing
 	thing_buf        []f32
 	thing_names      []u8
-	weapon           v3d.Texture
-	weapon_w         f32
-	weapon_h         f32
+	player_sprites   [player_sprite_count]PlayerSprite
 	height_buf       []f32
 	frame            v3d.Frame
 	scene            v3d.Scene
@@ -139,7 +134,7 @@ fn (mut renderer DoomRenderer) load_level(name string) ! {
 	renderer.loaded = true
 }
 
-// read_things refreshes the sprite list and the first-person weapon texture.
+// read_things refreshes the world sprites.
 fn (mut renderer DoomRenderer) read_things() {
 	if renderer.thing_buf.len == 0 {
 		return
@@ -174,22 +169,6 @@ fn (mut renderer DoomRenderer) read_things() {
 		}
 	}
 	renderer.things = things
-
-	mut info := [13]i32{}
-	C.v3d_doom_hud(&info[0])
-	weapon := if info[2] >= 0 && info[2] < weapon_sprites.len && info[0] > 0 {
-		weapon_sprites[info[2]]
-	} else {
-		''
-	}
-	if weapon == '' {
-		renderer.weapon = v3d.Texture{}
-		return
-	}
-	sprite := renderer.textures.sprite(weapon + 'A0')
-	renderer.weapon = sprite.tex
-	renderer.weapon_w = f32(sprite.width)
-	renderer.weapon_h = f32(sprite.height)
 }
 
 fn (mut renderer DoomRenderer) read_view() {
@@ -232,6 +211,7 @@ fn (mut renderer DoomRenderer) sync() ! {
 	}
 	renderer.read_view()
 	renderer.read_things()
+	renderer.read_player_sprites()
 	if renderer.dirty.len != count {
 		renderer.dirty = []bool{len: count}
 	}
@@ -361,35 +341,6 @@ fn (mut renderer DoomRenderer) update_scene() ! {
 		triangles += 2
 	}
 
-	// The weapon is a billboard pinned in front of the camera.
-	if renderer.weapon_w > 0 && renderer.weapon_h > 0 {
-		forward := renderer.camera.forward()
-		up := renderer.camera.up()
-		// Match Doom's framing: the weapon hugs the bottom edge and is about a
-		// fifth of the view width at 0.5 m from the eye.
-		width := f32(0.19)
-		height := width * renderer.weapon_h / renderer.weapon_w
-		center := renderer.camera.position + forward.scale(0.5) + right.scale(0.04) - up.scale(0.30 - height * 0.5)
-		half := right.scale(width * 0.5)
-		uphalf := up.scale(height * 0.5)
-		normal := forward.scale(-1)
-		top_left := center - half + uphalf
-		top_right := center + half + uphalf
-		bottom_right := center + half - uphalf
-		bottom_left := center - half - uphalf
-		quad := [
-			make_tri(top_left, top_right, bottom_right, 0, 0, 1, 0, 1, 1, normal),
-			make_tri(top_left, bottom_right, bottom_left, 0, 0, 1, 1, 0, 1, normal),
-		]
-		objects << v3d.Object{
-			mesh:     v3d.Mesh{
-				triangles: quad
-			}
-			material: sprite_material(renderer.weapon, 255)
-		}
-		triangles += 2
-	}
-
 	renderer.scene.objects = objects
 	renderer.objects = objects.len
 	renderer.triangles = triangles
@@ -441,6 +392,7 @@ fn (mut renderer DoomRenderer) render() !bool {
 			exposure: 0.6
 		}
 	})!
+	renderer.draw_player_sprites()
 	renderer.frame.overlay(&renderer.hud.texture, renderer.screen_rect(0, hud_top,
 		doom_screen_width, hud_height), v3d.OverlayOptions{})
 	renderer.rendered_version = renderer.version

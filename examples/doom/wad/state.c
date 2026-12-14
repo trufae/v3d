@@ -162,6 +162,42 @@ int v3d_doom_sector_count(void)
     return numsectors;
 }
 
+// Report the engine's first-person layers in draw order: weapon, then flash.
+void v3d_doom_player_sprites(float *out, unsigned char *names, int count)
+{
+    player_t *p = &players[consoleplayer];
+    int i, light;
+
+    if (count > NUMPSPRITES)
+        count = NUMPSPRITES;
+    memset(names, 0, (size_t)count * 8);
+    if (p->mo == NULL || p->mo->subsector == NULL)
+        return;
+    light = p->mo->subsector->sector->lightlevel + p->extralight * 16;
+    for (i = 0; i < count; i++) {
+        pspdef_t *psp = &p->psprites[i];
+        spritedef_t *sprite;
+        spriteframe_t *frame;
+        int lump;
+
+        if (psp->state == NULL || (unsigned)psp->state->sprite >= (unsigned)numsprites)
+            continue;
+        sprite = &sprites[psp->state->sprite];
+        if ((psp->state->frame & FF_FRAMEMASK) >= sprite->numframes)
+            continue;
+        frame = &sprite->spriteframes[psp->state->frame & FF_FRAMEMASK];
+        lump = firstspritelump + frame->lump[0];
+        if (lump < firstspritelump || lump > lastspritelump)
+            continue;
+        out[i * 4] = v3d_fixed(psp->sx);
+        out[i * 4 + 1] = v3d_fixed(psp->sy);
+        out[i * 4 + 2] = psp->state->frame & FF_FULLBRIGHT || p->fixedcolormap
+            ? 255.0f : (float)light;
+        out[i * 4 + 3] = frame->flip[0] != 0;
+        memcpy(names + i * 8, lumpinfo[lump].name, 8);
+    }
+}
+
 // v3d_doom_hud fills health, armor, ready weapon and the six key cards.
 void v3d_doom_hud(int *out)
 {

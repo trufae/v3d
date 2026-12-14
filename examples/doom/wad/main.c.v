@@ -88,6 +88,10 @@ fn run() ! {
 			renderer.resize(640, 400)!
 			mut start := time.new_stopwatch()
 			renderer.advance(400)!
+			// Give the raised weapon time to reach its resting position.
+			for _ in 0 .. 20 {
+				C.doomgeneric_Tick()
+			}
 			advance_ms := f64(start.elapsed()) / time.millisecond
 			start.restart()
 			renderer.render()!
