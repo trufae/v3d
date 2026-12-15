@@ -168,6 +168,7 @@ fn (mut p Movie) halo(panel v3d.Panel, gain f32) {
 }
 
 fn (mut p Movie) screen(tex v3d.Texture, panel v3d.Panel, gain f32, reflection f32) {
+	if gain <= 0 { return }
 	p.halo(panel, 0.5 * gain)
 	c := panel.center
 	p.clear_layer()
@@ -203,11 +204,15 @@ fn (mut p Movie) terminal(t f32) Effects {
 		)
 	}
 	p.label(t, 5.55, 9.35, 'DEEP BINARY ANALYSIS', '', 90, 930, 64)
-	return Effects{ shake: 3 * decay(math.max(f32(0), u - 0.3), 4), glitch: if (u >= 1.78 && u < 1.9) || (u >= 3.12 && u < 3.24) {
-		0.5
-	} else {
-		0
-	}, split: 1.6 }
+	return Effects{
+		shake:  3 * decay(math.max(f32(0), u - 0.3), 4)
+		glitch: if (u >= 1.78 && u < 1.9) || (u >= 3.12 && u < 3.24) {
+			0.5
+		} else {
+			0
+		}
+		split:  1.6
+	}
 }
 
 const headers = [

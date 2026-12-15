@@ -193,7 +193,7 @@ fn (mut p Movie) reveal(t f32) Effects {
 		size:    44
 		center:  true
 		spacing: 0.2
-		stagger: 0.018
+		stagger: 0.013
 	)
 	w := 615 * progress(t, 4.05, 4.5, .out_quint)
 	for y in [783, 891] { p.bar(960 - w, y, w * 2, 3) }

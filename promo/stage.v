@@ -88,7 +88,6 @@ fn (mut p Movie) environment(t f32, gain f32, scroll f32, drift f32, haze f32) {
 		}
 		return (color(0.016, 0.012, 0.012) + color(0.25, 0.066, 0.006).scale(r * r) + color(0.9, 0.27, 0.04).scale(light)).scale(gain)
 	})
-	p.frame.composite(p.layer, v3d.Blend{})
 	// The vanishing grid moves independently of the drifting code.
 	z0 := math.floorf(eye.z / 2) * 2 + wrap(t * scroll, 2)
 	for i in -17 .. 18 {
@@ -103,6 +102,8 @@ fn (mut p Movie) environment(t f32, gain f32, scroll f32, drift f32, haze f32) {
 		g := unit(1 - (eye.z - z) / 55)
 		p.grid_line(vec3(eye.x - 38, 0, z), vec3(eye.x + 38, 0, z), gain * g, int(math.floorf(eye.z / 2) - i) % 5 == 0)
 	}
+	p.layer.soften(math.max(1, int(2 * p.scale)))
+	p.frame.composite(p.layer, additive: true)
 	mut rng := Random{5}
 	for i in 0 .. 38 {
 		x := rng.between(-14, 14) + math.sinf(t * 0.6 + i) * 0.35
@@ -131,9 +132,12 @@ fn (mut p Movie) environment(t f32, gain f32, scroll f32, drift f32, haze f32) {
 }
 
 fn (mut p Movie) grid_line(a v3d.Vec3, b v3d.Vec3, gain f32, strong bool) {
-	width := if strong { 1.8 * p.scale } else { p.scale }
-	brightness := gain * gain * (if strong { f32(0.54) } else { f32(0.31) })
-	p.frame.draw_line(a, b, width, color: orange.scale(brightness), additive: true)
+	width := if strong { 2 * p.scale } else { p.scale }
+	brightness := gain * gain * (if strong { f32(0.94) } else { f32(0.55) })
+	// Thick additive strokes cover each interior sample multiple times.
+	coverage := 2 * int(width * 0.5) + 1
+	p.layer.draw_line(a, b, 1, color: orange.scale(brightness * 0.34), additive: true)
+	p.frame.draw_line(a, b, width, color: orange.scale(brightness / coverage), additive: true)
 }
 
 const code_lines = ['push rbp', 'mov rbp, rsp', 'sub rsp, 0x20', 'xor eax, eax', 'call sym.imp.strlen',
