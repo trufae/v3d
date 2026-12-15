@@ -1,5 +1,6 @@
 module font
 
+import encoding.binary
 import math
 import os
 import v3d
@@ -23,16 +24,51 @@ struct Glyph {
 
 // load opens a trusted TrueType font with quadratic outlines.
 pub fn load(path string) !Face {
-	bytes := os.read_bytes(path)!
+	mut bytes := os.read_bytes(path)!
 	if bytes.len < 12 || bytes[..4] != [u8(0), 1, 0, 0] {
 		return error('expected a TrueType font at ${path}')
 	}
+	expand_offsets(mut bytes)!
 	mut face := Face{ file: ttf.TTF_File{ buf: bytes } }
 	face.file.init()
 	if face.file.units_per_em == 0 || face.file.cmaps.len == 0 {
 		return error('unsupported font ${path}')
 	}
 	return face
+}
+
+// x.ttf shifts short loca entries before widening to u32. For outlines
+// past 64 KiB the result wraps. Expand the table in memory for those fonts.
+fn expand_offsets(mut bytes []u8) ! {
+	count := int(binary.big_endian_u16_at(bytes, 4))
+	if 12 + count * 16 > bytes.len { return error('truncated font directory') }
+	mut head, mut loca := 0, 0
+	for i in 0 .. count {
+		entry := 12 + i * 16
+		tag := bytes[entry..entry + 4].bytestr()
+		if tag == 'head' { head = int(binary.big_endian_u32_at(bytes, entry + 8)) }
+		if tag == 'loca' { loca = entry }
+	}
+	if head <= 0 || head > bytes.len - 54 || loca == 0 { return error('missing TrueType tables') }
+	if binary.big_endian_u16_at(bytes, head + 50) != 0 { return }
+	start := int(binary.big_endian_u32_at(bytes, loca + 8))
+	size := int(binary.big_endian_u32_at(bytes, loca + 12))
+	if start < 0 || size < 2 || size % 2 != 0 || start > bytes.len - size {
+		return error('invalid loca table')
+	}
+	if binary.big_endian_u16_at(bytes, start + size - 2) < 32768 { return }
+	base := bytes.len
+	bytes << []u8{len: 2 * size}
+	mut checksum := u32(0)
+	for i in 0 .. size / 2 {
+		offset := u32(binary.big_endian_u16_at(bytes, start + 2 * i)) * 2
+		checksum += offset
+		binary.big_endian_put_u32_at(mut bytes, offset, base + 4 * i)
+	}
+	binary.big_endian_put_u16_at(mut bytes, 1, head + 50)
+	binary.big_endian_put_u32_at(mut bytes, checksum, loca + 4)
+	binary.big_endian_put_u32_at(mut bytes, u32(base), loca + 8)
+	binary.big_endian_put_u32_at(mut bytes, u32(2 * size), loca + 12)
 }
 
 fn (mut f Face) glyph(ch rune, size int) Glyph {
