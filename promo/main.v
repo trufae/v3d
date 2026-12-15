@@ -8,7 +8,7 @@ import v3d.font
 import v3d.image
 
 const fps = 30
-const frames = 450
+const frames = 600
 const usage = 'promo frame N FILE.png | promo sheet FILE.png SECONDS... | promo raw START END'
 const orange = v3d.Color{1, 0.47, 0.08}
 const hot = v3d.Color{1, 0.76, 0.32}
@@ -17,15 +17,16 @@ const white = u32(0xf4f4f4)
 struct Movie {
 	scale f32
 mut:
-	frame    v3d.Frame
-	layer    v3d.Frame
-	cam      v3d.Camera
-	mono     font.Face
-	bold     font.Face
-	sans     font.Face
-	display  font.Face
-	textures map[string]v3d.Texture
-	keys     []Key
+	frame     v3d.Frame
+	layer     v3d.Frame
+	cam       v3d.Camera
+	mono      font.Face
+	bold      font.Face
+	sans      font.Face
+	display   font.Face
+	textures  map[string]v3d.Texture
+	keys      []Key
+	particles []Particle
 }
 
 fn face(setting string, defaults []string) !font.Face {

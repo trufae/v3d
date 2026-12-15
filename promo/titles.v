@@ -208,8 +208,10 @@ fn (mut p Movie) render(index int) {
 		p.reveal(t)
 	} else if t < 10 {
 		p.terminal(t)
-	} else {
+	} else if t < 15 {
 		p.disassembly(t)
+	} else {
+		p.morph(t)
 	}
 	p.finish(index, t, mut fx)
 }
