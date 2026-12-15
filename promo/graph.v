@@ -115,7 +115,9 @@ fn (mut p Movie) connectors(u f32) {
 		}
 		end := e.path.sample(1)
 		width := p.scale * 14 / math.max(f32(6), (p.cam.position - end).length())
-		p.frame.draw_polyline(e.path, grow, width * (if e.active { f32(3.5) } else { f32(2.5) }), color: col)
+		p.frame.draw_polyline(e.path, grow, width * (if e.active { f32(3.5) } else { f32(2.5) }),
+			color: col
+		)
 		if grow > 0.97 {
 			tip := end + vec3(0, 0.16, 0)
 			r := p.cam.right().scale(0.09)
@@ -166,7 +168,8 @@ fn (mut p Movie) tag(text string, pos v3d.Vec3, width f32, gain f32, fill bool) 
 		}
 	}
 	tex := p.textures[key]
-	p.frame.draw_panel(tex, v3d.Panel{ center: pos, width: width, height: width * tex.height / tex.width },
+	p.frame.draw_panel(tex,
+		v3d.Panel{ center: pos, width: width, height: width * tex.height / tex.width },
 		opacity:      gain
 		additive:     !fill
 		ignore_depth: true
@@ -226,11 +229,19 @@ fn (mut p Movie) flow(t f32) Effects {
 		p.tag('TRUE', vec3(2.4, 9, -12.6), 1.3, unit((u - 1.3) / 0.3), false)
 	}
 	cmd := p.strip('[0x00001149]> agf', (u - 0.1) / 0.35, 700)
-	p.frame.draw_sprite(cmd, 1535 * p.scale, 104 * p.scale, 630 * p.scale, 72 * p.scale, 0, opacity: unit(u * 5))
+	p.frame.draw_sprite(cmd, 1535 * p.scale, 104 * p.scale, 630 * p.scale, 72 * p.scale, 0,
+		opacity: unit(u * 5)
+	)
 	p.label(t, 21.2, 24.35, 'VISUALIZE CONTROL FLOW', 'AGF — CONTROL-FLOW GRAPH', 80, 930, 58)
-	return Effects{ shake: 9 * decay(u - 0.35, 8), flash: 0.5 * unit(1 - u / 0.2), glitch: if u >= 0.3 && u < 0.38 {
-		0.5
-	} else {
-		0
-	}, split: 1.8, bloom: 1.1 }
+	return Effects{
+		shake:  9 * decay(u - 0.35, 8)
+		flash:  0.5 * unit(1 - u / 0.2)
+		glitch: if u >= 0.3 && u < 0.38 {
+			0.5
+		} else {
+			0
+		}
+		split:  1.8
+		bloom:  1.1
+	}
 }

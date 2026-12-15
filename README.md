@@ -7,6 +7,7 @@ V3D is a software 3D engine for V. Its core depends only on the V standard libra
 ## Documentation
 
 - [Build and run the examples](doc/examples.md)
+- [Render the cinematic promo in V](promo/README.md)
 - [Render a scene and attach a frontend](doc/rendering.md)
 - [Materials and reflections](doc/materials.md)
 - [Animation and movement](doc/animation-and-movement.md)

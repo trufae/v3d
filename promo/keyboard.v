@@ -142,9 +142,14 @@ fn (mut p Movie) opening(t f32) Effects {
 	focus := if t < 0.85 { f32(3) } else { mix(3.2, 4, unit((t - 0.85) / 1.55)) }
 	p.frame.depth_blur(focus, focus, int(26 * p.scale))
 	for i, k in p.keys { p.sparks(k, i, t) }
-	return Effects{ shake: 5 * progress(t, 2.5, 2.85, .in_cubic), flash: progress(t, 2.6, 2.85, .in_cubic), glitch: if t > 2.8 {
-		0.7
-	} else {
-		0
-	}, split: 1.2 + 1.5 * c }
+	return Effects{
+		shake:  5 * progress(t, 2.5, 2.85, .in_cubic)
+		flash:  progress(t, 2.6, 2.85, .in_cubic)
+		glitch: if t > 2.8 {
+			0.7
+		} else {
+			0
+		}
+		split:  1.2 + 1.5 * c
+	}
 }

@@ -54,11 +54,14 @@ fn (mut f Frame) panel_view(tex &Texture, corners [4]Vec3, blend Blend) {
 	mut poly := [clipped_capacity]ClipVertex{}
 	for i, p in corners {
 		if !p.finite() { return }
-		poly[i] = ClipVertex{Vertex{ u: if i in [1, 2] { 1 } else { 0 }, v: if i >= 2 {
-			1
-		} else {
-			0
-		} }, p}
+		poly[i] = ClipVertex{Vertex{
+			u: if i in [1, 2] { 1 } else { 0 }
+			v: if i >= 2 {
+				1
+			} else {
+				0
+			}
+		}, p}
 	}
 	mut n := 4
 	for plane in f.planes {

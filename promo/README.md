@@ -1,0 +1,65 @@
+# radare2 cinematic promo
+
+A silent 30-second animation in V. All 900 frames are drawn by v3d at 30 fps.
+The terminal output and iaito views are illustrative. Rendering requires no
+radare2 installation, external footage, or Python environment.
+
+## Render
+
+From the repository root, use V and Make to build the renderer. The shell
+script also needs Bash and FFmpeg with libx264 to encode an MP4.
+
+```sh
+make promo
+./build/promo frame 142 build/title.png
+PW=640 PH=360 ./build/promo sheet build/shots.png 0.6 4.7 9 14.1 17.1 19 21.9 26 28.5 29.9667
+PW=1280 PH=720 ./promo/build.sh 450 600 build/morph.mp4
+./promo/build.sh
+```
+
+The last command writes `promo/radare2_cinematic_promo_30s.mp4` at 1920×1080.
+MP4 dimensions must be even. Use a 16:9 size for the intended framing.
+Frame numbers start at zero and the end of a range is exclusive. The
+`frame` command accepts PNG, JPEG, or PPM. The two-column `sheet` command
+takes timestamps in seconds. Its total dimensions must fit within
+v3d's 4096×4096 limit. Set `PW` and `PH` to the size of each tile.
+
+`./build/promo raw START END` streams packed RGB24 to standard output.
+Frame generation is deterministic for fixed fonts and dimensions, so
+independent ranges can be rendered in any order. Run `make check-promo`
+to check the timeline and replay frames in reverse order.
+
+## Fonts
+
+The optional v3d font module reads trusted TrueType files through V's
+`x.ttf`. The renderer searches common Linux, macOS and Windows font
+locations. Override any face with the path to a local .ttf file.
+
+| Variable | Use | Original face |
+| --- | --- | --- |
+| `PROMO_TITLE` | Extruded title | Archivo Black |
+| `PROMO_SANS` | Captions and dock headings | Fira Sans ExtraBold |
+| `PROMO_MONO` | Listings | DejaVu Sans Mono |
+| `PROMO_BOLD` | Commands and key legends | DejaVu Sans Mono Bold |
+
+## Edit the sequence
+
+`Movie.render` in [main.v](main.v) dispatches on absolute time. Each shot
+sets its camera, draws into `frame`, and returns parameters for the shared
+transition and grading code in [stage.v](stage.v). The smaller `layer`
+frame is reused for reflections, haze, the grid glow and bloom.
+
+| Seconds | Source | Visuals |
+| --- | --- | --- |
+| 0–5 | [keyboard.v](keyboard.v), [titles.v](titles.v) | Key presses, sparks, camera dive and title reveal |
+| 5–10 | [listing.v](listing.v) | Terminal typing, scrolling, analysis output |
+| 10–15 | [listing.v](listing.v) | Moving hex stream, decoding listing and highlights |
+| 15–20 | [morph.v](morph.v) | 22,000 particles move between glyph masks |
+| 20–25 | [graph.v](graph.v) | Camera splines, graph growth and moving pulses |
+| 25–30 | [iaito.v](iaito.v), [titles.v](titles.v) | Linked selections, pullback, tagline and light sweep |
+
+The command windows, graph nodes, key legends and titles are textures on
+oriented world-space panels. The captions use screen-space sprites in
+1920×1080 design coordinates. See [compositing](../doc/rendering.md#compositing-and-captions)
+and [camera paths](../doc/animation-and-movement.md#camera-paths-and-easing)
+for the reusable APIs.

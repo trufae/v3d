@@ -62,7 +62,7 @@ clean:
 render: build/$(BACKEND)
 
 check:
-	$(V) test tests examples/flight examples/native lib/v3d/image lib/v3d/stiv
+	$(V) test tests examples/flight examples/native lib/v3d/font lib/v3d/image lib/v3d/stiv
 
 native: build/native
 	./build/native
@@ -148,7 +148,10 @@ build/demo.ppm: build/ppm
 
 ppm: build/demo.ppm
 
-.PHONY: promo
+.PHONY: promo check-promo
+check-promo:
+	$(V) test promo
+
 promo: build/promo
 
 build/promo: $(SOURCES) $(wildcard promo/*.v lib/v3d/font/*.v lib/v3d/image/*.v) font/alias.v image/alias.v
