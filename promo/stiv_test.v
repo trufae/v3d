@@ -35,6 +35,10 @@ fn test_playback_tracks_real_time_and_loops_after_thirty_seconds() {
 	mut p := Playback{ started: second }
 	assert p.index(second) == 0
 	assert p.index(second + second / 2) == 15
+	late := second + second / 2 + u64(5 * time.millisecond)
+	wake := late + u64(p.wait_time(late))
+	assert p.index(wake - 1) == 15
+	assert p.index(wake) == 16
 	assert p.index(31 * second - 1) == frames - 1
 	assert p.index(31 * second) == 0
 	p.control(.space, 33 * second)

@@ -200,10 +200,12 @@ fn (mut p Movie) finish(index int, t f32, mut fx Effects) {
 	if fx.shake > 0.08 {
 		p.frame.zoom_blur(1 + fx.shake * 0.002, 0, rng.between(-1, 1) * fx.shake * p.scale, rng.between(-1, 1) * fx.shake * p.scale)
 	}
+	// Film grain would force STIV to repaint otherwise unchanged terminal cells.
+	grain := if p.captions.columns > 0 { f32(0) } else { f32(0.028) }
 	p.frame.finish_linear(
 		flash:    color(1.12, 0.96, 0.71).scale(fx.flash)
 		vignette: 1
-		grain:    0.028
+		grain:    grain
 		seed:     u32(index % 6)
 		split:    int((fx.split + 1.25 * fx.glitch) * p.scale)
 	)

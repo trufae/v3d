@@ -76,7 +76,8 @@ fn play(args []string) ! {
 		event_fn:         player_event
 		frame_fn:         player_draw
 		cleanup_fn:       player_stop
-		frame_rate:       fps
+		// The player sleeps until the next movie frame so timer drift cannot accumulate.
+		frame_rate:       1_000_000
 		hide_cursor:      true
 		capture_events:   true
 		skip_init_checks: true
@@ -102,6 +103,15 @@ fn (p &Playback) index(now u64) int {
 	if p.paused { return p.offset }
 	elapsed := (now - p.started) % (u64(time.second) * frames / fps)
 	return (p.offset + int(elapsed * fps / u64(time.second))) % frames
+}
+
+// Sleep to an absolute frame boundary, compensating for time spent rendering
+// and for late wakeups on earlier frames.
+fn (p &Playback) wait_time(now u64) time.Duration {
+	if p.paused { return time.second / fps }
+	second := u64(time.second)
+	phase := ((now - p.started) % second) * fps % second
+	return time.Duration((second - phase + fps - 1) / fps)
 }
 
 fn (mut p Playback) control(code tui.KeyCode, now u64) {
@@ -176,10 +186,13 @@ fn player_draw(data voidptr) {
 
 fn (mut v Player) draw() ! {
 	columns, rows := v.terminal.window_width, v.terminal.window_height
-	if columns < 2 || rows < 2 { return }
 	resized := columns != v.columns || rows != v.rows
-	index := v.clock.index(time.sys_mono_now())
-	if !resized && index == v.last { return }
+	now := time.sys_mono_now()
+	index := v.clock.index(now)
+	if columns < 2 || rows < 2 || (!resized && index == v.last) {
+		time.sleep(v.clock.wait_time(now))
+		return
+	}
 	if resized {
 		v.columns, v.rows = columns, rows
 		v.screen.invalidate()
