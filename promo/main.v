@@ -8,7 +8,7 @@ import v3d.font
 import v3d.image
 
 const fps = 30
-const frames = 750
+const frames = 900
 const usage = 'promo frame N FILE.png | promo sheet FILE.png SECONDS... | promo raw START END'
 const orange = v3d.Color{1, 0.47, 0.08}
 const hot = v3d.Color{1, 0.76, 0.32}
@@ -17,17 +17,18 @@ const white = u32(0xf4f4f4)
 struct Movie {
 	scale f32
 mut:
-	frame     v3d.Frame
-	layer     v3d.Frame
-	cam       v3d.Camera
-	mono      font.Face
-	bold      font.Face
-	sans      font.Face
-	display   font.Face
-	textures  map[string]v3d.Texture
-	keys      []Key
-	particles []Particle
-	graph     Graph
+	frame       v3d.Frame
+	layer       v3d.Frame
+	cam         v3d.Camera
+	mono        font.Face
+	bold        font.Face
+	sans        font.Face
+	display     font.Face
+	textures    map[string]v3d.Texture
+	keys        []Key
+	particles   []Particle
+	graph       Graph
+	current_row int
 }
 
 fn face(setting string, defaults []string) !font.Face {
@@ -118,4 +119,18 @@ fn main() {
 		eprintln(err)
 		exit(1)
 	}
+}
+
+fn (mut p Movie) render(index int) {
+	t := f32(index) / fps
+	mut fx := match true {
+		t < 2.85 { p.opening(t) }
+		t < 5 { p.reveal(t) }
+		t < 10 { p.terminal(t) }
+		t < 15 { p.disassembly(t) }
+		t < 20 { p.morph(t) }
+		t < 25 { p.flow(t) }
+		else { p.finale(t) }
+	}
+	p.finish(index, t, mut fx)
 }

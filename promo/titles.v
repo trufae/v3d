@@ -199,21 +199,3 @@ fn (mut p Movie) reveal(t f32) Effects {
 	for y in [783, 891] { p.bar(960 - w, y, w * 2, 3) }
 	return fx
 }
-
-fn (mut p Movie) render(index int) {
-	t := f32(index) / fps
-	mut fx := if t < 2.85 {
-		p.opening(t)
-	} else if t < 5 {
-		p.reveal(t)
-	} else if t < 10 {
-		p.terminal(t)
-	} else if t < 15 {
-		p.disassembly(t)
-	} else if t < 20 {
-		p.morph(t)
-	} else {
-		p.flow(t)
-	}
-	p.finish(index, t, mut fx)
-}
