@@ -62,3 +62,12 @@ pub fn (m &Mesh) bounds() ?Aabb {
 	}
 	return Aabb{low, high}
 }
+
+// quad maps one UV tile onto four corners in top-left, top-right,
+// bottom-right, bottom-left order. Winding determines the face normal.
+pub fn quad(a Vec3, b Vec3, c Vec3, d Vec3) [2]Triangle {
+	n := (b - a).cross(d - a).normalized()
+	va, vb := Vertex{a, n, 0, 0}, Vertex{b, n, 1, 0}
+	vc, vd := Vertex{c, n, 1, 1}, Vertex{d, n, 0, 1}
+	return [Triangle{va, vb, vc}, Triangle{va, vc, vd}]!
+}

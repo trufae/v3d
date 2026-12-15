@@ -45,7 +45,7 @@ pub fn (a Vec3) normalized() Vec3 {
 	return Vec3{}
 }
 
-fn (a Vec3) lerp(b Vec3, t f32) Vec3 {
+pub fn (a Vec3) lerp(b Vec3, t f32) Vec3 {
 	return a + (b - a).scale(t)
 }
 

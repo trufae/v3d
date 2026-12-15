@@ -150,3 +150,10 @@ fn (v View) screen(point Vec3) ?Projection {
 	}
 	return none
 }
+
+// bank rotates the camera about its forward axis by radians.
+pub fn (mut c Camera) bank(radians f32) {
+	if math.is_finite(radians) {
+		c.roll = f32(math.fmod(f64(c.roll) + radians, 2 * math.pi))
+	}
+}

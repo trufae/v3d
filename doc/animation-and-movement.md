@@ -9,3 +9,12 @@ Create an `Animation` with `v3d.animation(keys, loop)!` and assign it to `Object
 `Camera.turn` takes yaw and pitch deltas in radians. `Camera.move_local` takes right, up, and forward distances. For movement with collisions, use `scene.move_camera(mut camera, movement, half_extents)`. It sweeps a world-aligned body, combines simultaneous contacts from separate colliders, and slides along the free axes. It returns the first hit if one occurred. For a query without movement, call `scene.sweep(start, displacement, half_extents)` with a world-space displacement. Zero half extents sweep a point. Starting inside a collider returns `started_inside` so the caller can reposition before moving again.
 
 Colliders are optional local AABBs with positive volume. Rotated colliders use the enclosing world-space AABB, so collision can occur before the visible surface of a rotated mesh. Use `object.collision_bounds()` and `Aabb.overlaps` to check two objects independently of rendering.
+
+## Camera paths and easing
+
+`v3d.spline` fits a natural cubic through two or more `Waypoint{time, point}`
+values with strictly increasing times. Build separate paths for the eye and
+target, then pass their `sample(seconds)` results to `v3d.look_at`. Sampling
+outside the interval holds the closest endpoint. Apply `camera.bank(radians)`
+for a relative roll. For a single move, `a.lerp(b, v3d.progress(t, 0, 2,
+.in_out_cubic))` interpolates two vectors with acceleration and deceleration.

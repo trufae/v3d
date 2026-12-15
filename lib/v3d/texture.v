@@ -8,11 +8,12 @@ pub enum TextureFilter {
 }
 
 pub struct Texture {
+	rgb []u8
+	// An empty mask means every texel is opaque.
+	alpha []u8
+pub:
 	width  int
 	height int
-	rgb    []u8
-	// alpha is optional; an empty slice means every texel is opaque.
-	alpha []u8
 }
 
 // texture copies packed, row-major RGB8 texels. Values are treated as linear RGB.

@@ -79,3 +79,46 @@ PPM uses the binary P6 format. V ships PNG and JPEG writers in its `stbi` standa
 - For V UI, create a `&vui.Presenter{}` and place `presenter.canvas('scene')` in the window layout. `frame.present` stages the latest pixels for the next draw. Call it on the UI thread and refresh the window when you have new content.
 
 To write your own presenter, define `fn (mut p YourPresenter) present(frame &v3d.Frame) !`. `frame.rgb()` returns packed RGB8 in row-major order from the top-left. Treat the buffer as read-only and copy or upload it before the next render if the presenter needs to retain it.
+
+## Compositing and captions
+
+Use `v3d.new_canvas(width, height)!` to paint into a transparent texture. Its
+`rect` and `paint` methods replace pixels with a packed RGB color and a byte
+of alpha. `mask` draws a colored coverage mask over existing pixels.
+`take_texture()` transfers the buffers and empties the canvas.
+
+The optional `v3d.font` module uses V's `x.ttf` to rasterize trusted TrueType
+fonts. Reuse a face to cache glyphs. `face.draw` takes a baseline in pixels
+and returns the next horizontal pen position for multicolored text.
+
+```v
+import v3d
+import v3d.font
+
+fn caption(mut frame v3d.Frame, path string) ! {
+    mut face := font.load(path)!
+    label := face.label('Welcome', 64, 0xff8822, 6)!
+    frame.draw_panel(label, v3d.Panel{
+        center: v3d.vec3(0, 0, -4)
+        width: 3
+        height: 3 * f32(label.height) / label.width
+    }, opacity: 0.9)
+}
+```
+
+Draw opaque objects first, then panels back to front, between `begin` and
+`finish`. Set the panel's right and up vectors to orient it. For a billboard
+use `camera.right()` and `camera.up()`. Panels test opaque depth by default
+and preserve picking. Use `draw_sprite` for a screen-space center, pixel
+dimensions and a tilt angle in radians. Both accept `Blend` for opacity,
+tint and additive rendering. For opaque geometry, `quad` returns two
+triangles with UVs spanning the four corners.
+
+Use a smaller second frame for soft reflections or bloom. Extract light with
+`layer.highlights(frame, 0.7)`, call `layer.soften(5)`, then add the result
+with `frame.composite(layer, additive: true, opacity: 0.5)`. These operations,
+`filter`, `depth_blur`, `pan_blur`, `shift_rows` and `zoom_blur` change the
+color buffer only. For artwork already authored in display colors, end with
+`finish_linear(v3d.Grade{})` to clamp directly to RGB8. Grade can also add
+grain, a vignette, a flash color and red/blue separation. The usual `finish`
+path still handles HDR lighting and tone mapping.
