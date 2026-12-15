@@ -4,7 +4,40 @@ A silent 30-second animation in V. All 900 frames are drawn by v3d at 30 fps.
 The terminal output and iaito views are illustrative. Rendering requires no
 radare2 installation, external footage, or Python environment.
 
-## Render
+## Play in the terminal
+
+From the repository root, run `make play-promo`. This builds the V program
+and starts the animation in STIV. After building, `./build/promo` plays it
+again. Playback needs a terminal and the fonts listed below.
+
+If you're already inside `promo/`, build the whole directory so V includes
+the other scene files that define types like `Key`.
+
+```sh
+v -prod -o promo .
+./promo
+```
+
+You can also build and play in one step with `v -prod run .`.
+
+The 30-second animation loops until you quit. Enlarge the terminal for
+more detail. The picture stays centered when the window changes size.
+
+| Key | Action |
+| --- | --- |
+| Space | Pause or resume |
+| Left / Right | Seek backward or forward one second |
+| R | Restart and play |
+| H | Hide or show the controls |
+| Q / Esc / Ctrl+C | Quit |
+
+Use `./promo --mono` for plain ASCII or `./promo --256` for terminals
+with a limited palette. Setting `NO_COLOR` also selects monochrome.
+Use `./promo --help` for a quick reference.
+Redirecting input or output prints one plain ASCII frame, as does
+`./promo --once`. Choose a frame with `./promo --once 390`.
+
+## Export images or video
 
 From the repository root, use V and Make to build the renderer. The shell
 script also needs Bash and FFmpeg with libx264 to encode an MP4.

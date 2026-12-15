@@ -17,6 +17,10 @@ struct Caption {
 
 fn (mut p Movie) caption(text string, t f32, start f32, end f32, c Caption) {
 	if t < start || t > end + 1 { return }
+	if p.captions.columns > 0 {
+		p.captions.add(text, t, start, end, c)
+		return
+	}
 	chars := text.runes()
 	mut widths := []f32{}
 	mut total := f32(0)

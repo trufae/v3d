@@ -9,7 +9,22 @@ import v3d.image
 
 const fps = 30
 const frames = 900
-const usage = 'promo frame N FILE.png | promo sheet FILE.png SECONDS... | promo raw START END'
+const usage = 'Play the radare2 animation in your terminal
+
+  ./promo             Play the 30-second loop in color ASCII
+  ./promo --mono      Play in plain ASCII
+  ./promo --256       Use the ANSI 256-color palette
+
+Press Space to pause or resume, Left/Right to seek one second,
+R to restart, H to toggle the controls, and Q or Esc to quit.
+
+Optional exports
+  ./promo --once [N]                 Print one ASCII frame (default 142)
+  ./promo frame N FILE.png           Save a still image
+  ./promo sheet FILE.png SECONDS...  Save a contact sheet
+  ./promo raw START END              Stream RGB24, excluding END
+
+Frames run from 0 to 899 at 30 fps. Redirected playback prints one ASCII frame.'
 const orange = v3d.Color{1, 0.47, 0.08}
 const hot = v3d.Color{1, 0.76, 0.32}
 const white = u32(0xf4f4f4)
@@ -29,6 +44,7 @@ mut:
 	particles   []Particle
 	graph       Graph
 	current_row int
+	captions    TerminalCaptions
 }
 
 fn face(setting string, defaults []string) !font.Face {
@@ -78,7 +94,17 @@ fn save(f &v3d.Frame, path string) ! {
 }
 
 fn run(args []string) ! {
-	if args.len < 3 { return error(usage) }
+	if args.len == 1 && args[0] in ['--help', '-h', 'help'] {
+		println(usage.replace('./promo', os.args[0]))
+		return
+	}
+	if args.len == 0 || args[0] !in ['frame', 'sheet', 'raw'] {
+		play(args)!
+		return
+	}
+	if args.len < 3 || (args[0] != 'sheet' && args.len != 3) {
+		return error(usage.replace('./promo', os.args[0]))
+	}
 	w := index_of(os.getenv_opt('PW') or { '1920' }, 4096)!
 	h := index_of(os.getenv_opt('PH') or { '1080' }, 4096)!
 	mut p := movie(w, h)!
@@ -122,6 +148,7 @@ fn main() {
 }
 
 fn (mut p Movie) render(index int) {
+	p.captions.lines.clear()
 	t := f32(index) / fps
 	mut fx := match true {
 		t < 2.85 { p.opening(t) }
