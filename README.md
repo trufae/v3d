@@ -7,7 +7,7 @@ V3D is a software 3D engine for V. Its core depends only on the V standard libra
 ## Documentation
 
 - [Build and run the examples](doc/examples.md)
-- [Play the ASCII promo in your terminal](promo/README.md) with `make play-promo`
+- [Play the STIV promo in your terminal](examples/promo/README.md) with `make play-promo`
 - [Render a scene and attach a frontend](doc/rendering.md)
 - [Materials and reflections](doc/materials.md)
 - [Animation and movement](doc/animation-and-movement.md)

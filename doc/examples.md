@@ -8,6 +8,16 @@ make ppm
 make native
 ```
 
+## Terminal promo
+
+```sh
+make play-promo
+```
+
+Press **M** to switch between ASCII, half blocks and Braille, **Space** to
+pause, and **Q** to quit. To start in block mode, run `make promo` and
+`./build/promo blocks`. [Playback controls and exports](../examples/promo/README.md)
+
 ## Colored cube
 
 ```sh

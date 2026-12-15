@@ -10,7 +10,7 @@ From the repository root, run `make play-promo`. This builds the V program
 and starts the animation in STIV. After building, `./build/promo` plays it
 again. Playback needs a terminal and the fonts listed below.
 
-If you're already inside `promo/`, build the whole directory so V includes
+If you're already inside `examples/promo/`, build the whole directory so V includes
 the other scene files that define types like `Key`.
 
 ```sh
@@ -73,11 +73,11 @@ script also needs Bash and FFmpeg with libx264 to encode an MP4.
 make promo
 ./build/promo frame 142 build/title.png
 PW=640 PH=360 ./build/promo sheet build/shots.png 0.6 4.7 9 14.1 17.1 19 21.9 26 28.5 29.9667
-PW=1280 PH=720 ./promo/build.sh 450 600 build/morph.mp4
-./promo/build.sh
+PW=1280 PH=720 ./examples/promo/build.sh 450 600 build/morph.mp4
+./examples/promo/build.sh
 ```
 
-The last command writes `promo/radare2_cinematic_promo_30s.mp4` at 1920×1080.
+The last command writes `examples/promo/radare2_cinematic_promo_30s.mp4` at 1920×1080.
 MP4 dimensions must be even. Use a 16:9 size for the intended framing.
 Frame numbers start at zero and the end of a range is exclusive. The
 `frame` command accepts PNG, JPEG, or PPM. The two-column `sheet` command
@@ -120,6 +120,6 @@ frame is reused for reflections, haze, the grid glow and bloom.
 
 The command windows, graph nodes, key legends and titles are textures on
 oriented world-space panels. The captions use screen-space sprites in
-1920×1080 design coordinates. See [compositing](../doc/rendering.md#compositing-and-captions)
-and [camera paths](../doc/animation-and-movement.md#camera-paths-and-easing)
+1920×1080 design coordinates. See [compositing](../../doc/rendering.md#compositing-and-captions)
+and [camera paths](../../doc/animation-and-movement.md#camera-paths-and-easing)
 for the reusable APIs.

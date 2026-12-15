@@ -150,13 +150,13 @@ ppm: build/demo.ppm
 
 .PHONY: promo play-promo check-promo
 check-promo:
-	$(V) test promo
+	$(V) test examples/promo
 
 promo: build/promo
 
 play-promo: build/promo
 	./build/promo
 
-build/promo: $(SOURCES) $(STIV_SOURCES) $(wildcard promo/*.v lib/v3d/font/*.v lib/v3d/image/*.v) font/alias.v image/alias.v stiv/alias.v
+build/promo: $(SOURCES) $(STIV_SOURCES) $(wildcard examples/promo/*.v lib/v3d/font/*.v lib/v3d/image/*.v) font/alias.v image/alias.v stiv/alias.v
 	@mkdir -p build
-	$(V) $(VFLAGS) -o $@ promo
+	$(V) $(VFLAGS) -o $@ examples/promo

@@ -3,8 +3,5 @@
 /examples/flight/web.zip
 /examples/flight/web/flight-runtime.js
 /examples/flight/web/flight.wasm
-/promo/reference/
-/promo/venv/
-/promo/__pycache__/
-/promo/*.mp4
-/promo/promo
+/examples/promo/*.mp4
+/examples/promo/promo
