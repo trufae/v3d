@@ -8,7 +8,7 @@ import v3d.font
 import v3d.image
 
 const fps = 30
-const frames = 150
+const frames = 450
 const usage = 'promo frame N FILE.png | promo sheet FILE.png SECONDS... | promo raw START END'
 const orange = v3d.Color{1, 0.47, 0.08}
 const hot = v3d.Color{1, 0.76, 0.32}
@@ -39,12 +39,13 @@ fn face(setting string, defaults []string) !font.Face {
 fn movie(width int, height int) !Movie {
 	mac := '/System/Library/Fonts/Supplemental/'
 	linux := '/usr/share/fonts/truetype/'
-	mono := [linux + 'dejavu/DejaVuSansMono.ttf', mac + 'Andale Mono.ttf',
-		'C:/Windows/Fonts/consola.ttf']
+	user := os.home_dir() + '/Library/Fonts/'
+	mono := [linux + 'dejavu/DejaVuSansMono.ttf', user + 'IBMPlexMono-Regular.ttf',
+		mac + 'Andale Mono.ttf', 'C:/Windows/Fonts/consola.ttf']
 	sans := [linux + 'google-fonts/ofl/firasans/FiraSans-ExtraBold.ttf', mac + 'Arial Black.ttf',
 		linux + 'dejavu/DejaVuSans-Bold.ttf', 'C:/Windows/Fonts/arialbd.ttf']
-	mut bold := [linux + 'dejavu/DejaVuSansMono-Bold.ttf', mac + 'Courier New Bold.ttf',
-		'C:/Windows/Fonts/consolab.ttf']
+	mut bold := [linux + 'dejavu/DejaVuSansMono-Bold.ttf', user + 'IBMPlexMono-Medium.ttf',
+		mac + 'Courier New Bold.ttf', 'C:/Windows/Fonts/consolab.ttf']
 	bold << mono
 	mut display := [linux + 'google-fonts/ofl/archivoblack/ArchivoBlack-Regular.ttf',
 		'C:/Windows/Fonts/ariblk.ttf']

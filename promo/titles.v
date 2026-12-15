@@ -140,7 +140,8 @@ fn (mut p Movie) title(t f32, impact f32, y f32, mut fx Effects) {
 			} else {
 				color(0.57, 0.24, 0.1).scale(1 - f32(j) * 0.05)
 			}
-			p.frame.draw_panel(tex, v3d.Panel{ ...panel, center: center - vec3(0, 0, f32(j) * 0.07) },
+			p.frame.draw_panel(tex,
+				v3d.Panel{ ...panel, center: center - vec3(0, 0, f32(j) * 0.07) },
 				tint:    tint
 				opacity: unit(u * 3)
 			)
@@ -201,6 +202,14 @@ fn (mut p Movie) reveal(t f32) Effects {
 
 fn (mut p Movie) render(index int) {
 	t := f32(index) / fps
-	mut fx := if t < 2.85 { p.opening(t) } else { p.reveal(t) }
+	mut fx := if t < 2.85 {
+		p.opening(t)
+	} else if t < 5 {
+		p.reveal(t)
+	} else if t < 10 {
+		p.terminal(t)
+	} else {
+		p.disassembly(t)
+	}
 	p.finish(index, t, mut fx)
 }

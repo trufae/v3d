@@ -201,6 +201,6 @@ fn (mut p Movie) finish(index int, t f32, mut fx Effects) {
 		vignette: 1
 		grain:    0.028
 		seed:     u32(index % 6)
-		split:    int(math.round((fx.split + 1.25 * fx.glitch) * p.scale))
+		split:    int((fx.split + 1.25 * fx.glitch) * p.scale)
 	)
 }
