@@ -65,14 +65,14 @@ pub fn (mut p Presenter) present(frame &v3d.Frame) ! {
 // render converts packed RGB8 to terminal text. Braille cells cover 2×4 pixels.
 // ASCII and half-block cells cover 1×2 pixels. Rows end with a newline.
 pub fn render(rgb []u8, width int, height int, mode Mode, options RenderOptions) !string {
-	return render_raster(rgb, width, height, width, height, mode, options.color_depth)
+	return render_raster(rgb, width, height, width, height, mode, options)
 }
 
 // render_scaled samples packed RGB8 directly at the output pixel dimensions.
 // It uses nearest-neighbor scaling without allocating an upscaled RGB buffer.
 pub fn render_scaled(rgb []u8, width int, height int, output_width int, output_height int, mode Mode, options RenderOptions) !string {
 	check_scaled_size(output_width, output_height)!
-	return render_raster(rgb, width, height, output_width, output_height, mode, options.color_depth)
+	return render_raster(rgb, width, height, output_width, output_height, mode, options)
 }
 
 fn check_scaled_size(output_width int, output_height int) ! {
@@ -110,7 +110,7 @@ fn new_raster(rgb []u8, source_width int, source_height int, width int, height i
 	}
 }
 
-fn render_raster(rgb []u8, source_width int, source_height int, width int, height int, mode Mode, depth ColorDepth) !string {
+fn render_raster(rgb []u8, source_width int, source_height int, width int, height int, mode Mode, options RenderOptions) !string {
 	raster := new_raster(rgb, source_width, source_height, width, height)!
 	columns, rows := raster.cell_grid(mode)
 	mut cells := []Cell{len: columns}
@@ -121,8 +121,8 @@ fn render_raster(rgb []u8, source_width int, source_height int, width int, heigh
 	}
 	for row in 0 .. rows {
 		raster.fill_row(row, mode, mut cells)
-		encode_colors(mut cells, mode, depth)
-		write_cells(mut out, cells, mode, depth)
+		options.prepare_row(row, mode, mut cells)
+		write_cells(mut out, cells, mode, options.color_depth)
 		if mode.uses_color() {
 			out.write_string(reset)
 		}

@@ -12,6 +12,7 @@ pub enum ColorDepth {
 pub struct RenderOptions {
 pub:
 	color_depth ColorDepth
+	text        []Text
 }
 
 const cube_levels = [0, 95, 135, 175, 215, 255]!
