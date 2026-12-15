@@ -8,7 +8,7 @@ import v3d.font
 import v3d.image
 
 const fps = 30
-const frames = 600
+const frames = 750
 const usage = 'promo frame N FILE.png | promo sheet FILE.png SECONDS... | promo raw START END'
 const orange = v3d.Color{1, 0.47, 0.08}
 const hot = v3d.Color{1, 0.76, 0.32}
@@ -27,6 +27,7 @@ mut:
 	textures  map[string]v3d.Texture
 	keys      []Key
 	particles []Particle
+	graph     Graph
 }
 
 fn face(setting string, defaults []string) !font.Face {
@@ -60,6 +61,7 @@ fn movie(width int, height int) !Movie {
 		sans:    face('PROMO_SANS', sans)!
 		display: face('PROMO_TITLE', display)!
 		keys:    keyboard()
+		graph:   graph()!
 	}
 }
 
