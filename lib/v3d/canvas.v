@@ -43,10 +43,18 @@ pub fn (mut c Canvas) paint(x int, y int, rgb u32, alpha u8) {
 
 pub fn (mut c Canvas) rect(x int, y int, w int, h int, rgb u32, alpha u8) {
 	if w <= 0 || h <= 0 { return }
-	for row in math.max(y, 0) .. int(math.min(i64(c.height), i64(y) + h)) {
-		for col in math.max(x, 0) .. int(math.min(i64(c.width), i64(x) + w)) {
-			c.put(row * c.width + col, rgb, alpha)
-		}
+	left, top := math.max(x, 0), math.max(y, 0)
+	right := int(math.min(i64(c.width), i64(x) + w))
+	bottom := int(math.min(i64(c.height), i64(y) + h))
+	if left >= right || top >= bottom { return }
+	start := top * c.width + left
+	n := right - left
+	// Fill the first scanline once, then copy both planes in bulk.
+	for i in start .. start + n { c.put(i, rgb, alpha) }
+	for row in top + 1 .. bottom {
+		i := row * c.width + left
+		copy(mut c.rgb[3 * i..3 * (i + n)], c.rgb[3 * start..3 * (start + n)])
+		copy(mut c.alpha[i..i + n], c.alpha[start..start + n])
 	}
 }
 

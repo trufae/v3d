@@ -131,3 +131,17 @@ fn test_points_refresh_cached_footprints_and_keep_zero_radius_sharp() {
 		assert f.rgb()[41 * 3] == if r == 0 { 0 } else { int(255 * math.exp(-1 / (r * r)) + 0.5) }
 	}
 }
+
+fn test_canvas_rectangle_clips_and_copies_each_plane() {
+	mut c := v3d.new_canvas(4, 4)!
+	c.rect(-1, 1, 3, 99, 0xff8000, 128)
+	c.rect(10, 0, 10, 10, 0, 255)
+	t := c.take_texture()
+	for y in 0 .. 4 {
+		for x in 0 .. 4 {
+			filled := y > 0 && x < 2
+			assert t.coverage(x, y) == if filled { 128 } else { 0 }
+			assert t.sample(f32(x) / 4, f32(y) / 4).r == if filled { 1 } else { 0 }
+		}
+	}
+}
