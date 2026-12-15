@@ -21,6 +21,8 @@ mut:
 	pixels        []u8
 	bloom         []Color
 	scratch       []Color
+	point_radius  f32 = -1
+	point_weights [81]f32
 	mirror        &Frame = unsafe { nil }
 }
 

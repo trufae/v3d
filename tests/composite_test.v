@@ -119,3 +119,15 @@ fn test_composite_reuses_bilinear_spans_without_repeating_rows() {
 		}
 	}
 }
+
+fn test_points_refresh_cached_footprints_and_keep_zero_radius_sharp() {
+	mut f := v3d.new_frame(9, 9)!
+	for r in [f32(1), 0, 3, 1] {
+		f.begin(v3d.Camera{}, v3d.Color{})!
+		f.draw_point(v3d.vec3(0, 0, -1), r, v3d.Stroke{})
+		f.finish_linear(v3d.Grade{})
+		assert f.rgb()[40 * 3] == 255
+		assert f.rgb()[39 * 3] == f.rgb()[41 * 3]
+		assert f.rgb()[41 * 3] == if r == 0 { 0 } else { int(255 * math.exp(-1 / (r * r)) + 0.5) }
+	}
+}

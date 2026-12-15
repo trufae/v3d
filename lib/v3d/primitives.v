@@ -48,11 +48,25 @@ pub fn (mut f Frame) draw_point(point Vec3, radius f32, stroke Stroke) {
 		return
 	}
 	x, y := int(math.floor(p.x)), int(math.floor(p.y))
+	if r == 0 {
+		f.write_pixel(x, y, p.depth, stroke.color, stroke)
+		return
+	}
 	extent := int(math.ceil(r))
-	spread := math.max(f32(0.3), r * r)
+	// Particles generally share a radius. Cache one quadrant of the
+	// Gaussian footprint, including its center, up to the 8 pixel limit.
+	if f.point_radius != r {
+		f.point_radius = r
+		spread := math.max(f32(0.3), r * r)
+		for dy in 0 .. extent + 1 {
+			for dx in 0 .. extent + 1 {
+				f.point_weights[dy * 9 + dx] = f32(math.exp(-f64(dx * dx + dy * dy) / spread))
+			}
+		}
+	}
 	for dy in -extent .. extent + 1 {
 		for dx in -extent .. extent + 1 {
-			weight := f32(math.exp(-f64(dx * dx + dy * dy) / spread))
+			weight := f.point_weights[math.abs(dy) * 9 + math.abs(dx)]
 			f.write_pixel(x + dx, y + dy, p.depth, stroke.color.scale(weight), stroke)
 		}
 	}
