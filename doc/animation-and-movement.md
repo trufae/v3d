@@ -18,3 +18,8 @@ target, then pass their `sample(seconds)` results to `v3d.look_at`. Sampling
 outside the interval holds the closest endpoint. Apply `camera.bank(radians)`
 for a relative roll. For a single move, `a.lerp(b, v3d.progress(t, 0, 2,
 .in_out_cubic))` interpolates two vectors with acceleration and deceleration.
+
+For a path with sharp corners, construct `path := v3d.polyline(points)!`.
+`path.sample(0.5)` returns the halfway point by distance. Use the same
+fraction in `frame.draw_polyline(path, 0.5, 2, stroke)` to draw a line up
+to that point, preserving each corner.

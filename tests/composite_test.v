@@ -86,3 +86,20 @@ fn test_camera_roll_easing_and_natural_spline() {
 		assert false
 	}
 }
+
+fn test_polyline_follows_distance_including_short_segments() {
+	a, b, c := v3d.vec3(-1, 0, -2), v3d.vec3(0, 0, -2), v3d.vec3(0, 3, -2)
+	path := v3d.polyline([a, b, b, c])!
+	assert path.length == 4
+	assert path.sample(0.25) == b
+	assert path.sample(0.5) == v3d.vec3(0, 1, -2)
+	assert path.sample(2) == c
+	if _ := v3d.polyline([a, a]) {
+		assert false
+	}
+	mut f := v3d.new_frame(20, 20)!
+	f.begin(v3d.Camera{ lens: v3d.Lens{ fov: 90 } }, v3d.Color{})!
+	f.draw_polyline(path, 0.5, 1, object_id: 5)
+	assert f.pick(10, 6)?.object_id == 5
+	assert f.pick(10, 2) == none
+}
