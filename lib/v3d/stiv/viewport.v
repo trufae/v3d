@@ -32,22 +32,29 @@ pub:
 	background u32
 }
 
+fn (mode Mode) text_color(rgb u32) u32 {
+	if mode == .blocks_gray {
+		return block_rgb([u8(rgb >> 16), u8(rgb >> 8), u8(rgb)]!, true)
+	}
+	return rgb
+}
+
 fn (options &RenderOptions) prepare_row(row int, mode Mode, mut cells []Cell) {
 	for label in options.text {
 		if label.row != row || label.column >= cells.len || label.column <= -label.text.len {
 			continue
 		}
+		mut colors := [2]u32{}
+		if mode.uses_color() {
+			colors[1] = mode.text_color(label.foreground)
+			if mode.uses_background() {
+				colors[0] = mode.text_color(label.background)
+			}
+		}
 		for i := math.max(0, -label.column); i < label.text.len && label.column + i < cells.len; i++ {
 			ch := label.text[i]
 			glyph := if ch >= 32 && ch <= 126 { rune(ch) } else { `?` }
-			mut cell := Cell{ glyph: glyph }
-			if mode.uses_color() {
-				cell.colors[1] = label.foreground
-				if mode.uses_background() {
-					cell.colors[0] = label.background
-				}
-			}
-			cells[label.column + i] = cell
+			cells[label.column + i] = Cell{glyph, colors}
 		}
 	}
 	encode_colors(mut cells, mode, options.color_depth)

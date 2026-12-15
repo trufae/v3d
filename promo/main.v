@@ -11,20 +11,31 @@ const fps = 30
 const frames = 900
 const usage = 'Play the radare2 animation in your terminal
 
-  ./promo             Play the 30-second loop in color ASCII
-  ./promo --mono      Play in plain ASCII
-  ./promo --256       Use the ANSI 256-color palette
+  ./promo                 Play the 30-second loop in color ASCII
+  ./promo blocks          Play with colored half blocks
+  ./promo braille         Play with colored Braille dots
+  ./promo --256 blocks    Use the ANSI 256-color palette
 
-Press Space to pause or resume, Left/Right to seek one second,
-R to restart, H to toggle the controls, and Q or Esc to quit.
+Choose a display mode
+  ascii-color   ascii-bg      ascii        Color, background, or plain ASCII
+  braille       fg            mono         Color, foreground, or plain Braille
+  blocks        gray-blocks                Color or grayscale half blocks
+
+While playing
+  M or 8   Switch between ASCII, blocks, and Braille
+  7        Toggle background color or grayscale blocks
+  9        Cycle color depth
+  Space    Pause or resume      Left/Right    Seek one second
+  R        Restart              H             Hide or show controls
+  Q / Esc  Quit
 
 Optional exports
-  ./promo --once [N]                 Print one ASCII frame (default 142)
+  ./promo --once [MODE] [N]          Print one terminal frame (default 142)
   ./promo frame N FILE.png           Save a still image
   ./promo sheet FILE.png SECONDS...  Save a contact sheet
   ./promo raw START END              Stream RGB24, excluding END
 
-Frames run from 0 to 899 at 30 fps. Redirected playback prints one ASCII frame.'
+Frames run from 0 to 899 at 30 fps. Redirected playback prints one frame.'
 const orange = v3d.Color{1, 0.47, 0.08}
 const hot = v3d.Color{1, 0.76, 0.32}
 const white = u32(0xf4f4f4)

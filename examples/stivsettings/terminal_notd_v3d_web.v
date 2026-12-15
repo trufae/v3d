@@ -4,6 +4,26 @@ import math
 import time
 import v3d.stiv
 
+// Use the same command-line names in every STIV viewer.
+pub const modes = {
+	'braille':     stiv.Mode.braille
+	'fg':          stiv.Mode.braille_foreground
+	'mono':        stiv.Mode.braille_mono
+	'ascii':       stiv.Mode.ascii
+	'ascii-color': stiv.Mode.ascii_color
+	'ascii-bg':    stiv.Mode.ascii_background
+	'blocks':      stiv.Mode.blocks
+	'gray-blocks': stiv.Mode.blocks_gray
+}
+
+pub fn (settings &Settings) mode_name() string {
+	mode := settings.mode()
+	for name, value in modes {
+		if value == mode { return name }
+	}
+	return mode.str()
+}
+
 pub fn from_mode(mode stiv.Mode, depth stiv.ColorDepth) Settings {
 	color := if mode in [.braille_mono, .ascii] {
 		TerminalColor.monochrome

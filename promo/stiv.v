@@ -1,5 +1,6 @@
 module main
 
+import examples.stivsettings
 import examples.termkeys
 import math
 import os
@@ -13,40 +14,60 @@ import v3d.stiv
 const preview_width = 320
 const preview_height = 180
 
+struct PlayOptions {
+mut:
+	mode  stiv.Mode = .ascii_color
+	depth stiv.ColorDepth
+	still bool
+	index int = 142
+}
+
+fn play_options(args []string, interactive bool) !PlayOptions {
+	mut opts := PlayOptions{ still: !interactive }
+	mut name := ''
+	mut number := ''
+	mut i := if args.len > 0 && args[0] == 'stiv' { 1 } else { 0 }
+	for ; i < args.len; i++ {
+		arg := args[i]
+		match arg {
+			'--256' { opts.depth = .ansi256 }
+			'--once' { opts.still = true }
+			else {
+				if opts.still && arg.len > 0 && arg[0].is_digit() && number == '' {
+					number = arg
+					continue
+				}
+				if name != '' { return error('Choose one display mode. See ${os.args[0]} --help.') }
+				if arg == '--mode' {
+					i++
+					name = args[i] or { return error('Expected a mode after --mode, e.g. blocks') }
+				} else {
+					name = if arg == '--mono' { 'ascii' } else { arg }
+				}
+			}
+		}
+	}
+	if number != '' { opts.index = index_of(number, frames - 1)! }
+	if name != '' {
+		opts.mode = stivsettings.modes[name] or {
+			return error('Unknown mode "${name}". Choose ${stivsettings.modes.keys().join(', ')}.')
+		}
+	} else if opts.depth != .ansi256 && (opts.still || os.getenv('NO_COLOR') != '') {
+		opts.mode = .ascii
+	}
+	return opts
+}
+
 fn play(args []string) ! {
-	flags := if args.len > 0 && args[0] == 'stiv' { args[1..] } else { args }
-	mut mode := if os.getenv('NO_COLOR') != '' { stiv.Mode.ascii } else { stiv.Mode.ascii_color }
-	mut depth := stiv.ColorDepth.truecolor
-	mut still := os.is_atty(0) <= 0 || os.is_atty(1) <= 0 || os.getenv('TERM') == 'dumb'
-	mut index := 142
-	match flags[0] or { '' } {
-		'' {}
-		'--mono' { mode = .ascii }
-		'--256' { depth = .ansi256 }
-		'--once' {
-			still = true
-			if flags.len == 2 { index = index_of(flags[1], frames - 1)! }
-		}
-		else {
-			return error('Unknown option "${flags[0]}". Run ${os.args[0]} --help for playback controls.')
-		}
-	}
-	if flags.len > 1 && !(flags.len == 2 && flags[0] == '--once') {
-		return error('Too many arguments. Run ${os.args[0]} --help for playback controls.')
-	}
+	opts := play_options(args, os.is_atty(0) > 0 && os.is_atty(1) > 0 && os.getenv('TERM') != 'dumb')!
 	mut viewer := &Player{
-		movie: movie(preview_width, preview_height)!
-		mode:  mode
-		depth: depth
+		movie:    movie(preview_width, preview_height)!
+		settings: stivsettings.from_mode(opts.mode, opts.depth)
 	}
 	columns, rows := term.get_terminal_size()
-	if still {
+	if opts.still {
 		area := preview_area(columns, rows)!
-		viewer.movie.render_ascii(index, area)
-		print(stiv.render_scaled(viewer.movie.frame.rgb(), preview_width, preview_height,
-			area.columns, area.rows * 2, .ascii,
-			text: viewer.movie.captions.lines
-		)!)
+		print(viewer.movie.terminal_frame(opts, area)!)
 		return
 	}
 	viewer.terminal = tui.init(
@@ -104,8 +125,7 @@ mut:
 	keys          termkeys.Keys
 	movie         Movie
 	screen        stiv.Screen
-	mode          stiv.Mode
-	depth         stiv.ColorDepth
+	settings      stivsettings.Settings
 	clock         Playback
 	columns       int
 	rows          int
@@ -133,11 +153,13 @@ fn player_event(event &tui.Event, data voidptr) {
 	}
 	now := time.sys_mono_now()
 	for code in presses {
-		if code in [.space, .h] && !v.keys.down(code, now) { continue }
-		if code == .h {
-			v.hide_controls = !v.hide_controls
-		} else {
-			v.clock.control(code, now)
+		if code in [.space, .h, .m, ._7, ._8, ._9] && !v.keys.down(code, now) { continue }
+		match code {
+			.h { v.hide_controls = !v.hide_controls }
+			.m { v.settings.adjust(._8) }
+			._7, ._8, ._9 { v.settings.adjust(code) }
+			.space, .left, .right, .r { v.clock.control(code, now) }
+			else { continue }
 		}
 		v.last = -1
 	}
@@ -163,9 +185,9 @@ fn (mut v Player) draw() ! {
 		v.screen.invalidate()
 	}
 	area := preview_area(columns, rows)!
-	v.movie.render_ascii(index, area)
-	patch := v.screen.update_frame(v.movie.frame, area, v.mode,
-		color_depth: v.depth
+	v.movie.render_terminal(index, area)
+	patch := v.screen.update_frame(v.movie.frame, area, v.settings.mode(),
+		color_depth: v.settings.color_depth()
 		text:        v.movie.captions.lines
 	)!
 	v.terminal.write('\x1b[?2026h')
@@ -176,7 +198,8 @@ fn (mut v Player) draw() ! {
 		v.terminal.write('\x1b[K')
 		if !v.hide_controls {
 			action := if v.clock.paused { 'play' } else { 'pause' }
-			line := 'radare2  0:${index / fps:02}/0:30  Q quit  Space ${action}  Left/Right seek  R restart  H hide'
+			title := if columns > 90 { 'radare2  ' } else { '' }
+			line := '${title}0:${index / fps:02}/0:30  Q quit  M mode [${v.settings.mode_name()}]  Space ${action}  <- -> seek  R restart  H hide'
 			v.terminal.set_cursor_position(1 + math.max(0, (columns - line.len) / 2), rows)
 			v.terminal.write(line[..math.min(columns - 1, line.len)])
 		}
@@ -186,7 +209,17 @@ fn (mut v Player) draw() ! {
 	v.last = index
 }
 
-fn (mut p Movie) render_ascii(index int, area stiv.Viewport) {
+fn (mut p Movie) terminal_frame(opts PlayOptions, area stiv.Viewport) !string {
+	p.render_terminal(opts.index, area)
+	scale := opts.mode.cell_width()
+	return stiv.render_scaled(p.frame.rgb(), p.frame.width, p.frame.height, area.columns * scale,
+		area.rows * scale * 2, opts.mode,
+		color_depth: opts.depth
+		text:        p.captions.lines
+	)
+}
+
+fn (mut p Movie) render_terminal(index int, area stiv.Viewport) {
 	p.captions.columns, p.captions.rows = area.columns, area.rows
 	p.render(index)
 }

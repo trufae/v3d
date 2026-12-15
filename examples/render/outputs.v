@@ -3,6 +3,7 @@ module main
 import strconv
 
 $if v3d_stiv ? {
+	import examples.stivsettings
 	import os
 	import term
 	import v3d.stiv
@@ -34,17 +35,8 @@ $if v3d_stiv ? {
 		if params.len > 2 {
 			return error(usage)
 		}
-		mode := match params[0] or { 'braille' } {
-			'braille' { stiv.Mode.braille }
-			'fg' { stiv.Mode.braille_foreground }
-			'mono' { stiv.Mode.braille_mono }
-			'ascii' { stiv.Mode.ascii }
-			'ascii-color' { stiv.Mode.ascii_color }
-			'ascii-bg' { stiv.Mode.ascii_background }
-			'blocks' { stiv.Mode.blocks }
-			'gray-blocks' { stiv.Mode.blocks_gray }
-			else { return error(usage) }
-		}
+		name := params[0] or { 'braille' }
+		mode := stivsettings.modes[name] or { return error(usage) }
 		seconds := if params.len == 2 { strconv.atof64(params[1])! } else { 0.0 }
 		if flag != '--once' {
 			if os.is_atty(0) > 0 && os.is_atty(1) > 0 && os.getenv('TERM') != 'dumb' {

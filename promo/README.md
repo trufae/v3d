@@ -20,22 +20,49 @@ v -prod -o promo .
 
 You can also build and play in one step with `v -prod run .`.
 
+### Choose the STIV renderer
+
+```sh
+./promo blocks
+./promo braille
+./promo --256 ascii-bg
+```
+
+Press **M** while playing or paused to switch between ASCII, half blocks
+and Braille. The bottom line shows the current mode. You can also launch
+any of the eight modes directly, e.g. `./promo stiv gray-blocks`.
+
+| Mode | Appearance |
+| --- | --- |
+| `ascii-color` | Colored ASCII on the terminal background (default) |
+| `ascii-bg` | ASCII with foreground and background colors |
+| `ascii` | Plain ASCII |
+| `blocks` | Colored upper and lower half blocks |
+| `gray-blocks` | Grayscale half blocks |
+| `braille` | Braille dots with foreground and background colors |
+| `fg` | Colored Braille on the terminal background |
+| `mono` | Monochrome Braille |
+
 The 30-second animation loops until you quit. Enlarge the terminal for
 more detail. The picture stays centered when the window changes size.
 
 | Key | Action |
 | --- | --- |
+| M / 8 | Cycle ASCII, blocks and Braille |
+| 7 | Toggle the background, or grayscale in block mode |
+| 9 | Cycle truecolor, ANSI 256 and, for ASCII and Braille, monochrome |
 | Space | Pause or resume |
 | Left / Right | Seek backward or forward one second |
 | R | Restart and play |
 | H | Hide or show the controls |
 | Q / Esc / Ctrl+C | Quit |
 
-Use `./promo --mono` for plain ASCII or `./promo --256` for terminals
-with a limited palette. Setting `NO_COLOR` also selects monochrome.
+Use `--256` for terminals with a limited palette. Setting `NO_COLOR`
+selects plain ASCII by default. An explicit mode overrides this.
 Use `./promo --help` for a quick reference.
-Redirecting input or output prints one plain ASCII frame, as does
-`./promo --once`. Choose a frame with `./promo --once 390`.
+Redirecting input or output prints one frame, as does `./promo --once`.
+Single frames default to plain ASCII. Choose a mode and frame number
+with `./promo --once blocks 390`.
 
 ## Export images or video
 
