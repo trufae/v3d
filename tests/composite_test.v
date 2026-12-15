@@ -103,3 +103,19 @@ fn test_polyline_follows_distance_including_short_segments() {
 	assert f.pick(10, 6)?.object_id == 5
 	assert f.pick(10, 2) == none
 }
+
+fn test_composite_reuses_bilinear_spans_without_repeating_rows() {
+	mut layer := v3d.new_frame(2, 2)!
+	layer.filter(fn (x int, y int, _ v3d.Color) v3d.Color { return v3d.color(x, y, 0) })
+	mut dst := v3d.new_frame(4, 4)!
+	dst.composite(layer, v3d.Blend{})
+	dst.finish_linear(v3d.Grade{})
+	values := [u8(0), 64, 191, 255]
+	for y in 0 .. 4 {
+		for x in 0 .. 4 {
+			i := (y * 4 + x) * 3
+			assert dst.rgb()[i] == values[x]
+			assert dst.rgb()[i + 1] == values[y]
+		}
+	}
+}

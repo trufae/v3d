@@ -18,15 +18,45 @@ pub fn (mut f Frame) filter(effect fn (int, int, Color) Color) {
 pub fn (mut f Frame) composite(layer &Frame, blend Blend) {
 	if layer.width == 0 || f.width == 0 { return }
 	opacity := math.min(f32(1), positive(blend.opacity))
+	if opacity == 0 { return }
 	sx, sy := f32(layer.width) / f.width, f32(layer.height) / f.height
 	keep := if blend.additive { f32(1) } else { 1 - opacity }
 	tint := blend.tint.scale(opacity)
-	for y in 0 .. f.height {
-		for x in 0 .. f.width {
-			p := layer.lookup((f32(x) + 0.5) * sx - 0.5, (f32(y) + 0.5) * sy - 0.5)
-			i := y * f.width + x
-			f.colors[i] = f.colors[i].scale(keep) + p.multiply(tint)
+	if f.width == layer.width && f.height == layer.height {
+		for i, mut pixel in f.colors {
+			pixel = pixel.scale(keep) + layer.colors[i].multiply(tint)
 		}
+		return
+	}
+	// Each row of a small glow or reflection buffer contributes to many
+	// output rows. Stretch it horizontally just once and reuse both spans.
+	mut above := []Color{len: f.width}
+	mut below := []Color{len: f.width}
+	mut last := -2
+	for y in 0 .. f.height {
+		v := f32(math.clamp((f32(y) + 0.5) * sy - 0.5, 0, layer.height - 1))
+		row := int(v)
+		if row != last {
+			if row == last + 1 {
+				unsafe { above, below = below, above } // Swap two disjoint buffers without copying.
+			} else {
+				layer.stretch_row(row, sx, mut above)
+			}
+			layer.stretch_row(math.min(row + 1, layer.height - 1), sx, mut below)
+			last = row
+		}
+		for x, mut pixel in f.colors[y * f.width..(y + 1) * f.width] {
+			p := above[x].mix(below[x], v - row)
+			pixel = pixel.scale(keep) + p.multiply(tint)
+		}
+	}
+}
+
+fn (f &Frame) stretch_row(y int, scale f32, mut out []Color) {
+	for x, mut pixel in out {
+		u := f32(math.clamp((f32(x) + 0.5) * scale - 0.5, 0, f.width - 1))
+		i := int(u)
+		pixel = f.colors[y * f.width + i].mix(f.colors[y * f.width + math.min(i + 1, f.width - 1)], u - i)
 	}
 }
 
