@@ -58,11 +58,12 @@ pub fn (mut f Frame) draw_scene(scene &Scene, options RenderOptions) ! {
 		f.triangles = []int{}
 	}
 	mut context := scene.render_context(f.view, options)
-	if options.shadows || options.reflections {
-		context.ray_scene = build_ray_scene(scene, options, false)
-	}
-	if options.shadows {
-		context.ray_scene.prepare_shadows(context.lights)
+	if options.shadows || (options.reflections && scene.objects.any(it.material.reflection.mode == .scene
+		&& it.material.reflection.amount() > 0)) {
+		f.rays.update(scene, options, context.lights)
+		context.ray_scene = f.rays
+	} else {
+		f.rays = RayScene{}
 	}
 	if options.reflections {
 		context.mirror = f.render_mirror(scene, context, options)!

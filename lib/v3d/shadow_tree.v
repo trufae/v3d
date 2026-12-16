@@ -18,10 +18,17 @@ mut:
 }
 
 fn (mut s RayScene) prepare_shadows(lights []Light) {
-	mut bounds := []Aabb{cap: s.triangles.len}
-	for t in s.triangles {
-		a, b, c := t.a.position, t.b.position, t.c.position
-		bounds << Aabb{a.min(b).min(c), a.max(b).max(c)}
+	s.blockers.clear()
+	s.shadow_tree.clear()
+	s.shadow_roots.clear()
+	mut bounds := [][]Aabb{cap: s.objects.len}
+	for obj in s.objects {
+		mut boxes := []Aabb{cap: obj.triangles.len}
+		for t in obj.triangles {
+			a, b, c := t.a.position, t.b.position, t.c.position
+			boxes << Aabb{a.min(b).min(c), a.max(b).max(c)}
+		}
+		bounds << boxes
 	}
 	for light in lights {
 		start := s.blockers.len
@@ -30,9 +37,9 @@ fn (mut s RayScene) prepare_shadows(lights []Light) {
 			if obj.material.no_shadow || !light.reaches(obj.bounds) {
 				continue
 			}
-			for j in obj.start .. obj.end {
-				if light.reaches(bounds[j]) {
-					s.blockers << ShadowTriangle{bounds[j], j, i}
+			for j, box in bounds[i] {
+				if light.reaches(box) {
+					s.blockers << ShadowTriangle{box, j, i}
 				}
 			}
 		}
@@ -146,7 +153,7 @@ fn (s &RayScene) occluded(light int, ray Ray, limit f32) bool {
 		}
 		for j in node.start .. node.end {
 			blocker := &s.blockers[j]
-			t := s.triangles[blocker.triangle]
+			t := s.objects[blocker.object].triangles[blocker.triangle]
 			weights, _ := ray.intersect(t, limit) or { continue }
 			if !s.objects[blocker.object].cutout(t, weights) {
 				return true

@@ -63,7 +63,7 @@ clean:
 render: build/$(BACKEND)
 
 check:
-	$(V) test tests examples/flight examples/native lib/v3d/font lib/v3d/image lib/v3d/stiv
+	$(V) test tests lib/v3d/ray_cache_test.v examples/flight examples/native lib/v3d/font lib/v3d/image lib/v3d/stiv
 
 native: build/native
 	./build/native

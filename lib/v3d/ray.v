@@ -20,7 +20,8 @@ struct RaySlab {
 struct RayScene {
 mut:
 	objects      []RayMesh
-	triangles    []Triangle
+	lights       []Light
+	shadows_ready bool
 	blockers     []ShadowTriangle
 	shadow_tree  []ShadowNode
 	shadow_roots [][2]int
@@ -28,8 +29,9 @@ mut:
 
 struct RayMesh {
 	bounds      Aabb
-	start       int
-	end         int
+	triangles   []Triangle
+	source      Mesh
+	transform   Transform
 	material    Material
 	id          u32
 	shadow_only bool
@@ -53,43 +55,71 @@ struct RayHit {
 	index    int
 }
 
-fn build_ray_scene(scene &Scene, options RenderOptions, query bool) RayScene {
-	mut trace_geometry := query || options.shadows
-	for obj in scene.objects {
-		if obj.material.reflection.mode == .scene && obj.material.reflection.amount() > 0 {
-			trace_geometry = true
-			break
-		}
-	}
-	if !trace_geometry {
-		return RayScene{}
-	}
-	mut rays := RayScene{
-		objects: []RayMesh{cap: scene.objects.len + scene.shadow_objects.len}
-	}
-	for obj in scene.objects {
-		rays.add_object(&obj, options, false)
-	}
-	if options.shadows {
-		for obj in scene.shadow_objects {
-			rays.add_object(&obj, options, true)
-		}
-	}
-	return rays
-}
-
-fn (mut s RayScene) add_object(obj &Object, options RenderOptions, shadow_only bool) {
-	local := obj.mesh.bounds() or { return }
+fn ray_mesh(obj &Object, options RenderOptions, shadow_only bool) RayMesh {
+	local := obj.mesh.bounds() or { return RayMesh{} }
 	pose := obj.transform.pose()
 	bounds := pose.bounds(local)
-	if !bounds.min.finite() || !bounds.max.finite() {
-		return
+	if !bounds.min.finite() || !bounds.max.finite() { return RayMesh{} }
+	triangles := []Triangle{len: obj.mesh.triangle_count(), init: pose.triangle(obj.mesh.triangle(index))}
+	return RayMesh{
+		bounds: bounds
+		triangles: triangles
+		transform: obj.transform
+		material: options.material(obj.material)
+		id: obj.id
+		shadow_only: shadow_only
 	}
-	start := s.triangles.len
-	for i in 0 .. obj.mesh.triangle_count() {
-		s.triangles << pose.triangle(obj.mesh.triangle(i))
+}
+
+fn (m &Mesh) same_geometry(other &Mesh) bool {
+	return m.vertices.data == other.vertices.data && m.indices.data == other.indices.data
+		&& m.triangles == other.triangles
+}
+
+// A frame retains one slot per object in the previous draw. Compare public
+// triangle data against a snapshot, since a caller can reuse its backing array.
+// Indexed buffers are private and immutable.
+fn (mut s RayScene) update(scene &Scene, options RenderOptions, lights []Light) {
+	count := scene.objects.len + if options.shadows { scene.shadow_objects.len } else { 0 }
+	if count != s.objects.len {
+		s.shadows_ready = false
+		if count < s.objects.len {
+			s.objects.trim(count)
+		}
 	}
-	s.objects << RayMesh{bounds, start, s.triangles.len, options.material(obj.material), obj.id, shadow_only}
+	for i in 0 .. count {
+		shadow_only := i >= scene.objects.len
+		obj := if shadow_only { &scene.shadow_objects[i - scene.objects.len] } else { &scene.objects[i] }
+		if i < s.objects.len {
+			old := &s.objects[i]
+			if old.transform == obj.transform && old.source.same_geometry(&obj.mesh) && old.triangles.len > 0 {
+				if old.material.no_shadow != obj.material.no_shadow { s.shadows_ready = false }
+				s.objects[i] = RayMesh{
+					...old
+					material: options.material(obj.material)
+					id: obj.id
+					shadow_only: shadow_only
+				}
+				continue
+			}
+		}
+		s.shadows_ready = false
+		fresh := ray_mesh(obj, options, shadow_only)
+		slot := RayMesh{
+			...fresh
+			source: Mesh{ ...obj.mesh, triangles: obj.mesh.triangles.clone() }
+		}
+		if i == s.objects.len {
+			s.objects << slot
+		} else {
+			s.objects[i] = slot
+		}
+	}
+	if options.shadows && (!s.shadows_ready || s.lights != lights) {
+		s.prepare_shadows(lights)
+		s.lights = lights.clone()
+		s.shadows_ready = true
+	}
 }
 
 fn (c &RenderContext) light_blocked(index int, light Light, point Vec3) bool {
@@ -111,14 +141,13 @@ fn (s &RayScene) trace(ray Ray, max_distance f32) ?RayHit {
 		if obj.shadow_only || !ray.crosses(obj.bounds, closest) {
 			continue
 		}
-		for i in obj.start .. obj.end {
-			t := s.triangles[i]
+		for i, t in obj.triangles {
 			weights, distance := ray.intersect(t, closest) or { continue }
 			if obj.cutout(t, weights) {
 				continue
 			}
 			closest = distance
-			hit = RayHit{t, obj.material, weights, distance, obj.id, i - obj.start}
+			hit = RayHit{t, obj.material, weights, distance, obj.id, i}
 		}
 	}
 	return hit
@@ -186,7 +215,7 @@ pub fn (s &Scene) raycast(ray Ray, max_distance f32) ?RaycastHit {
 	dir := ray.direction.normalized()
 	if !ray.origin.finite() || dir == (Vec3{}) || !math.is_finite(max_distance)
 		|| max_distance <= min_ray_distance { return none }
-	rays := build_ray_scene(s, RenderOptions{}, true)
+	rays := RayScene{ objects: s.objects.map(ray_mesh(&it, RenderOptions{}, false)) }
 	hit := rays.trace(Ray{ray.origin, dir}, max_distance) or { return none }
 	t := hit.triangle
 	f := fragment_at(t.a, t.b, t.c, hit.weights, hit.distance, hit.id)

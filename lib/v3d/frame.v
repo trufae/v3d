@@ -10,6 +10,7 @@ pub:
 	width  int
 	height int
 mut:
+	rays          RayScene
 	view          View
 	planes        [6]Plane
 	background    Color
