@@ -44,17 +44,19 @@ fn (mut f Frame) apply_fog_volumes(volumes []FogVolume) {
 	for y in 0 .. f.height {
 		vertical := view.up.scale((view.center_y - (f32(y) + 0.5)) / view.focal)
 		for x in 0 .. f.width {
-			ray := (view.forward + vertical + view.right.scale((f32(x) + 0.5 - view.center_x) / view.focal)).normalized()
+			horizontal := view.right.scale((f32(x) + 0.5 - view.center_x) / view.focal)
+			ray := if view.orthographic { view.forward } else { (view.forward + vertical + horizontal).normalized() }
 			at := y * f.width + x
 			limit := math.min(f.depths[at], view.far) / ray.dot(view.forward)
 			mut total := f32(0)
 			mut tint := Color{}
 			for sphere in spheres {
-				along := sphere.offset.dot(ray)
+				offset := if view.orthographic { sphere.offset - vertical - horizontal } else { sphere.offset }
+				along := offset.dot(ray)
 				if along + sphere.radius <= 0 || along - sphere.radius >= limit {
 					continue
 				}
-				perpendicular := sphere.offset - ray.scale(along)
+				perpendicular := offset - ray.scale(along)
 				chord := sphere.radius_sq - perpendicular.dot(perpendicular)
 				if chord <= 0 { continue }
 				half := math.sqrtf(chord)

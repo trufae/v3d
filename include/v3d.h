@@ -436,6 +436,14 @@ bool v3d_mesh_bounds(const v3d_mesh *mesh, v3d_aabb *out);
 size_t v3d_mesh_triangle_count(const v3d_mesh *mesh);
 bool v3d_mesh_triangle_at(const v3d_mesh *mesh, size_t index, v3d_triangle *out);
 
+/* Orthographic height is a positive vertical span in world units. */
+bool v3d_frame_begin_ortho(v3d_frame *frame, const v3d_camera *camera, float span, v3d_color background);
+bool v3d_frame_render_ortho(v3d_frame *frame, const v3d_scene *scene, const v3d_camera *camera,
+                            float span, const v3d_render_options_v2 *options);
+bool v3d_camera_ray_ortho(const v3d_camera *camera, float span, int32_t width, int32_t height,
+                         float x, float y, v3d_ray *out);
+v3d_frustum *v3d_frustum_new_ortho(const v3d_camera *camera, float span, int32_t width, int32_t height);
+
 #ifdef __cplusplus
 }
 #endif

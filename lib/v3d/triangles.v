@@ -53,7 +53,7 @@ fn clip_polygon(mut vertices [clipped_capacity]ClipVertex, count int, plane Plan
 
 pub fn (mut f Frame) draw_triangle(triangle Triangle, material Material, object_id u32) {
 	if f.collect_stats { f.stats.draw_calls++ }
-	context := RenderContext{ eye: f.view.eye, background: f.background }
+	context := RenderContext{ eye: f.view.eye, background: f.background, parallel: if f.view.orthographic { f.view.forward } else { Vec3{} } }
 	surface := new_surface(material, object_id)
 	f.draw_surface(triangle, &surface, &context)
 }
@@ -109,7 +109,7 @@ fn (mut f Frame) draw_surface(t Triangle, surface &Surface, context &RenderConte
 	mut points := [clipped_capacity]ScreenVertex{}
 	for i in 0 .. count {
 		p := f.view.screen(vertices[i].view) or { return }
-		points[i] = ScreenVertex{vertices[i].vertex, p, 1.0 / p.depth}
+		points[i] = ScreenVertex{vertices[i].vertex, p, if f.view.orthographic { f32(1) } else { 1.0 / p.depth }}
 	}
 	tangents := if context.depth_only {
 		TangentFrame{}
@@ -181,7 +181,9 @@ fn (mut f Frame) raster_region(a ScreenVertex, b ScreenVertex, c ScreenVertex, a
 				|| (wc == 0 && !owns_edge(pa, pb, area))) { continue }
 			perspective := vec3(wa * a.inv_z, wb * b.inv_z, wc * c.inv_z)
 			inv_sum := 1 / (perspective.x + perspective.y + perspective.z)
-			depth := (wa + wb + wc) * inv_sum
+			depth := if f.view.orthographic {
+				(wa * pa.depth + wb * pb.depth + wc * pc.depth) * inv_sum
+			} else { (wa + wb + wc) * inv_sum }
 			at := y * f.width + x
 			if depth >= f.depths[at] || (context.visible_depths.len > 0
 				&& depth > context.visible_depths[at]) {

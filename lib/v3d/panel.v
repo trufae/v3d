@@ -40,6 +40,12 @@ pub fn (mut f Frame) draw_sprite(tex &Texture, x f32, y f32, width f32, height f
 	center := vec3(x - view.center_x, view.center_y - y, view.focal)
 	right := vec3(width * 0.5, 0, 0)
 	up := vec3(0, math.cosf(tilt), -math.sinf(tilt)).scale(height * 0.5)
+	if view.orthographic {
+		mid := vec3(center.x / view.focal, center.y / view.focal, view.near + (view.far-view.near)*0.5)
+		h, v := right.scale(1/view.focal), vec3(0,up.y/view.focal,0)
+		f.panel_view(tex, [mid-h+v,mid+h+v,mid+h-v,mid-h-v]!, Blend{...blend,ignore_depth:true})
+		return
+	}
 	// Keep the anchor fixed during rotation, including off-axis captions.
 	shear := vec3(center.x, center.y, 0).scale(up.z / view.focal)
 	v := up + shear
@@ -79,7 +85,9 @@ fn (mut f Frame) panel_view(tex &Texture, corners [4]Vec3, blend Blend) {
 		top = math.min(top, p.y)
 		bottom = math.max(bottom, p.y)
 		v := poly[i].vertex
-		attrs[i] = vec3(v.u * tex.width, v.v * tex.height, 1).scale(1 / p.depth)
+		attrs[i] = if f.view.orthographic { vec3(v.u*tex.width,v.v*tex.height,p.depth) } else {
+			vec3(v.u * tex.width, v.v * tex.height, 1).scale(1 / p.depth)
+		}
 	}
 	for y in span_start(top, f.height) .. span_start(bottom, f.height) {
 		py := f32(y) + 0.5
@@ -103,9 +111,10 @@ fn (mut f Frame) panel_view(tex &Texture, corners [4]Vec3, blend Blend) {
 			at := y * f.width + x
 			uv := a + step.scale(f32(x) + 0.5 - left)
 			if uv.z <= 0 { continue }
-			depth := 1 / uv.z
+			factor := if f.view.orthographic { f32(1) } else { 1 / uv.z }
+			depth := if f.view.orthographic { uv.z } else { factor }
 			if !blend.ignore_depth && depth > f.depths[at] { continue }
-			color, alpha := tex.filtered(uv.x * depth - 0.5, uv.y * depth - 0.5)
+			color, alpha := tex.filtered(uv.x * factor - 0.5, uv.y * factor - 0.5)
 			keep := if blend.additive { f32(1) } else { 1 - alpha * opacity }
 			f.colors[at] = f.colors[at].scale(keep) + color.multiply(blend.tint).scale(opacity)
 		}

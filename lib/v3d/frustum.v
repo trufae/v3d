@@ -47,6 +47,11 @@ fn (v View) planes() [6]Plane {
 	horizontal := v.center_x / v.focal
 	above := v.center_y / v.focal
 	below := (2 * v.half_height - v.center_y) / v.focal
+	if v.orthographic {
+		return [Plane{vec3(0, 0, 1), -v.near}, Plane{vec3(0, 0, -1), v.far},
+			Plane{vec3(1,0,0),horizontal}, Plane{vec3(-1,0,0),horizontal},
+			Plane{vec3(0,1,0),below}, Plane{vec3(0,-1,0),above}]!
+	}
 	return [Plane{vec3(0, 0, 1), -v.near}, Plane{vec3(0, 0, -1), v.far},
 		Plane{vec3(1, 0, horizontal), 0}, Plane{vec3(-1, 0, horizontal), 0},
 		Plane{vec3(0, 1, below), 0}, Plane{vec3(0, -1, above), 0}]!
@@ -60,6 +65,11 @@ fn (f &Frame) frustum_outcode(point Vec3) u8 {
 
 @[inline]
 fn outcode(planes [6]Plane, point Vec3) u8 {
+	if planes[2].normal.z == 0 {
+		return u8(point.z < -planes[0].offset) | (u8(point.z > planes[1].offset) << 1) |
+			(u8(point.x < -planes[2].offset) << 2) | (u8(point.x > planes[3].offset) << 3) |
+			(u8(point.y < -planes[4].offset) << 4) | (u8(point.y > planes[5].offset) << 5)
+	}
 	x := f64(planes[2].normal.z) * point.z
 	bottom := f64(planes[4].normal.z) * point.z
 	top := f64(planes[5].normal.z) * point.z

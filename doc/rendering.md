@@ -310,3 +310,10 @@ area-weighted normals at identical positions, including UV seams.
 preserves triangle order. These operations produce direct triangles from
 either storage format. Use `transformed(t)` to bake a transform and
 `bounds()` to recalculate the local box. Inputs stay unchanged.
+
+## Orthographic cameras
+
+Set `Lens{ortho_height: 4}` to show four world units vertically.
+Zero keeps perspective. Aspect ratio sets the horizontal span. The near
+and far planes and vertical shift apply in both modes. Parallel picking
+rays start on the camera plane at the requested screen position.

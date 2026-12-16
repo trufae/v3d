@@ -760,7 +760,23 @@ static void test_mesh_ops(void) {
     v3d_mesh_free(m);
 }
 
+static void test_orthographic(void) {
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,4}, origin);
+    v3d_frame *f = v3d_frame_new(64, 64);
+    v3d_scene *s = v3d_scene_new();
+    v3d_ray ray;
+    v3d_projection p;
+    assert(!v3d_frame_begin_ortho(f, &c, 0, black));
+    assert(v3d_frame_render_ortho(f, s, &c, 4, NULL));
+    assert(v3d_frame_project(f, unit, &p) && p.x == 48 && p.y == 16);
+    assert(v3d_camera_ray_ortho(&c, 4, 64, 64, 48, 16, &ray) && ray.origin.x == 1);
+    v3d_frustum *fr = v3d_frustum_new_ortho(&c, 4, 64, 64);
+    assert(fr);
+    v3d_frustum_free(fr); v3d_scene_free(s); v3d_frame_free(f);
+}
+
 int main(int argc, char **argv) {
+    test_orthographic();
     test_mesh_ops();
     test_pixels();
     test_culling();

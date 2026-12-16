@@ -110,6 +110,7 @@ fn (mut f Frame) flush_tiles(context &RenderContext) {
 // headers refer to fixed-size frame storage until every worker has joined.
 fn raster_worker(f &Frame, context &RenderContext, worker int, count int) u64 {
 	mut target := Frame{
+		view:          f.view
 		width:         f.width
 		height:        f.height
 		collect_stats: f.collect_stats

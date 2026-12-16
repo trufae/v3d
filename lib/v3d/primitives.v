@@ -29,7 +29,7 @@ pub fn (mut f Frame) draw_line(start Vec3, end Vec3, width f32, stroke Stroke) {
 		t := f32(i) / steps
 		x := pixel_coord(p.x + dx * t, f.width)
 		y := pixel_coord(p.y + dy * t, f.height)
-		z := 1 / ((1 - t) / p.depth + t / q.depth)
+		z := if f.view.orthographic { (1-t)*p.depth + t*q.depth } else { 1 / ((1 - t) / p.depth + t / q.depth) }
 		for sy in -radius .. radius + 1 {
 			for sx in -radius .. radius + 1 {
 				f.write_pixel(x + sx, y + sy, z, stroke.color, stroke)

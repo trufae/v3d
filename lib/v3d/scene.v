@@ -104,6 +104,7 @@ fn (s &Scene) render_context(view View, options RenderOptions) RenderContext {
 		background:  s.background
 		environment: s.environment
 		eye:         view.eye
+		parallel:    if view.orthographic { view.forward } else { Vec3{} }
 		far:         view.far
 		shadows:     options.shadows
 	}

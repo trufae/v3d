@@ -40,6 +40,7 @@ fn (mut f Frame) render_mirror(scene &Scene, main_context RenderContext, options
 	context := RenderContext{
 		...main_context
 		eye:  view.eye
+		parallel: if view.orthographic { view.forward } else { Vec3{} }
 		clip: clip
 		fog:  Fog{}
 	}

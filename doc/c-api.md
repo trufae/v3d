@@ -352,3 +352,9 @@ byte distance between row starts (zero means tightly packed). Allocate at
 least `(height - 1) * stride + row_bytes` bytes for a padded image. Both
 sizes must fit in INT32_MAX. Both functions validate the layout before
 writing, preserve padding and release the pointer on return.
+
+## Orthographic cameras
+
+Use `v3d_frame_render_ortho` or `v3d_frame_begin_ortho` with a positive
+vertical span in world units. Pass the same span to `v3d_camera_ray_ortho`
+and `v3d_frustum_new_ortho`. Frame project and unproject use the active view.

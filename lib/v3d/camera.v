@@ -4,6 +4,7 @@ import math
 
 pub struct Lens {
 pub:
+	ortho_height f32 // World units across the vertical field. Zero selects perspective.
 	fov     f32 = 60 // Vertical field of view in degrees.
 	near    f32 = 0.2
 	far     f32 = 20000
@@ -38,7 +39,7 @@ pub fn look_at(position Vec3, target Vec3, lens Lens) Camera {
 // look_at_checked reports invalid geometry or lens settings immediately.
 pub fn look_at_checked(position Vec3, target Vec3, lens Lens) !Camera {
 	camera := look_at(position, target, lens)
-	camera.perspective_scale(1)!
+	camera.projection_scale(1)!
 	return camera
 }
 
@@ -65,7 +66,7 @@ pub fn look_at_with_up(position Vec3, target Vec3, up Vec3, lens Lens) Camera {
 // look_at_with_up_checked also rejects zero, nonfinite or parallel up vectors.
 pub fn look_at_with_up_checked(position Vec3, target Vec3, up Vec3, lens Lens) !Camera {
 	camera := look_at_with_up(position, target, up, lens)
-	camera.perspective_scale(1)!
+	camera.projection_scale(1)!
 	return camera
 }
 
@@ -124,13 +125,14 @@ struct View {
 	forward     Vec3
 	near        f32
 	far         f32
+	orthographic bool
 	focal       f32
 	center_x    f32
 	center_y    f32
 	half_height f32
 }
 
-fn (camera Camera) perspective_scale(half_height f32) !f32 {
+fn (camera Camera) projection_scale(half_height f32) !f32 {
 	if camera.invalid_orientation {
 		return error('invalid camera direction or up vector')
 	}
@@ -140,16 +142,19 @@ fn (camera Camera) perspective_scale(half_height f32) !f32 {
 		|| !math.is_finite(lens.shift_y) || math.abs(lens.shift_y) > 0.5 {
 		return error('invalid camera or perspective lens')
 	}
-	scale := half_height / math.tanf(lens.fov * f32(math.pi / 360))
+	if !math.is_finite(lens.ortho_height) || lens.ortho_height < 0 { return error('invalid orthographic height') }
+	scale := if lens.ortho_height > 0 { 2 * half_height / lens.ortho_height } else {
+		half_height / math.tanf(lens.fov * f32(math.pi / 360))
+	}
 	if !math.is_finite(scale) || scale <= 0 || !math.is_finite(f32(1) / lens.near) {
-		return error('invalid perspective scale')
+		return error('invalid projection scale')
 	}
 	return scale
 }
 
 fn make_view(camera Camera, width int, height int) !View {
 	half_height := f32(height) * 0.5
-	scale := camera.perspective_scale(half_height)!
+	scale := camera.projection_scale(half_height)!
 	lens := camera.lens
 	right, up, forward := camera.basis()
 	return View{
@@ -159,6 +164,7 @@ fn make_view(camera Camera, width int, height int) !View {
 		forward:     forward
 		near:        lens.near
 		far:         lens.far
+		orthographic: lens.ortho_height > 0
 		focal:       scale
 		center_x:    f32(width) * 0.5
 		center_y:    half_height + lens.shift_y * f32(height)
@@ -179,8 +185,9 @@ pub:
 }
 
 fn (v View) screen(point Vec3) ?Projection {
-	x := v.center_x + (point.x / point.z) * v.focal
-	y := v.center_y - (point.y / point.z) * v.focal
+	w := if v.orthographic { f32(1) } else { point.z }
+	x := v.center_x + (point.x / w) * v.focal
+	y := v.center_y - (point.y / w) * v.focal
 	if math.is_finite(x) && math.is_finite(y) {
 		return Projection{x, y, point.z}
 	}
@@ -198,10 +205,19 @@ fn (v View) screen_direction(x f32, y f32) Vec3 {
 	return v.forward + v.right.scale((x - v.center_x) / v.focal) + v.up.scale((v.center_y - y) / v.focal)
 }
 
-// ray starts at the eye. Use x + 0.5 and y + 0.5 to target a pixel center.
+fn (v View) screen_offset(x f32, y f32) Vec3 {
+	return v.right.scale((x - v.center_x) / v.focal) + v.up.scale((v.center_y - y) / v.focal)
+}
+
+// Orthographic rays start on the camera plane. Use x + 0.5 and y + 0.5 to target a pixel center.
 pub fn (c Camera) ray(width int, height int, x f32, y f32) !Ray {
 	if width <= 0 || height <= 0 { return error('invalid viewport') }
 	view := make_view(c, width, height)!
+	if view.orthographic {
+		origin := view.eye + view.screen_offset(x,y)
+		if !origin.finite() { return error('invalid screen coordinates') }
+		return Ray{origin,view.forward}
+	}
 	direction := view.screen_direction(x, y).normalized()
 	if direction == (Vec3{}) { return error('invalid screen coordinates') }
 	return Ray{c.position, direction}
@@ -210,7 +226,9 @@ pub fn (c Camera) ray(width int, height int, x f32, y f32) !Ray {
 // unproject reverses project using view depth, not radial distance.
 pub fn (f &Frame) unproject(p Projection) ?Vec3 {
 	if f.width == 0 || p.depth < f.view.near || p.depth > f.view.far { return none }
-	point := f.view.eye + f.view.screen_direction(p.x, p.y).scale(p.depth)
+	point := if f.view.orthographic {
+		f.view.eye + f.view.screen_offset(p.x,p.y) + f.view.forward.scale(p.depth)
+	} else { f.view.eye + f.view.screen_direction(p.x, p.y).scale(p.depth) }
 	if !point.finite() { return none }
 	return point
 }

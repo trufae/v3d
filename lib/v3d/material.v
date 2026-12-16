@@ -63,6 +63,7 @@ struct RenderContext {
 	background  Color
 	environment Texture
 	eye         Vec3
+	parallel    Vec3 // Orthographic incident direction, zero for perspective.
 	far         f32
 	clip        ?Plane
 mut:
@@ -106,7 +107,7 @@ fn (s &Surface) shade(context &RenderContext, fragment Fragment, tangents Tangen
 	if strength > 0 && material.reflection.mode == .planar && context.mirror.len > 0 {
 		lit = lit.mix(context.mirror[pixel], strength)
 	} else if strength > 0 {
-		incident := (f.position - context.eye).normalized()
+		incident := if context.parallel != (Vec3{}) { context.parallel } else { (f.position - context.eye).normalized() }
 		direction := incident - f.normal.scale(2 * incident.dot(f.normal))
 		reflected := context.reflect(Ray{f.position, direction}, material.reflection.mode)
 		lit = lit.mix(reflected, strength)
