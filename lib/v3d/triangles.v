@@ -190,11 +190,16 @@ fn (mut f Frame) raster_region(a ScreenVertex, b ScreenVertex, c ScreenVertex, a
 				continue
 			}
 			weights := perspective.scale(inv_sum)
+			base := &surface.material.texture
+			level := if base.levels.len == 0 { 0 } else {
+				base.raster_level(a,b,c,weights,inv_sum*inv_area)
+			}
+			tex := if level > 0 { &base.levels[level-1] } else { base }
 			if context.depth_only {
 				if surface.material.alpha_test > 0 {
 					u := a.vertex.u * weights.x + b.vertex.u * weights.y + c.vertex.u * weights.z
 					v := a.vertex.v * weights.x + b.vertex.v * weights.y + c.vertex.v * weights.z
-					if surface.material.cutout_at(u, v) {
+					if surface.material.cutout_at(tex, u, v) {
 						continue
 					}
 				}
@@ -202,18 +207,18 @@ fn (mut f Frame) raster_region(a ScreenVertex, b ScreenVertex, c ScreenVertex, a
 				continue
 			}
 			fragment := fragment_at(a.vertex, b.vertex, c.vertex, weights, depth, surface.id)
-			if surface.cutout(fragment) {
+			if surface.material.cutout_at(tex, fragment.u, fragment.v) {
 				continue
 			}
 			if blend {
-				alpha := surface.material.coverage(fragment.u, fragment.v)
+				alpha := surface.material.coverage(tex, fragment.u, fragment.v)
 				if alpha <= 0 { continue }
 				if f.collect_stats { f.stats.shaded_pixels++ }
-				f.colors[at] = f.colors[at].mix(surface.shade(context, fragment, tangents, at), alpha)
+				f.colors[at] = f.colors[at].mix(surface.shade(context, tex, fragment, tangents, at), alpha)
 				if !surface.material.blend_write_depth { continue }
 			} else {
 				if f.collect_stats { f.stats.shaded_pixels++ }
-				f.colors[at] = surface.shade(context, fragment, tangents, at)
+				f.colors[at] = surface.shade(context, tex, fragment, tangents, at)
 			}
 			f.depths[at] = depth
 			f.ids[at] = surface.id

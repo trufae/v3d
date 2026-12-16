@@ -50,10 +50,10 @@ fn (m &Material) blended() bool {
 	return m.alpha_blend || m.opacity < 1
 }
 
-fn (m &Material) coverage(u f32, v f32) f32 {
+fn (m &Material) coverage(tex &Texture, u f32, v f32) f32 {
 	if m.opacity <= 0 { return 0 }
 	strength := if m.opacity >= 1 { f32(1) } else { m.opacity }
-	return strength * f32(m.texture.alpha_at(u, v)) / 255
+	return strength * f32(tex.alpha_at(u, v)) / 255
 }
 
 struct RenderContext {
@@ -86,23 +86,18 @@ fn new_surface(material Material, id u32) Surface {
 	return Surface{ material: material, id: id, reflection_strength: material.reflection.amount() }
 }
 
-// cutout reports whether the fragment's texel is too transparent to draw.
-fn (s &Surface) cutout(fragment Fragment) bool {
-	return s.material.cutout_at(fragment.u, fragment.v)
-}
-
-fn (m &Material) cutout_at(u f32, v f32) bool {
+fn (m &Material) cutout_at(tex &Texture, u f32, v f32) bool {
 	threshold := m.alpha_test
 	if threshold <= 0 {
 		return false
 	}
-	return f32(m.texture.alpha_at(u, v)) / 255.0 < threshold
+	return f32(tex.alpha_at(u, v)) / 255.0 < threshold
 }
 
-fn (s &Surface) shade(context &RenderContext, fragment Fragment, tangents TangentFrame, pixel int) Color {
+fn (s &Surface) shade(context &RenderContext, tex &Texture, fragment Fragment, tangents TangentFrame, pixel int) Color {
 	material := &s.material
 	f := material.bump_fragment(fragment, tangents)
-	mut lit := context.shade_local(material, f)
+	mut lit := context.shade_local(material, tex, f)
 	strength := s.reflection_strength
 	if strength > 0 && material.reflection.mode == .planar && context.mirror.len > 0 {
 		lit = lit.mix(context.mirror[pixel], strength)
@@ -125,11 +120,11 @@ fn (m &Material) bump_fragment(f Fragment, tangents TangentFrame) Fragment {
 	}
 }
 
-fn (c &RenderContext) shade_local(m &Material, f Fragment) Color {
+fn (c &RenderContext) shade_local(m &Material, tex &Texture, f Fragment) Color {
 	texel := if m.filter == .linear {
-		m.texture.sample_linear(f.u, f.v)
+		tex.sample_linear(f.u, f.v)
 	} else {
-		m.texture.sample(f.u, f.v)
+		tex.sample(f.u, f.v)
 	}
 	mut lit := m.color.multiply(texel)
 	if shader := m.shader {

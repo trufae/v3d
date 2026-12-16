@@ -35,7 +35,7 @@ fn (m &RayMesh) cutout(t &Triangle, weights Vec3) bool {
 	}
 	u := t.a.u * weights.x + t.b.u * weights.y + t.c.u * weights.z
 	v := t.a.v * weights.x + t.b.v * weights.y + t.c.v * weights.z
-	return m.material.cutout_at(u, v) || (m.material.blended() && m.material.coverage(u, v) <= 0)
+	return m.material.cutout_at(&m.material.texture, u, v) || (m.material.blended() && m.material.coverage(&m.material.texture, u, v) <= 0)
 }
 
 struct RayHit {

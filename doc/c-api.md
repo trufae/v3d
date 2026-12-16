@@ -381,3 +381,10 @@ Call `v3d_scene_set_interpolation` on an installed track. Use one easing
 per key interval. `v3d_scene_blend_animations` samples two tracks and
 writes the destination local transform once. Source tracks stay attached.
 Apply the blend after regular animation each frame.
+
+## Texture sampling
+
+`v3d_texture_with_sampling` returns a new handle sharing the source bytes.
+Configure the axes independently and select linear or sRGB data. The optional
+mip chain uses alpha-weighted linear colors. Attach the returned texture
+to a material and free the handle when done.

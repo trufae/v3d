@@ -844,7 +844,21 @@ static void test_interpolation(void) {
     v3d_scene_free(s);
 }
 
+static void test_sampling(void) {
+    uint8_t rgb[] = {255,0,0,0,0,255};
+    v3d_texture *t = v3d_texture_new(2, 1, rgb, sizeof(rgb));
+    v3d_texture *m = v3d_texture_with_sampling(t, V3D_WRAP_MIRROR, V3D_WRAP_CLAMP, V3D_COLOR_SRGB, true);
+    assert(v3d_texture_mip_count(m) == 2 && v3d_texture_mip_count(t) == 1);
+    assert(!v3d_texture_with_sampling(t, -1, 0, 0, false));
+    assert(!v3d_texture_mip_level(m, 2));
+    v3d_texture *level = v3d_texture_mip_level(m, 1);
+    v3d_texture_free(t); v3d_texture_free(m);
+    assert(v3d_texture_mip_count(level) == 1);
+    v3d_texture_free(level);
+}
+
 int main(int argc, char **argv) {
+    test_sampling();
     test_interpolation();
     test_hierarchy();
     test_targets();

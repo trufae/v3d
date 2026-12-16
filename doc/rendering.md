@@ -373,3 +373,13 @@ empty array for linear timing. Choices are linear, smoothstep, quadratic
 ease-in or ease-out, and hold. `a.blend(&b, time_a, time_b, weight)!`
 samples each track separately and blends local poses using quaternion
 rotation. Weight zero selects A and one selects B.
+
+## Texture sampling
+
+Use `tex.with_sampling(.repeat, .clamp, .srgb, true)` to configure U and
+V independently, decode sRGB before filtering and build mipmaps. The
+defaults are repeat on both axes, linear RGB and no mipmaps. Mirror wrapping
+reflects alternate tiles. Alpha remains linear. Mesh rasterization chooses
+a mip level per sample from the perspective-correct UV gradients, including
+the depth prepass. Rays and manual samples use the base level. Inspect
+smaller images with `mip_level(index)`, starting at zero.

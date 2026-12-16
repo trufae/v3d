@@ -8,6 +8,10 @@ pub enum TextureFilter {
 }
 
 pub struct Texture {
+	wrap_u WrapMode
+	wrap_v WrapMode
+	space ColorSpace
+	levels []Texture
 	rgb []u8
 	// An empty mask means every texel is opaque.
 	alpha []u8
@@ -53,22 +57,22 @@ pub fn (t &Texture) alpha_at(u f32, v f32) u8 {
 	if !math.is_finite(u) || !math.is_finite(v) {
 		return 0
 	}
-	x := math.min(int(wrap(u) * t.width), t.width - 1)
-	y := math.min(int(wrap(v) * t.height), t.height - 1)
+	x := math.min(int(t.wrap_u.coordinate(u) * t.width), t.width - 1)
+	y := math.min(int(t.wrap_v.coordinate(v) * t.height), t.height - 1)
 	return t.alpha[y * t.width + x]
 }
 
-// sample uses nearest-neighbor filtering with UVs that repeat in both directions.
+// sample uses nearest-neighbor filtering with the configured wrap modes.
 pub fn (t &Texture) sample(u f32, v f32) Color {
 	if t.rgb.len == 0 || !math.is_finite(u) || !math.is_finite(v) {
 		return Color{1, 1, 1}
 	}
-	x := math.min(int(wrap(u) * t.width), t.width - 1)
-	y := math.min(int(wrap(v) * t.height), t.height - 1)
+	x := math.min(int(t.wrap_u.coordinate(u) * t.width), t.width - 1)
+	y := math.min(int(t.wrap_v.coordinate(v) * t.height), t.height - 1)
 	return t.texel(x, y)
 }
 
-// sample_linear bilinearly filters the texture with repeating UVs.
+// sample_linear bilinearly filters the texture with the configured wrap modes.
 pub fn (t &Texture) sample_linear(u f32, v f32) Color {
 	return t.bilinear(u, v, false)
 }
@@ -77,9 +81,9 @@ fn (t &Texture) bilinear(u f32, v f32, clamp_v bool) Color {
 	if t.rgb.len == 0 || !math.is_finite(u) || !math.is_finite(v) {
 		return Color{1, 1, 1}
 	}
-	x0, x1, tx := texel_span(wrap(u), t.width, false)
-	y := if clamp_v { math.clamp(v, 0, 1) } else { wrap(v) }
-	y0, y1, ty := texel_span(y, t.height, clamp_v)
+	x0, x1, tx := texel_span(t.wrap_u.coordinate(u), t.width, t.wrap_u != .repeat)
+	y := if clamp_v { math.clamp(v, 0, 1) } else { t.wrap_v.coordinate(v) }
+	y0, y1, ty := texel_span(y, t.height, clamp_v || t.wrap_v != .repeat)
 	return t.texel(x0, y0).mix(t.texel(x1, y0), tx).mix(t.texel(x0, y1).mix(t.texel(x1, y1), tx),
 		ty)
 }
@@ -100,6 +104,9 @@ fn texel_span(uv f64, size int, clamp_edge bool) (int, int, f32) {
 
 fn (t &Texture) texel(x int, y int) Color {
 	at := (y * t.width + x) * 3
+	if t.space == .srgb {
+		return color(decode_srgb(t.rgb[at]), decode_srgb(t.rgb[at+1]), decode_srgb(t.rgb[at+2]))
+	}
 	return rgb8(t.rgb[at], t.rgb[at + 1], t.rgb[at + 2])
 }
 
@@ -108,13 +115,13 @@ fn (t &Texture) height_gradient(u f32, v f32) (f32, f32) {
 	if !math.is_finite(u) || !math.is_finite(v) {
 		return 0, 0
 	}
-	x0, x1, tx := texel_span(wrap(u), t.width, false)
-	y0, y1, ty := texel_span(wrap(v), t.height, false)
+	x0, x1, tx := texel_span(t.wrap_u.coordinate(u), t.width, t.wrap_u != .repeat)
+	y0, y1, ty := texel_span(t.wrap_v.coordinate(v), t.height, t.wrap_v != .repeat)
 	h00 := f32(t.rgb[(y0 * t.width + x0) * 3])
 	h10 := f32(t.rgb[(y0 * t.width + x1) * 3])
 	h01 := f32(t.rgb[(y1 * t.width + x0) * 3])
 	h11 := f32(t.rgb[(y1 * t.width + x1) * 3])
 	du := ((1 - ty) * (h10 - h00) + ty * (h11 - h01)) * t.width / 255
 	dv := ((1 - tx) * (h01 - h00) + tx * (h11 - h10)) * t.height / 255
-	return du, dv
+	return du * t.wrap_u.slope(u), dv * t.wrap_v.slope(v)
 }

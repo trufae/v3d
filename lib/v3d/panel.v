@@ -143,7 +143,11 @@ fn (t &Texture) filtered(x f32, y f32) (Color, f32) {
 		a := if t.alpha.len > 0 { f32(weight * t.alpha[p] / 255) } else { weight }
 		alpha += a
 		q := 3 * p
-		sum = sum + color(t.rgb[q], t.rgb[q + 1], t.rgb[q + 2]).scale(a)
+		if t.space == .srgb {
+			sum = sum + t.texel(p % t.width, p / t.width).scale(a * 255)
+		} else {
+			sum = sum + color(t.rgb[q], t.rgb[q + 1], t.rgb[q + 2]).scale(a)
+		}
 	}
 	return sum.scale(1.0 / 255), alpha
 }

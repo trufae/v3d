@@ -480,6 +480,14 @@ bool v3d_scene_set_interpolation(v3d_scene *scene, uint32_t id, bool quaternion,
 bool v3d_scene_blend_animations(v3d_scene *scene, uint32_t destination, uint32_t first,
                                uint32_t second, double first_time, double second_time, double weight);
 
+enum v3d_wrap_mode { V3D_WRAP_REPEAT, V3D_WRAP_CLAMP, V3D_WRAP_MIRROR };
+enum v3d_color_space { V3D_COLOR_LINEAR, V3D_COLOR_SRGB };
+/* Returned texture handles are owned. Level zero is the uploaded image. */
+v3d_texture *v3d_texture_with_sampling(const v3d_texture *texture, int32_t wrap_u, int32_t wrap_v,
+                                       int32_t color_space, bool mipmaps);
+int32_t v3d_texture_mip_count(const v3d_texture *texture);
+v3d_texture *v3d_texture_mip_level(const v3d_texture *texture, int32_t level);
+
 #ifdef __cplusplus
 }
 #endif
