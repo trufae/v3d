@@ -23,6 +23,8 @@ mut:
 	canvases map[uint]&v3d.Canvas
 	splines map[uint]&v3d.Spline
 	polylines map[uint]&v3d.Polyline
+	screens map[uint]&CScreen
+	terminal_text string
 	code ErrorCode
 	message string
 }

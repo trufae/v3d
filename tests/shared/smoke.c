@@ -665,7 +665,25 @@ static void test_images(const char *dir) {
     v3d_frame_free(f);
 }
 
+static void test_terminal(void) {
+    v3d_frame *f = v3d_frame_new(8, 8);
+    const char *text = v3d_frame_stiv(f, NULL, 4, 2, V3D_STIV_ASCII, false);
+    assert(text && strlen(text) == 10 && text[4] == '\n' && text[9] == '\n');
+    assert(!v3d_frame_stiv(f, NULL, 0, 2, V3D_STIV_ASCII, false));
+    assert(!v3d_frame_stiv(f, NULL, 4, 2, 99, false));
+    v3d_stiv *s = v3d_stiv_new();
+    text = v3d_frame_stiv(f, s, 4, 2, V3D_STIV_BLOCKS, true);
+    assert(s && text && strchr(text, 27));
+    text = v3d_frame_stiv(f, s, 4, 2, V3D_STIV_BLOCKS, true);
+    assert(text && !*text);
+    v3d_stiv_invalidate(s);
+    assert(*v3d_frame_stiv(f, s, 4, 2, V3D_STIV_BLOCKS, true));
+    v3d_stiv_free(s);
+    v3d_frame_free(f);
+}
+
 int main(int argc, char **argv) {
+    test_terminal();
     if (argc > 1) test_images(argv[1]);
     test_shader();
     test_paths();

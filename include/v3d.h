@@ -388,6 +388,19 @@ bool v3d_material_set_shader(v3d_material *material, v3d_shader shader, void *us
    JPEG quality 1..100, or 0 for 90. Other formats ignore quality. */
 bool v3d_frame_save_image(const v3d_frame *frame, const char *path, int32_t jpeg_quality);
 
+enum v3d_stiv_mode {
+    V3D_STIV_BRAILLE, V3D_STIV_BRAILLE_MONO, V3D_STIV_ASCII, V3D_STIV_BRAILLE_FOREGROUND,
+    V3D_STIV_ASCII_COLOR, V3D_STIV_ASCII_BACKGROUND, V3D_STIV_BLOCKS, V3D_STIV_BLOCKS_GRAY
+};
+typedef struct v3d_stiv v3d_stiv;
+v3d_stiv *v3d_stiv_new(void);
+void v3d_stiv_free(v3d_stiv *screen);
+void v3d_stiv_invalidate(v3d_stiv *screen);
+/* NULL screen yields full text. A screen yields incremental ANSI patches.
+   Borrowed UTF-8 until the next STIV render in this context or context destruction. */
+const char *v3d_frame_stiv(const v3d_frame *frame, v3d_stiv *screen, int32_t columns,
+                           int32_t rows, int32_t mode, bool ansi256);
+
 #ifdef __cplusplus
 }
 #endif

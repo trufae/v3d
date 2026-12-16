@@ -308,3 +308,13 @@ material to update existing instances.
 Call `v3d_frame_save_image(frame, "scene.png", 0)` after finishing or adding a
 HUD. The file extension selects PNG, binary PPM or JPEG. For JPEG, pass
 quality 1 through 100 or use zero for 90. File errors report `V3D_IO_ERROR`.
+
+## Terminal rendering
+
+`v3d_frame_stiv(frame, NULL, 80, 24, V3D_STIV_BRAILLE, false)` returns
+a complete UTF-8 image at the requested terminal cell dimensions. Pass true
+for ANSI 256 colors. For animation, pass a `v3d_stiv_new()` screen to receive
+only changed cells with cursor positioning. An empty string means no change,
+and `NULL` signals failure. After clearing the terminal invalidate the screen.
+Copy the text before the next STIV render or context destruction. Release the
+screen with `v3d_stiv_free`. The library writes nothing to stdout.
