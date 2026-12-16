@@ -134,3 +134,13 @@ fn draw_point(mut frame v3d.Frame, point v3d.Vec3, radius f32, color v3d.Color, 
 fn frame_finish(mut frame v3d.Frame, exposure f32, bloom f32) {
 	frame.finish(v3d.PostProcess{ exposure: exposure, bloom: bloom })
 }
+
+@[export: 'v3d_abi_major']
+fn abi_major() u32 {
+	return 1
+}
+
+@[export: 'v3d_abi_minor']
+fn abi_minor() u32 {
+	return 1
+}

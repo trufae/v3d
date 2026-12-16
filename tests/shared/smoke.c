@@ -100,6 +100,8 @@ static void test_immediate(v3d_frame *frame, v3d_camera camera) {
 }
 
 int main(void) {
+    assert(v3d_abi_major() == V3D_ABI_MAJOR);
+    assert(v3d_abi_minor() >= V3D_ABI_MINOR);
     assert(!v3d_frame_new(0, 48));
     assert(!v3d_frame_new(64, 4097));
     v3d_frame *frame = v3d_frame_new(32, 24);

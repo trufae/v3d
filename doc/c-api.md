@@ -98,3 +98,16 @@ bool draw(void (*present)(const uint8_t *, int, int)) {
 For immediate drawing, call `v3d_frame_begin`, draw world-space triangles,
 lines or points, then call `v3d_frame_finish(frame, 1, 0)`. This path needs
 only a frame and camera. Each begin clears color, depth and picking.
+
+## Binary compatibility
+
+Compare `v3d_abi_major()` with `V3D_ABI_MAJOR` and require
+`v3d_abi_minor() >= V3D_ABI_MINOR` before using the API. A loader that
+cannot resolve the version functions is using the original 1.0 API.
+These numbers describe the C interface independently of the package version.
+
+Within a major release, keep all published function signatures and record
+layouts fixed, including records passed by pointer. Add a new record and
+entry point for extra settings. Keep the original entry point as a wrapper
+using the old defaults. Increment the minor version for additive releases
+and the major version for incompatible changes.

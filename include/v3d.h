@@ -9,6 +9,13 @@
 extern "C" {
 #endif
 
+/* Records are fixed within an ABI major. New options use new entry points.
+   A runtime supports a client with the same major and an equal or older minor. */
+#define V3D_ABI_MAJOR 1u
+#define V3D_ABI_MINOR 1u
+uint32_t v3d_abi_major(void);
+uint32_t v3d_abi_minor(void);
+
 typedef struct v3d__Frame v3d_frame;
 typedef struct v3d__Scene v3d_scene;
 
