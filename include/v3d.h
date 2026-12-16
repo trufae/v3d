@@ -191,6 +191,14 @@ bool v3d_scene_animate(v3d_scene *scene, double seconds);
 v3d_mesh *v3d_mesh_indexed(const v3d_vertex *vertices, size_t vertex_count,
                            const uint32_t *indices, size_t index_count);
 
+v3d_mesh *v3d_mesh_sphere(float radius, int32_t segments, int32_t stacks);
+v3d_mesh *v3d_mesh_capsule(float radius, float height, int32_t segments, int32_t rings);
+v3d_mesh *v3d_mesh_cylinder(float radius, float height, int32_t segments);
+v3d_mesh *v3d_mesh_cone(float radius, float height, int32_t segments);
+v3d_mesh *v3d_mesh_torus(float major, float minor, int32_t segments, int32_t sides);
+v3d_mesh *v3d_mesh_plane(float width, float depth);
+v3d_mesh *v3d_mesh_grid(float width, float depth, int32_t columns, int32_t rows);
+
 #ifdef __cplusplus
 }
 #endif

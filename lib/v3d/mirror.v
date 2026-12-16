@@ -9,12 +9,12 @@ pub:
 }
 
 fn (mut f Frame) render_mirror(scene &Scene, main_context RenderContext, options RenderOptions) ![]Color {
-	plane := scene.mirror or { return []Color{} }
+	mirror_plane := scene.mirror or { return []Color{} }
 	if !scene.objects.any(it.material.reflection.mode == .planar && it.material.reflection.amount() > 0) {
 		return []Color{}
 	}
-	normal := plane.normal.normalized()
-	distance := normal.dot(f.view.eye - plane.point)
+	normal := mirror_plane.normal.normalized()
+	distance := normal.dot(f.view.eye - mirror_plane.point)
 	if distance == 0 || !math.is_finite(distance) {
 		return []Color{}
 	}
@@ -35,7 +35,7 @@ fn (mut f Frame) render_mirror(scene &Scene, main_context RenderContext, options
 	side := if distance < 0 { normal.scale(-1) } else { normal }
 	clip := Plane{
 		normal: vec3(side.dot(view.right), side.dot(view.up), side.dot(view.forward))
-		offset: side.dot(view.eye - plane.point) - 0.0001
+		offset: side.dot(view.eye - mirror_plane.point) - 0.0001
 	}
 	context := RenderContext{
 		...main_context

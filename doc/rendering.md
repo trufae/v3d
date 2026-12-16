@@ -141,3 +141,13 @@ vertices between triangles. Both copy the input and validate zero-based
 index triples. Reuse a mesh across objects with independent transforms.
 Use `mesh.triangle_count()` and `mesh.triangle_at(i)` for either storage
 format. The `triangles` field contains only directly supplied triangles.
+
+## Primitive meshes
+
+`sphere`, `capsule`, `cylinder`, `cone`, `torus`, `plane` and `grid`
+create centered indexed meshes with normals and UVs. In C use the matching
+`v3d_mesh_*` constructors. The axis is Y and the ground plane is XZ.
+Capsule height excludes its rounded ends and rings are per hemisphere.
+Torus radii measure center-to-tube and tube thickness (radius), respectively.
+Use positive sizes, at least three radial segments and at least two sphere
+stacks. Invalid or excessive subdivisions return an error.

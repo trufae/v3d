@@ -247,7 +247,25 @@ static void test_indexed(void) {
     v3d_mesh_free(m);
 }
 
+static void test_shapes(void) {
+    v3d_mesh *meshes[] = {
+        v3d_mesh_sphere(1, 8, 8),
+        v3d_mesh_capsule(1, 1, 8, 8),
+        v3d_mesh_cylinder(1, 1, 8),
+        v3d_mesh_cone(1, 1, 8),
+        v3d_mesh_torus(2, 1, 8, 8),
+        v3d_mesh_plane(1, 1),
+        v3d_mesh_grid(1, 1, 8, 8)
+    };
+    for (size_t i = 0; i < sizeof(meshes)/sizeof(meshes[0]); ++i) {
+        assert(meshes[i]);
+        v3d_mesh_free(meshes[i]);
+    }
+    assert(!v3d_mesh_sphere(1, 2, 8));
+}
+
 int main(void) {
+    test_shapes();
     test_indexed();
     test_animation();
     test_collision();
