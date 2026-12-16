@@ -52,6 +52,7 @@ fn clip_polygon(mut vertices [clipped_capacity]ClipVertex, count int, plane Plan
 }
 
 pub fn (mut f Frame) draw_triangle(triangle Triangle, material Material, object_id u32) {
+	if f.collect_stats { f.stats.draw_calls++ }
 	context := RenderContext{ eye: f.view.eye, background: f.background }
 	surface := new_surface(material, object_id)
 	f.draw_surface(triangle, &surface, &context)
@@ -61,18 +62,27 @@ fn (mut f Frame) draw_surface(t Triangle, surface &Surface, context &RenderConte
 	if f.width == 0 {
 		return
 	}
+	if f.collect_stats { f.stats.submitted_triangles++ }
 	mut vertices := [clipped_capacity]ClipVertex{}
 	for i, v in [t.a, t.b, t.c]! {
 		view := f.view.transform(v.position)
 		if !view.finite() {
+			if f.collect_stats { f.stats.rejected_triangles++ }
 			return
 		}
 		vertices[i] = ClipVertex{v, view}
 	}
 	mut count := 3
+	mut clipped := false
 	if plane := context.clip {
+		if f.collect_stats {
+			for i in 0 .. count {
+				if plane.distance(vertices[i].view) < 0 { clipped = true }
+			}
+		}
 		count = clip_polygon(mut vertices, count, plane)
 		if count < 3 {
+			if f.collect_stats { f.stats.rejected_triangles++ }
 			return
 		}
 	}
@@ -83,16 +93,19 @@ fn (mut f Frame) draw_surface(t Triangle, surface &Surface, context &RenderConte
 		common &= mask
 	}
 	if common != 0 {
+		if f.collect_stats { f.stats.rejected_triangles++ }
 		return
 	}
 	if outside != 0 {
 		for plane in f.planes {
 			count = clip_polygon(mut vertices, count, plane)
 			if count < 3 {
+				if f.collect_stats { f.stats.rejected_triangles++ }
 				return
 			}
 		}
 	}
+	if f.collect_stats && (clipped || outside != 0) { f.stats.clipped_triangles++ }
 	mut points := [clipped_capacity]ScreenVertex{}
 	for i in 0 .. count {
 		p := f.view.screen(vertices[i].view) or { return }
@@ -132,6 +145,7 @@ fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex,
 	if math.abs(area) < 1e-6 {
 		return
 	}
+	if f.collect_stats { f.stats.rasterized_triangles++ }
 	left := math.max(0, int(math.floor(math.min(pa.x, math.min(pb.x, pc.x)))))
 	right := math.min(f.width, int(math.ceil(math.max(pa.x, math.max(pb.x, pc.x)))))
 	top := math.max(0, int(math.floor(math.min(pa.y, math.min(pb.y, pc.y)))))
@@ -176,9 +190,11 @@ fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex,
 			if blend {
 				alpha := surface.material.coverage(fragment.u, fragment.v)
 				if alpha <= 0 { continue }
+				if f.collect_stats { f.stats.shaded_pixels++ }
 				f.colors[at] = f.colors[at].mix(surface.shade(context, fragment, tangents, at), alpha)
 				if !surface.material.blend_write_depth { continue }
 			} else {
+				if f.collect_stats { f.stats.shaded_pixels++ }
 				f.colors[at] = surface.shade(context, fragment, tangents, at)
 			}
 			f.depths[at] = depth

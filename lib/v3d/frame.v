@@ -9,6 +9,9 @@ pub:
 	width  int
 	height int
 mut:
+	collect_stats bool
+	stats         RenderStats
+	started_ns    u64
 	rays          RayScene
 	view          View
 	planes        [6]Plane
@@ -55,7 +58,9 @@ pub fn new_frame(width int, height int) !Frame {
 
 pub fn (mut f Frame) resize(width int, height int) ! {
 	if width != f.width || height != f.height || f.width == 0 {
+		enabled := f.collect_stats
 		f = new_frame(width, height)!
+		f.enable_stats(enabled)
 	}
 }
 
@@ -65,6 +70,7 @@ pub fn (mut f Frame) begin(camera Camera, background Color) ! {
 		return error('create or resize the frame before drawing')
 	}
 	f.view = make_view(camera, f.width, f.height)!
+	f.begin_stats()
 	f.planes = f.view.planes()
 	f.clear(background)
 }

@@ -207,6 +207,8 @@ pub:
 // finish_linear converts directly to clamped RGB8 for display-referred
 // artwork. Unlike finish, this applies neither tone mapping nor gamma.
 pub fn (mut f Frame) finish_linear(g Grade) {
+	start := f.finish_start()
+	defer { f.finish_stats(start) }
 	if f.width == 0 { return }
 	d := int(math.clamp(g.split, -f.width, f.width))
 	mut seed := g.seed

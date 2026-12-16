@@ -225,3 +225,21 @@ distances must satisfy `0 < near < far`, and optical shift must lie in
 and exposure become zero during finishing. Reflection strength clamps to
 `[0, 1]` during shading. Checked material descriptors reject out-of-range
 strength, opacity and alpha thresholds before drawing.
+
+## Frame statistics
+
+Call `frame.enable_stats(true)` before rendering and read a snapshot with
+`frame.render_stats()`. Statistics default to off. Toggling them or beginning
+a frame clears the previous counters. Resizing preserves the setting.
+
+- `draw_calls` counts scene, triangle, line, point, panel and sprite calls.
+  A polyline contributes one call per submitted line segment.
+- `object_draws` counts mesh submissions per pass. Triangle counters include
+  immediate triangles, mirror geometry and depth prepasses. Rejected triangles
+  are discarded before rasterization. Clipped triangles survive partial clipping.
+  Rasterized triangles count nondegenerate faces after triangulating clipped polygons.
+- `shaded_pixels` counts triangle fragment shading operations, including
+  overdraw and translucent contributions. Depth-only tests are excluded.
+- `frame_ns` measures wall time from clearing the frame through the latest
+  finish, including intervening host work. `finish_ns` covers just that finish.
+  Both use a monotonic clock and exclude overlays applied afterwards.

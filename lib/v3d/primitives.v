@@ -11,6 +11,7 @@ pub:
 
 // draw_line draws a depth-tested segment with a screen-space width in pixels.
 pub fn (mut f Frame) draw_line(start Vec3, end Vec3, width f32, stroke Stroke) {
+	if f.collect_stats { f.stats.draw_calls++ }
 	if f.width == 0 || !math.is_finite(width) || width <= 0 {
 		return
 	}
@@ -39,6 +40,7 @@ pub fn (mut f Frame) draw_line(start Vec3, end Vec3, width f32, stroke Stroke) {
 
 // draw_point draws a depth-tested point. Radius is in pixels and zero draws one pixel.
 pub fn (mut f Frame) draw_point(point Vec3, radius f32, stroke Stroke) {
+	if f.collect_stats { f.stats.draw_calls++ }
 	if !math.is_finite(radius) || radius < 0 {
 		return
 	}

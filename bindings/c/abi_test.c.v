@@ -10,6 +10,16 @@ fn test_record_layouts_match_c_header() {
 	mut count := uint(0)
 	header := C.v3d_test_layout(&count)
 	layout := [
+		uint(sizeof(v3d.RenderStats)),
+		__offsetof(v3d.RenderStats, draw_calls),
+		__offsetof(v3d.RenderStats, object_draws),
+		__offsetof(v3d.RenderStats, submitted_triangles),
+		__offsetof(v3d.RenderStats, clipped_triangles),
+		__offsetof(v3d.RenderStats, rejected_triangles),
+		__offsetof(v3d.RenderStats, rasterized_triangles),
+		__offsetof(v3d.RenderStats, shaded_pixels),
+		__offsetof(v3d.RenderStats, frame_ns),
+		__offsetof(v3d.RenderStats, finish_ns),
 		uint(sizeof(v3d.Fragment)),
 		__offsetof(v3d.Fragment, position),
 		__offsetof(v3d.Fragment, normal),

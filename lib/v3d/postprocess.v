@@ -10,6 +10,8 @@ pub:
 
 // finish applies optional bloom, hue-preserving tone mapping and RGB8 conversion.
 pub fn (mut f Frame) finish(options PostProcess) {
+	start := f.finish_start()
+	defer { f.finish_stats(start) }
 	strength := positive(options.bloom)
 	if strength > 0 && f.bloom.len != f.colors.len {
 		f.bloom = []Color{len: f.colors.len}

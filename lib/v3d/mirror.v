@@ -46,7 +46,10 @@ fn (mut f Frame) render_mirror(scene &Scene, main_context RenderContext, options
 	mirror.view = view
 	mirror.planes = f.planes
 	mirror.clear(scene.background)
+	mirror.collect_stats = f.collect_stats
+	if f.collect_stats { mirror.stats = f.stats }
 	mirror.draw_objects(scene, &context, options)
+	if f.collect_stats { f.stats = mirror.stats }
 	return mirror.colors
 }
 

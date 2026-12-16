@@ -401,6 +401,15 @@ void v3d_stiv_invalidate(v3d_stiv *screen);
 const char *v3d_frame_stiv(const v3d_frame *frame, v3d_stiv *screen, int32_t columns,
                            int32_t rows, int32_t mode, bool ansi256);
 
+/* Opt in before begin/render. Counts include depth and mirror passes.
+   Timings run from begin to finish and cover the last finish, respectively. */
+typedef struct v3d_render_stats {
+    uint64_t draw_calls, object_draws, submitted_triangles, clipped_triangles;
+    uint64_t rejected_triangles, rasterized_triangles, shaded_pixels, frame_ns, finish_ns;
+} v3d_render_stats;
+bool v3d_frame_enable_stats(v3d_frame *frame, bool enabled);
+bool v3d_frame_get_stats(const v3d_frame *frame, v3d_render_stats *out);
+
 #ifdef __cplusplus
 }
 #endif

@@ -22,6 +22,7 @@ pub:
 // draw_panel composites a textured rectangle before finish. Draw translucent
 // panels back to front. Opaque depth is tested but never changed.
 pub fn (mut f Frame) draw_panel(tex &Texture, panel Panel, blend Blend) {
+	if f.collect_stats { f.stats.draw_calls++ }
 	if panel.width <= 0 || panel.height <= 0 || f.width == 0 { return }
 	right := panel.right.scale(panel.width * 0.5)
 	up := panel.up.scale(panel.height * 0.5)
@@ -33,6 +34,7 @@ pub fn (mut f Frame) draw_panel(tex &Texture, panel Panel, blend Blend) {
 // draw_sprite uses a screen-space center and pixel size. Tilt rotates the
 // sprite around its horizontal center line in radians.
 pub fn (mut f Frame) draw_sprite(tex &Texture, x f32, y f32, width f32, height f32, tilt f32, blend Blend) {
+	if f.collect_stats { f.stats.draw_calls++ }
 	if width <= 0 || height <= 0 || f.width == 0 { return }
 	view := f.view
 	center := vec3(x - view.center_x, view.center_y - y, view.focal)

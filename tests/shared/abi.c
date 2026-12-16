@@ -2,6 +2,16 @@
 
 const size_t *v3d_test_layout(size_t *count) {
     static const size_t layout[] = {
+        sizeof(v3d_render_stats),
+        offsetof(v3d_render_stats, draw_calls),
+        offsetof(v3d_render_stats, object_draws),
+        offsetof(v3d_render_stats, submitted_triangles),
+        offsetof(v3d_render_stats, clipped_triangles),
+        offsetof(v3d_render_stats, rejected_triangles),
+        offsetof(v3d_render_stats, rasterized_triangles),
+        offsetof(v3d_render_stats, shaded_pixels),
+        offsetof(v3d_render_stats, frame_ns),
+        offsetof(v3d_render_stats, finish_ns),
         sizeof(v3d_fragment),
         offsetof(v3d_fragment, position),
         offsetof(v3d_fragment, normal),

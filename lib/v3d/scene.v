@@ -59,6 +59,7 @@ pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options Re
 // The caller supplies the camera and background to begin and post-processing to finish.
 pub fn (mut f Frame) draw_scene(scene &Scene, options RenderOptions) ! {
 	if f.width == 0 { return error('create a frame before drawing') }
+	if f.collect_stats { f.stats.draw_calls++ }
 	if options.track_triangles {
 		if f.triangles.len != f.colors.len { f.triangles = []int{len: f.colors.len} }
 	} else if f.triangles.len > 0 {
@@ -130,6 +131,7 @@ fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options Rend
 			continue
 		}
 		if material.blended() && (context.depth_only || material.opacity <= 0) { continue }
+		if f.collect_stats { f.stats.object_draws++ }
 		pose := obj.transform.pose()
 		for i in 0 .. obj.mesh.triangle_count() {
 			triangle := pose.triangle(obj.mesh.triangle(i))

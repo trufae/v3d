@@ -318,3 +318,10 @@ only changed cells with cursor positioning. An empty string means no change,
 and `NULL` signals failure. After clearing the terminal invalidate the screen.
 Copy the text before the next STIV render or context destruction. Release the
 screen with `v3d_stiv_free`. The library writes nothing to stdout.
+
+## Frame statistics
+
+Call `v3d_frame_enable_stats(frame, true)` before begin or render, then
+`v3d_frame_get_stats(frame, &stats)` after finishing. Counters reset on
+each successful begin. See [frame statistics](rendering.md#frame-statistics)
+for what the counts include.

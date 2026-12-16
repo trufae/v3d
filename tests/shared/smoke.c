@@ -682,7 +682,28 @@ static void test_terminal(void) {
     v3d_frame_free(f);
 }
 
+static void test_stats(void) {
+    v3d_frame *f = v3d_frame_new(32, 32);
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    v3d_scene *s = v3d_scene_new();
+    v3d_render_stats stats;
+    assert(v3d_scene_add_box(s, 1, unit, red));
+    assert(v3d_frame_enable_stats(f, true));
+    assert(v3d_frame_render(f, s, &c, NULL));
+    assert(v3d_frame_get_stats(f, &stats) && stats.submitted_triangles == 12);
+    assert(stats.draw_calls == 1 && stats.object_draws == 1 && stats.shaded_pixels > 0);
+    assert(stats.frame_ns >= stats.finish_ns);
+    assert(v3d_frame_begin(f, &c, black));
+    assert(v3d_frame_get_stats(f, &stats) && stats.draw_calls == 0 && !stats.frame_ns);
+    assert(v3d_frame_enable_stats(f, false));
+    assert(v3d_frame_render(f, s, &c, NULL));
+    assert(v3d_frame_get_stats(f, &stats) && !stats.submitted_triangles);
+    v3d_frame_free(f);
+    v3d_scene_free(s);
+}
+
 int main(int argc, char **argv) {
+    test_stats();
     test_terminal();
     if (argc > 1) test_images(argv[1]);
     test_shader();
