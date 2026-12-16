@@ -29,6 +29,9 @@ fn material_desc_default() CMaterialDesc {
 
 fn (d &CMaterialDesc) material() !v3d.Material {
 	if isnil(d) { return error('missing material descriptor') }
+	if (!isnil(d.texture) && !owns_texture(d.texture)) || (!isnil(d.bump_texture) && !owns_texture(d.bump_texture)) {
+		return error('expected textures from the current context')
+	}
 	m := v3d.Material{
 		color: d.color
 		texture: if isnil(d.texture) { v3d.Texture{} } else { *d.texture }

@@ -35,7 +35,8 @@ fn set_animation(mut scene CScene, id u32, keys &CKeyframe, count uint, loop boo
 
 @[export: 'v3d_scene_animate']
 fn animate(mut scene CScene, seconds f64) bool {
-	if isnil(&scene) || !math.is_finite(seconds) { return fail(.invalid_argument, 'invalid scene or time') }
+	if !owns_scene(scene) { return false }
+	if !math.is_finite(seconds) { return fail(.invalid_argument, 'invalid scene or time') }
 	scene.data.animate(seconds)
 	return true
 }

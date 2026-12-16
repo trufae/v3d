@@ -36,6 +36,7 @@ endif
 
 V3D_LIBRARY = $(BUILD_DIR)/$(V3D_LIB_NAME)
 V3D_SMOKE = $(BUILD_DIR)/v3d-c-smoke$(V3D_EXE_EXT)
+V3D_THREADS = $(BUILD_DIR)/v3d-c-threads$(V3D_EXE_EXT)
 V3D_EXAMPLE = $(BUILD_DIR)/v3d-c-render$(V3D_EXE_EXT)
 
 .PHONY: lib shared test-lib test-shared c-example install
@@ -43,7 +44,7 @@ lib shared: $(V3D_LIBRARY)
 
 # Restrict the public API to the binding functions. V may additionally mark
 # its interface table for export on macOS and Windows.
-$(V3D_EXPORTS): $(V3D_BINDINGS) bindings/c/dll.h bindings/c/shared.mk
+$(V3D_EXPORTS): $(V3D_BINDINGS) bindings/c/dll.h bindings/c/context.h bindings/c/shared.mk
 	@mkdir -p "$(@D)"
 	@{ printf '$(V3D_EXPORT_BEGIN)\n'; \
 	   sed -n "s/^@\[export: '\(v3d_[a-z0-9_]*\)']/$(V3D_EXPORT_PREFIX)\1$(V3D_EXPORT_SUFFIX)/p" $(V3D_BINDINGS); \
@@ -54,13 +55,18 @@ $(V3D_LIBRARY): $(V3D_EXPORTS) $(V3D_LIB_INPUTS) $(wildcard lib/v3d/*.v lib/v3d/
 
 $(V3D_SMOKE): tests/shared/smoke.c
 $(V3D_EXAMPLE): examples/c/render.c
-$(V3D_SMOKE) $(V3D_EXAMPLE): include/v3d.h $(V3D_LIBRARY)
+$(V3D_THREADS): tests/shared/threads.c
+ifneq ($(V3D_OS),Windows_NT)
+$(V3D_THREADS): LDLIBS += -pthread
+endif
+$(V3D_SMOKE) $(V3D_THREADS) $(V3D_EXAMPLE): include/v3d.h $(V3D_LIBRARY)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -Iinclude $(filter %.c,$^) \
 		$(LDFLAGS) -L"$(BUILD_DIR)" -lv3d $(V3D_RPATH) $(LDLIBS) -o "$@"
 
-test-lib test-shared: $(V3D_SMOKE)
+test-lib test-shared: $(V3D_SMOKE) $(V3D_THREADS)
 	$(V) -cc "$(CC)" test bindings/c
 	"$(V3D_SMOKE)"
+	"$(V3D_THREADS)"
 
 c-example: $(V3D_EXAMPLE)
 	"$(V3D_EXAMPLE)" "$(BUILD_DIR)/v3d-c.ppm"

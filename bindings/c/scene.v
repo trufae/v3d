@@ -16,55 +16,62 @@ fn (mut scene CScene) add(obj v3d.Object) {
 @[export: 'v3d_scene_new']
 fn scene_new() &CScene {
 	scene := &CScene{}
-	c_scenes[uint(scene)] = scene
+	mut ctx := current_context()
+	ctx.scenes[uint(scene)] = scene
 	return scene
 }
 
 @[export: 'v3d_scene_free']
 fn scene_free(scene &CScene) {
-	c_scenes.delete(uint(scene))
+	if isnil(scene) || !owns_scene(scene) { return }
+	mut ctx := current_context()
+	ctx.scenes.delete(uint(scene))
 }
 
 @[export: 'v3d_scene_clear']
 fn scene_clear(mut scene CScene) {
+	if !owns_scene(scene) { return }
 	scene = CScene{}
 }
 
 @[export: 'v3d_scene_set_background']
 fn set_background(mut scene CScene, color v3d.Color) {
+	if !owns_scene(scene) { return }
 	scene.data.background = color
 }
 
 @[export: 'v3d_scene_set_ambient']
 fn set_ambient(mut scene CScene, color v3d.Color) {
+	if !owns_scene(scene) { return }
 	scene.data.ambient = color
 }
 
 @[export: 'v3d_scene_set_fog']
 fn set_fog(mut scene CScene, color v3d.Color, density f32) {
+	if !owns_scene(scene) { return }
 	scene.data.fog = v3d.Fog{ color: color, density: density }
 }
 
 @[export: 'v3d_scene_clear_lights']
 fn clear_lights(mut scene CScene) {
+	if !owns_scene(scene) { return }
 	scene.data.lights.clear()
 }
 
 @[export: 'v3d_scene_add_directional_light']
 fn add_directional_light(mut scene CScene, direction v3d.Vec3, color v3d.Color, intensity f32) {
+	if !owns_scene(scene) { return }
 	scene.data.lights << v3d.Light{ direction: direction, color: color, intensity: intensity }
 }
 
 @[export: 'v3d_scene_add_point_light']
 fn add_point_light(mut scene CScene, position v3d.Vec3, color v3d.Color, intensity f32, radius f32) {
+	if !owns_scene(scene) { return }
 	scene.data.lights << v3d.Light{ kind: .point, position: position, color: color, intensity: intensity, range: radius }
 }
 
 fn object_index(scene &CScene, id u32) ?int {
-	if isnil(scene) {
-		fail(.invalid_argument, 'missing scene')
-		return none
-	}
+	if !owns_scene(scene) { return none }
 	return scene.indices[id] or {
 		fail(.not_found, 'unknown object ID')
 		return none
@@ -72,7 +79,8 @@ fn object_index(scene &CScene, id u32) ?int {
 }
 
 fn can_add(scene &CScene, id u32) bool {
-	if isnil(scene) || id == 0 { return fail(.invalid_argument, 'missing scene or zero ID') }
+	if !owns_scene(scene) { return false }
+	if id == 0 { return fail(.invalid_argument, 'missing scene or zero ID') }
 	if id in scene.indices { return fail(.duplicate_id, 'duplicate object ID') }
 	return true
 }
@@ -154,7 +162,8 @@ struct CTransformUpdate {
 
 @[export: 'v3d_scene_set_transforms']
 fn set_transforms(mut scene CScene, updates &CTransformUpdate, count uint) bool {
-	if isnil(&scene) || (count > 0 && isnil(updates)) || count > uint(max_i32) / sizeof(CTransformUpdate) {
+	if !owns_scene(scene) { return false }
+	if (count > 0 && isnil(updates)) || count > uint(max_i32) / sizeof(CTransformUpdate) {
 		return fail(.invalid_argument, 'invalid transform batch')
 	}
 	for i in 0 .. int(count) {
@@ -169,16 +178,14 @@ fn set_transforms(mut scene CScene, updates &CTransformUpdate, count uint) bool 
 
 @[export: 'v3d_scene_object_count']
 fn object_count(scene &CScene) uint {
-	if isnil(scene) {
-		fail(.invalid_argument, 'missing scene')
-		return 0
-	}
+	if !owns_scene(scene) { return 0 }
 	return uint(scene.data.objects.len)
 }
 
 @[export: 'v3d_scene_object_id']
 fn object_id(scene &CScene, index uint) u32 {
-	if isnil(scene) || index >= uint(scene.data.objects.len) {
+	if !owns_scene(scene) { return 0 }
+	if index >= uint(scene.data.objects.len) {
 		fail(.invalid_argument, 'invalid object index')
 		return 0
 	}
@@ -187,7 +194,7 @@ fn object_id(scene &CScene, index uint) u32 {
 
 @[export: 'v3d_scene_has_object']
 fn has_object(scene &CScene, id u32) bool {
-	if isnil(scene) { return fail(.invalid_argument, 'missing scene') }
+	if !owns_scene(scene) { return false }
 	return id in scene.indices
 }
 

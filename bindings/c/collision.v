@@ -29,7 +29,8 @@ fn valid_sweep(start v3d.Vec3, delta v3d.Vec3, half v3d.Vec3) bool {
 
 @[export: 'v3d_scene_sweep']
 fn sweep(scene &CScene, start v3d.Vec3, delta v3d.Vec3, half v3d.Vec3, mut out v3d.Collision) bool {
-	if isnil(scene) || isnil(&out) || !valid_sweep(start, delta, half) {
+	if !owns_scene(scene) { return false }
+	if isnil(&out) || !valid_sweep(start, delta, half) {
 		return fail(.invalid_argument, 'invalid sweep')
 	}
 	out = scene.data.sweep(start, delta, half) or { return fail(.not_found, 'no collision') }
@@ -38,7 +39,8 @@ fn sweep(scene &CScene, start v3d.Vec3, delta v3d.Vec3, half v3d.Vec3, mut out v
 
 @[export: 'v3d_scene_move_camera']
 fn move_camera(scene &CScene, mut c CCamera, delta v3d.Vec3, half v3d.Vec3, mut out v3d.Collision) bool {
-	if isnil(scene) || isnil(&c) || isnil(&out) || !valid_sweep(c.position, delta, half) {
+	if !owns_scene(scene) { return false }
+	if isnil(&c) || isnil(&out) || !valid_sweep(c.position, delta, half) {
 		return fail(.invalid_argument, 'invalid camera sweep')
 	}
 	mut view := c.camera() or { return fail(.invalid_argument, err.msg()) }

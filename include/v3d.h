@@ -62,7 +62,16 @@ typedef struct v3d_hit {
     float depth;
 } v3d_hit;
 
-/* Use on the main thread. Constructors return NULL on failure. Free accepts NULL. */
+/* Single-threaded callers may use the implicit main-thread context.
+   On each worker, create a context before any other call and free it before exit.
+   New contexts become current. Only the creating thread may select or free them.
+   Free releases owned handles and restores the most recently active context. */
+typedef struct v3d_context v3d_context;
+v3d_context *v3d_context_new(void);
+bool v3d_context_make_current(v3d_context *context);
+bool v3d_context_free(v3d_context *context);
+
+/* Handle constructors return NULL on failure. Free accepts NULL. */
 v3d_frame *v3d_frame_new(int32_t width, int32_t height);
 void v3d_frame_free(v3d_frame *frame);
 bool v3d_frame_resize(v3d_frame *frame, int32_t width, int32_t height);

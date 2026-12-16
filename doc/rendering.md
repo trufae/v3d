@@ -195,3 +195,11 @@ or `set_material`, and call `scene.remove_object(id)!` to release the ID.
 `scene.clear()` restores all defaults. These methods operate on visible objects.
 `scene.object_index(id)?` scans in insertion order so changes made directly to
 `scene.objects` are visible. Keep IDs unique when editing that array directly.
+
+## Rendering on worker threads
+
+Each V `Frame` owns its buffers, camera view and render caches. Give each
+worker a separate frame. Keep scene data immutable during rendering, or
+give workers independent scenes and assets. Shader callbacks that share
+mutable state need their own synchronization. For C callers see
+[contexts and worker threads](c-api.md#contexts-and-worker-threads).

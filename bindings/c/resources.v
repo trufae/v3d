@@ -1,18 +1,12 @@
-@[has_globals]
 module v3d_c
 
 import math
 import v3d
 
-__global (
-	c_meshes = map[uint]&v3d.Mesh{}
-	c_textures = map[uint]&v3d.Texture{}
-	c_materials = map[uint]&v3d.Material{}
-)
-
 fn retain_mesh(mesh v3d.Mesh) &v3d.Mesh {
 	handle := &v3d.Mesh{ ...mesh }
-	c_meshes[uint(handle)] = handle
+	mut ctx := current_context()
+	ctx.meshes[uint(handle)] = handle
 	return handle
 }
 
@@ -39,7 +33,9 @@ fn mesh_box(size v3d.Vec3) &v3d.Mesh {
 
 @[export: 'v3d_mesh_free']
 fn mesh_free(mesh &v3d.Mesh) {
-	c_meshes.delete(uint(mesh))
+	if isnil(mesh) || !owns_mesh(mesh) { return }
+	mut ctx := current_context()
+	ctx.meshes.delete(uint(mesh))
 }
 
 fn copy_texture(width i32, height i32, rgb &u8, length uint) !v3d.Texture {
@@ -58,13 +54,16 @@ fn texture_new(width i32, height i32, rgb &u8, length uint) &v3d.Texture {
 
 fn retain_texture(tex v3d.Texture) &v3d.Texture {
 	handle := &v3d.Texture{ ...tex }
-	c_textures[uint(handle)] = handle
+	mut ctx := current_context()
+	ctx.textures[uint(handle)] = handle
 	return handle
 }
 
 @[export: 'v3d_texture_free']
 fn texture_free(tex &v3d.Texture) {
-	c_textures.delete(uint(tex))
+	if isnil(tex) || !owns_texture(tex) { return }
+	mut ctx := current_context()
+	ctx.textures.delete(uint(tex))
 }
 
 @[export: 'v3d_material_new']
@@ -78,18 +77,21 @@ fn material_new(color v3d.Color, unlit bool, reflection f32) &v3d.Material {
 
 fn retain_material(value v3d.Material) &v3d.Material {
 	handle := &v3d.Material{ ...value }
-	c_materials[uint(handle)] = handle
+	mut ctx := current_context()
+	ctx.materials[uint(handle)] = handle
 	return handle
 }
 
 @[export: 'v3d_material_free']
 fn material_free(material &v3d.Material) {
-	c_materials.delete(uint(material))
+	if isnil(material) || !owns_material(material) { return }
+	mut ctx := current_context()
+	ctx.materials.delete(uint(material))
 }
 
 @[export: 'v3d_material_set_texture']
 fn material_set_texture(mut material v3d.Material, texture &v3d.Texture, bilinear bool) bool {
-	if isnil(&material) { return fail(.invalid_argument, 'missing material') }
+	if !owns_material(material) || (!isnil(texture) && !owns_texture(texture)) { return false }
 	material = v3d.Material{
 		...material
 		texture: if isnil(texture) { v3d.Texture{} } else { *texture }
@@ -100,15 +102,15 @@ fn material_set_texture(mut material v3d.Material, texture &v3d.Texture, bilinea
 
 @[export: 'v3d_scene_add_instance']
 fn add_instance(mut scene CScene, id u32, mesh &v3d.Mesh, material &v3d.Material) bool {
+	if !owns_mesh(mesh) || !owns_material(material) { return false }
 	if !can_add(scene, id) { return false }
-	if isnil(mesh) || isnil(material) { return fail(.invalid_argument, 'missing mesh or material') }
 	scene.add(v3d.Object{ id: id, mesh: *mesh, material: *material })
 	return true
 }
 
 @[export: 'v3d_scene_apply_material']
 fn apply_material(mut scene CScene, id u32, material &v3d.Material) bool {
-	if isnil(material) { return fail(.invalid_argument, 'missing material') }
+	if !owns_material(material) { return false }
 	i := object_index(scene, id) or { return false }
 	scene.data.objects[i].material = *material
 	return true
@@ -130,7 +132,8 @@ fn texture_alpha(width i32, height i32, rgb &u8, length uint, alpha &u8, alpha_l
 
 @[export: 'v3d_material_set_alpha_test']
 fn set_alpha_test(mut material v3d.Material, threshold f32) bool {
-	if isnil(&material) || !math.is_finite(threshold) || threshold < 0 || threshold > 1 {
+	if !owns_material(material) { return false }
+	if !math.is_finite(threshold) || threshold < 0 || threshold > 1 {
 		return fail(.invalid_argument, 'expected a material and alpha threshold in [0,1]')
 	}
 	material = v3d.Material{ ...material, alpha_test: threshold }
@@ -155,7 +158,8 @@ fn mesh_indexed(vertices &v3d.Vertex, vertex_count uint, indices &u32, index_cou
 
 @[export: 'v3d_material_set_blend']
 fn set_blend(mut material v3d.Material, opacity f32, write_depth bool) bool {
-	if isnil(&material) || !math.is_finite(opacity) || opacity < 0 || opacity > 1 {
+	if !owns_material(material) { return false }
+	if !math.is_finite(opacity) || opacity < 0 || opacity > 1 {
 		return fail(.invalid_argument, 'expected a material and opacity in [0,1]')
 	}
 	material = v3d.Material{

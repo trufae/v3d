@@ -1,14 +1,7 @@
-@[has_globals]
 module v3d_c
 
 import math
 import v3d
-
-// A C caller can keep handles in memory that V's collector does not scan.
-__global (
-	c_frames = map[uint]&v3d.Frame{}
-	c_scenes = map[uint]&CScene{}
-)
 
 struct CCamera {
 mut:
@@ -62,47 +55,55 @@ fn frame_new(width i32, height i32) &v3d.Frame {
 		fail(.invalid_argument, err.msg())
 		return unsafe { nil }
 	}
-	c_frames[uint(frame)] = frame
+	mut ctx := current_context()
+	ctx.frames[uint(frame)] = frame
 	return frame
 }
 
 @[export: 'v3d_frame_free']
 fn frame_free(frame &v3d.Frame) {
-	c_frames.delete(uint(frame))
+	if isnil(frame) || !owns_frame(frame) { return }
+	mut ctx := current_context()
+	ctx.frames.delete(uint(frame))
 }
 
 @[export: 'v3d_frame_resize']
 fn frame_resize(mut frame v3d.Frame, width i32, height i32) bool {
-	if isnil(&frame) { return fail(.invalid_argument, 'missing frame') }
+	if !owns_frame(frame) { return false }
 	frame.resize(width, height) or { return fail(.invalid_argument, err.msg()) }
 	return true
 }
 
 @[export: 'v3d_frame_width']
 fn frame_width(frame &v3d.Frame) i32 {
+	if !owns_frame(frame) { return 0 }
 	return frame.width
 }
 
 @[export: 'v3d_frame_height']
 fn frame_height(frame &v3d.Frame) i32 {
+	if !owns_frame(frame) { return 0 }
 	return frame.height
 }
 
 @[export: 'v3d_frame_rgb']
 fn frame_rgb(frame &v3d.Frame) &u8 {
+	if !owns_frame(frame) { return unsafe { nil } }
 	return frame.rgb().data
 }
 
 @[export: 'v3d_frame_project']
 fn frame_project(frame &v3d.Frame, point v3d.Vec3, mut out v3d.Projection) bool {
-	if isnil(frame) || isnil(&out) { return fail(.invalid_argument, 'missing frame or output') }
+	if !owns_frame(frame) { return false }
+	if isnil(&out) { return fail(.invalid_argument, 'missing frame or output') }
 	out = frame.project(point) or { return fail(.not_found, 'point outside projection depth') }
 	return true
 }
 
 @[export: 'v3d_frame_pick']
 fn frame_pick(frame &v3d.Frame, x i32, y i32, mut out v3d.PixelHit) bool {
-	if isnil(frame) || isnil(&out) { return fail(.invalid_argument, 'missing frame or output') }
+	if !owns_frame(frame) { return false }
+	if isnil(&out) { return fail(.invalid_argument, 'missing frame or output') }
 	out = frame.pick(x, y) or { return fail(.not_found, 'no surface at pixel') }
 	return true
 }
@@ -113,7 +114,8 @@ fn frame_render(mut frame v3d.Frame, scene &CScene, camera &CCamera, options &CR
 }
 
 fn render_frame(mut frame v3d.Frame, scene &CScene, camera &CCamera, options v3d.RenderOptions) bool {
-	if isnil(&frame) || isnil(camera) || isnil(scene) { return fail(.invalid_argument, 'missing frame, camera or scene') }
+	if !owns_frame(frame) || !owns_scene(scene) { return false }
+	if isnil(camera) { return fail(.invalid_argument, 'missing frame, camera or scene') }
 	view := camera.camera() or { return fail(.invalid_argument, err.msg()) }
 	frame.render(&scene.data, view, options) or { return fail(.render_error, err.msg()) }
 	return true
@@ -136,14 +138,15 @@ fn draw_scene(mut frame v3d.Frame, scene &CScene, options &CRenderOptions) bool 
 }
 
 fn draw_configured(mut frame v3d.Frame, scene &CScene, options v3d.RenderOptions) bool {
-	if isnil(&frame) || isnil(scene) { return fail(.invalid_argument, 'missing frame or scene') }
+	if !owns_frame(frame) || !owns_scene(scene) { return false }
 	frame.draw_scene(&scene.data, options) or { return fail(.render_error, err.msg()) }
 	return true
 }
 
 @[export: 'v3d_frame_begin']
 fn frame_begin(mut frame v3d.Frame, camera &CCamera, background v3d.Color) bool {
-	if isnil(&frame) || isnil(camera) { return fail(.invalid_argument, 'missing frame or camera') }
+	if !owns_frame(frame) { return false }
+	if isnil(camera) { return fail(.invalid_argument, 'missing frame or camera') }
 	view := camera.camera() or { return fail(.invalid_argument, err.msg()) }
 	frame.begin(view, background) or { return fail(.render_error, err.msg()) }
 	return true
@@ -151,21 +154,25 @@ fn frame_begin(mut frame v3d.Frame, camera &CCamera, background v3d.Color) bool 
 
 @[export: 'v3d_frame_draw_triangle']
 fn draw_triangle(mut frame v3d.Frame, a v3d.Vec3, b v3d.Vec3, c v3d.Vec3, color v3d.Color, id u32) {
+	if !owns_frame(frame) { return }
 	frame.draw_triangle(v3d.face(a, b, c), v3d.Material{ color: color }, id)
 }
 
 @[export: 'v3d_frame_draw_line']
 fn draw_line(mut frame v3d.Frame, a v3d.Vec3, b v3d.Vec3, width f32, color v3d.Color, id u32, additive bool) {
+	if !owns_frame(frame) { return }
 	frame.draw_line(a, b, width, v3d.Stroke{ color: color, object_id: id, additive: additive })
 }
 
 @[export: 'v3d_frame_draw_point']
 fn draw_point(mut frame v3d.Frame, point v3d.Vec3, radius f32, color v3d.Color, id u32, additive bool) {
+	if !owns_frame(frame) { return }
 	frame.draw_point(point, radius, v3d.Stroke{ color: color, object_id: id, additive: additive })
 }
 
 @[export: 'v3d_frame_finish']
 fn frame_finish(mut frame v3d.Frame, exposure f32, bloom f32) {
+	if !owns_frame(frame) { return }
 	frame.finish(v3d.PostProcess{ exposure: exposure, bloom: bloom })
 }
 

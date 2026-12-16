@@ -56,7 +56,8 @@ fn draw_scene_v2(mut frame v3d.Frame, scene &CScene, options &CRenderOptionsV2) 
 
 @[export: 'v3d_frame_triangle_at']
 fn triangle_at(frame &v3d.Frame, x i32, y i32, out &u32) bool {
-	if isnil(frame) || isnil(out) { return fail(.invalid_argument, 'missing frame or output') }
+	if !owns_frame(frame) { return false }
+	if isnil(out) { return fail(.invalid_argument, 'missing frame or output') }
 	index := frame.triangle_at(x, y) or { return fail(.not_found, 'no tracked triangle') }
 	unsafe { *out = u32(index) }
 	return true

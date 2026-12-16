@@ -52,7 +52,7 @@ headers go in `include`, libraries in `lib`, and the Windows DLL in `bin`.
 
 ## Render a frame
 
-Call the API on the main thread. A frame owns the output buffers and a scene
+The main thread has a default context. A frame owns its output buffers and a scene
 owns its objects and lights. Reuse both between renders. Pass live handles to
 the functions below and free each handle once. Both free functions accept
 `NULL`. Use V's default garbage collector for native builds so released
@@ -127,7 +127,33 @@ On a failed operation, inspect `v3d_last_error_code()` or print
 `v3d_last_error()`. Copy the string before another failure or
 `v3d_clear_error()`. Successful calls leave the last error intact.
 A query with no matching surface or object reports `V3D_NOT_FOUND`.
-All API calls including diagnostics share the main thread.
+Each context has its own diagnostic state.
+
+## Contexts and worker threads
+
+A single-threaded client can use the implicit main-thread context. To isolate
+assets and diagnostics or render concurrently, call `v3d_context_new()` on
+each worker before calling any other V3D function. Check for `NULL` and
+return from the worker on failure. Creation selects the new context.
+
+```c
+v3d_context *ctx = v3d_context_new();
+if (ctx) {
+    v3d_frame *frame = v3d_frame_new(320, 240);
+    /* Create the scene and render on this thread. */
+    v3d_frame_free(frame);
+    v3d_context_free(ctx);
+}
+```
+
+Only the creating thread may select a context with `v3d_context_make_current`
+or destroy it. Handles belong to the context current at creation. Passing
+them to another context reports `V3D_INVALID_ARGUMENT`. Copy RGB data before
+sending it to another thread. Freeing a context invalidates all its handles
+and borrowed views. Freeing the active context restores the most recently
+active remaining context. Free every worker context before the thread exits.
+The final free detaches a worker registered by V3D. See the [threaded
+test](../tests/shared/threads.c) for a complete example.
 
 See [Loading geometry](rendering.md#loading-geometry) for OBJ, glTF and GLB.
 

@@ -416,7 +416,41 @@ static void test_scale(void) {
     v3d_scene_free(s);
 }
 
+static void test_contexts(void) {
+    v3d_clear_error();
+    v3d_context *a = v3d_context_new();
+    v3d_scene *s = v3d_scene_new();
+    v3d_frame *f = v3d_frame_new(16, 16);
+    v3d_mesh *mesh = v3d_mesh_box(unit);
+    v3d_material *m = v3d_material_new(red, true, 0);
+    v3d_texture *tex = v3d_texture_new(1, 1, (uint8_t[]){255,255,255}, 3);
+    assert(a && s && f && mesh && m && tex);
+    assert(v3d_scene_add_instance(s, 1, mesh, m));
+    assert(!v3d_scene_remove(s, 42) && v3d_last_error_code() == V3D_NOT_FOUND);
+    v3d_context *b = v3d_context_new();
+    assert(b && v3d_last_error_code() == V3D_OK);
+    v3d_scene *other = v3d_scene_new();
+    v3d_material *local = v3d_material_new(white, false, 0);
+    assert(!v3d_scene_add_instance(other, 1, mesh, local));
+    assert(!v3d_material_set_texture(local, tex, false));
+    assert(!v3d_material_set_alpha_test(m, 0.1f));
+    assert(!v3d_frame_rgb(f));
+    v3d_scene_clear(s);
+    v3d_frame_free(f);
+    assert(v3d_last_error_code() == V3D_INVALID_ARGUMENT);
+    v3d_context *c = v3d_context_new();
+    assert(c && v3d_context_make_current(a));
+    assert(v3d_last_error_code() == V3D_NOT_FOUND);
+    assert(v3d_scene_has_object(s, 1) && v3d_frame_width(f) == 16);
+    assert(v3d_context_free(c));
+    assert(v3d_context_free(a));
+    assert(v3d_last_error_code() == V3D_INVALID_ARGUMENT);
+    assert(v3d_context_free(b));
+    assert(v3d_context_free(NULL) && v3d_last_error_code() == V3D_OK);
+}
+
 int main(void) {
+    test_contexts();
     test_scale();
     test_material_descriptor();
     test_render_options();
