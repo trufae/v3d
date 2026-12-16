@@ -6,6 +6,7 @@ enum ErrorCode {
 	duplicate_id
 	not_found
 	render_error
+	io_error
 }
 
 fn fail(code ErrorCode, message string) bool {

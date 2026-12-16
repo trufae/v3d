@@ -302,3 +302,9 @@ fragment only during the call. Avoid calling the renderer from a callback.
 The caller owns userdata and must keep it and the callback alive for every
 material snapshot in use. Pass a null callback to detach and reapply the
 material to update existing instances.
+
+## Saving images
+
+Call `v3d_frame_save_image(frame, "scene.png", 0)` after finishing or adding a
+HUD. The file extension selects PNG, binary PPM or JPEG. For JPEG, pass
+quality 1 through 100 or use zero for 90. File errors report `V3D_IO_ERROR`.

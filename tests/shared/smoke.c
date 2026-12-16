@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 static const v3d_vec3 origin = {0, 0, 0}, unit = {1, 1, 1};
@@ -643,7 +644,29 @@ static void test_shader(void) {
     v3d_frame_free(f);
 }
 
-int main(void) {
+static void test_images(const char *dir) {
+    v3d_frame *f = v3d_frame_new(16, 16);
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    assert(v3d_frame_begin(f, &c, red) && v3d_frame_finish_linear(f, NULL));
+    assert(!v3d_frame_save_image(f, NULL, 0));
+    assert(!v3d_frame_save_image(f, "invalid.jpg", 101));
+    assert(!v3d_frame_save_image(f, "invalid.xyz", 0));
+    const char *ext[] = {"png", "jpg", "ppm"};
+    const uint8_t signatures[][2] = {{137,80}, {255,216}, {'P','6'}};
+    for (int i = 0; i < 3; ++i) {
+        char path[1024];
+        int n = snprintf(path, sizeof(path), "%s/v3d-export-test.%s", dir, ext[i]);
+        assert(n > 0 && (size_t)n < sizeof(path));
+        assert(v3d_frame_save_image(f, path, 0));
+        FILE *file = fopen(path, "rb");
+        assert(file && fgetc(file) == signatures[i][0] && fgetc(file) == signatures[i][1]);
+        assert(!fclose(file) && !remove(path));
+    }
+    v3d_frame_free(f);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) test_images(argv[1]);
     test_shader();
     test_paths();
     test_grade();

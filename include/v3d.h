@@ -25,7 +25,8 @@ typedef struct v3d_limits {
 v3d_limits v3d_get_limits(void);
 
 enum v3d_error {
-    V3D_OK, V3D_INVALID_ARGUMENT, V3D_DUPLICATE_ID, V3D_NOT_FOUND, V3D_RENDER_ERROR
+    V3D_OK, V3D_INVALID_ARGUMENT, V3D_DUPLICATE_ID, V3D_NOT_FOUND, V3D_RENDER_ERROR,
+    V3D_IO_ERROR
 };
 /* The latest failure persists until cleared or replaced. The string is borrowed. */
 int32_t v3d_last_error_code(void);
@@ -382,6 +383,10 @@ typedef struct v3d_fragment {
 typedef v3d_color (*v3d_shader)(const v3d_fragment *fragment, v3d_color base, void *userdata);
 /* NULL clears the callback on this material. Reapply to update existing instances. */
 bool v3d_material_set_shader(v3d_material *material, v3d_shader shader, void *userdata);
+
+/* Save finished RGB pixels. Extension selects .png, .ppm, .jpg or .jpeg.
+   JPEG quality 1..100, or 0 for 90. Other formats ignore quality. */
+bool v3d_frame_save_image(const v3d_frame *frame, const char *path, int32_t jpeg_quality);
 
 #ifdef __cplusplus
 }
