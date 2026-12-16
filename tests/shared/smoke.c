@@ -775,7 +775,22 @@ static void test_orthographic(void) {
     v3d_frustum_free(fr); v3d_scene_free(s); v3d_frame_free(f);
 }
 
+static void test_debug_views(void) {
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    v3d_frame *f = v3d_frame_new(32,32);
+    v3d_scene *s = v3d_scene_new();
+    assert(v3d_scene_add_box(s, 1, unit, red));
+    assert(v3d_frame_begin(f, &c, black));
+    assert(v3d_frame_draw_debug(f, s, V3D_DEBUG_BOUNDS, white, 0));
+    assert(!v3d_frame_draw_debug(f, s, V3D_DEBUG_NORMALS, white, 0));
+    assert(v3d_frame_render(f, s, &c, NULL));
+    assert(v3d_frame_visualize_depth(f, 2, 4) && center(f)[0] > 180);
+    assert(v3d_frame_visualize_ids(f) && center(f)[0] != center(f)[1]);
+    v3d_scene_free(s); v3d_frame_free(f);
+}
+
 int main(int argc, char **argv) {
+    test_debug_views();
     test_orthographic();
     test_mesh_ops();
     test_pixels();

@@ -317,3 +317,12 @@ Set `Lens{ortho_height: 4}` to show four world units vertically.
 Zero keeps perspective. Aspect ratio sets the horizontal span. The near
 and far planes and vertical shift apply in both modes. Parallel picking
 rays start on the camera plane at the requested screen position.
+
+## Debug views
+
+Call `frame.draw_debug(&scene, .wireframe, tint, 0)!` between begin and
+finish. Use `.bounds` for world boxes or `.normals` with a positive length
+in world units. Lines test depth without changing picks. For a grayscale
+depth image use `frame.visualize_depth(near, far)!`. For false-color
+picking IDs use `frame.visualize_ids()`. Both write RGB directly, leaving
+the linear image available for another finish.

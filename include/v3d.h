@@ -444,6 +444,14 @@ bool v3d_camera_ray_ortho(const v3d_camera *camera, float span, int32_t width, i
                          float x, float y, v3d_ray *out);
 v3d_frustum *v3d_frustum_new_ortho(const v3d_camera *camera, float span, int32_t width, int32_t height);
 
+enum v3d_debug_mode { V3D_DEBUG_WIREFRAME, V3D_DEBUG_NORMALS, V3D_DEBUG_BOUNDS };
+/* Overlay depth-tested lines before finish. Normal length is in world units. */
+bool v3d_frame_draw_debug(v3d_frame *frame, const v3d_scene *scene, int32_t mode,
+                          v3d_color tint, float normal_length);
+/* Replace RGB directly, preserving depth and picks. */
+bool v3d_frame_visualize_depth(v3d_frame *frame, float near_depth, float far_depth);
+bool v3d_frame_visualize_ids(v3d_frame *frame);
+
 #ifdef __cplusplus
 }
 #endif

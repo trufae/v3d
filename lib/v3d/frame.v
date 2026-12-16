@@ -9,6 +9,7 @@ pub:
 	width  int
 	height int
 mut:
+	debug_lines   bool
 	collect_stats bool
 	stats         RenderStats
 	started_ns    u64
@@ -146,6 +147,7 @@ fn (mut f Frame) write_pixel(x int, y int, z f32, color Color, stroke Stroke) {
 		return
 	}
 	f.colors[at] = color
+	if f.debug_lines { return }
 	f.depths[at] = z
 	f.ids[at] = stroke.object_id
 	if f.triangles.len > 0 { f.triangles[at] = 0 }
