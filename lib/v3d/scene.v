@@ -1,6 +1,7 @@
 module v3d
 
 pub struct Object {
+	world Pose // Set only on the resolved draw list.
 pub:
 	id u32 // Use unique nonzero IDs to associate picking and collision hits with objects.
 pub mut:
@@ -12,6 +13,8 @@ pub mut:
 }
 
 pub struct Scene {
+mut:
+	parents map[u32]u32
 pub mut:
 	objects        []Object
 	shadow_objects []Object // Additional shadow casters outside the draw list.
@@ -67,6 +70,11 @@ fn (s &Scene) has_scene_reflection() bool {
 // The caller supplies the camera and background to begin and post-processing to finish.
 pub fn (mut f Frame) draw_scene(scene &Scene, options RenderOptions) ! {
 	if f.width == 0 { return error('create a frame before drawing') }
+	if scene.parents.len > 0 {
+		resolved := scene.world_scene()!
+		f.draw_scene(&resolved, options)!
+		return
+	}
 	if f.collect_stats { f.stats.draw_calls++ }
 	if options.track_triangles {
 		if f.triangles.len != f.colors.len { f.triangles = []int{len: f.colors.len} }
@@ -161,7 +169,7 @@ fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options Rend
 			f.tiles.surfaces[object_index] = surface
 			f.tiles.object = object_index
 		}
-		pose := if cached { Pose{} } else { obj.transform.pose() }
+		pose := if cached { Pose{} } else { obj.pose() }
 		for i in 0 .. obj.mesh.triangle_count() {
 			triangle := if cached { ray_objects[object_index].triangles[i] } else { pose.triangle(obj.mesh.triangle(i)) }
 			if material.blended() {

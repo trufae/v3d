@@ -17,8 +17,8 @@ fn set_collider(mut scene CScene, id u32, bounds &v3d.Aabb) bool {
 @[export: 'v3d_scene_collision_bounds']
 fn collision_bounds(scene &CScene, id u32, mut out v3d.Aabb) bool {
 	if isnil(&out) { return fail(.invalid_argument, 'missing bounds output') }
-	i := object_index(scene, id) or { return false }
-	out = scene.data.objects[i].collision_bounds() or { return fail(.not_found, 'no collision bounds') }
+	object_index(scene, id) or { return false }
+	out = scene.data.collision_bounds(id) or { return fail(.not_found, 'no collision bounds') }
 	return true
 }
 

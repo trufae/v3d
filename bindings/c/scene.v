@@ -103,7 +103,7 @@ fn add_mesh(mut scene CScene, id u32, triangles &v3d.Triangle, count uint, color
 @[export: 'v3d_scene_remove']
 fn remove_object(mut scene CScene, id u32) bool {
 	i := object_index(scene, id) or { return false }
-	scene.data.objects.delete(i)
+	scene.data.remove_object(id) or { return fail(.not_found, err.msg()) }
 	scene.indices.delete(id)
 	// Preserve insertion order for equal-depth surfaces.
 	for j in i .. scene.data.objects.len {

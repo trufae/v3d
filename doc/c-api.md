@@ -366,3 +366,11 @@ perspective or the vertical span for orthographic projection. An optional
 scissor clips writes in frame coordinates. Call `v3d_frame_to_texture`
 after finish for a snapshot owned by the caller. Release it with
 `v3d_texture_free`.
+
+## Groups and parent transforms
+
+Groups use the same IDs, transforms and animation functions as meshes.
+Call `v3d_scene_set_parent(scene, child, group)` to attach. A zero parent
+detaches. Both operations preserve local transforms. Groups participate in
+object enumeration. Use `v3d_scene_local_to_world` and
+`v3d_scene_world_to_local` for coordinate conversion.

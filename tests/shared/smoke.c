@@ -815,7 +815,23 @@ static void test_targets(void) {
     v3d_frame_free(f); v3d_scene_free(s); v3d_texture_free(t);
 }
 
+static void test_hierarchy(void) {
+    v3d_scene *s = v3d_scene_new();
+    v3d_vec3 p;
+    uint32_t parent = 99;
+    assert(v3d_scene_add_group(s, 1) && v3d_scene_add_box(s, 2, unit, red));
+    assert(v3d_scene_set_parent(s, 2, 1));
+    assert(!v3d_scene_set_parent(s, 1, 2));
+    assert(v3d_scene_set_transform(s, 1, unit, origin, unit));
+    assert(v3d_scene_local_to_world(s, 2, unit, &p) && p.x == 2);
+    assert(v3d_scene_world_to_local(s, 2, p, &p) && p.y == 1);
+    assert(v3d_scene_remove(s, 1));
+    assert(v3d_scene_get_parent(s, 2, &parent) && !parent);
+    v3d_scene_free(s);
+}
+
 int main(int argc, char **argv) {
+    test_hierarchy();
     test_targets();
     test_supersampling();
     test_debug_views();

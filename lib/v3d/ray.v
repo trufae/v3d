@@ -23,7 +23,7 @@ struct RayMesh {
 	bounds      Aabb
 	triangles   []Triangle
 	source      Mesh
-	transform   Transform
+	pose        Pose
 	material    Material
 	id          u32
 	shadow_only bool
@@ -47,14 +47,14 @@ struct RayHit {
 
 fn ray_mesh(obj &Object, options RenderOptions, shadow_only bool) RayMesh {
 	local := obj.mesh.bounds() or { return RayMesh{} }
-	pose := obj.transform.pose()
+	pose := obj.pose()
 	bounds := pose.bounds(local)
 	if !bounds.min.finite() || !bounds.max.finite() { return RayMesh{} }
 	triangles := []Triangle{len: obj.mesh.triangle_count(), init: pose.triangle(obj.mesh.triangle(index))}
 	return RayMesh{
 		bounds: bounds
 		triangles: triangles
-		transform: obj.transform
+		pose: pose
 		material: options.material(obj.material)
 		id: obj.id
 		shadow_only: shadow_only
@@ -84,7 +84,7 @@ fn (mut s RayScene) update(scene &Scene, options RenderOptions, lights []Light) 
 		if i < s.objects.len {
 			old := &s.objects[i]
 			if old.shadow_only != shadow_only { s.reflections_ready = false }
-			if old.transform == obj.transform && old.source.same_geometry(&obj.mesh) && old.triangles.len > 0 {
+			if old.pose == obj.pose() && old.source.same_geometry(&obj.mesh) && old.triangles.len > 0 {
 				if old.material.no_shadow != obj.material.no_shadow { s.shadows_ready = false }
 				s.objects[i] = RayMesh{
 					...old
@@ -233,6 +233,10 @@ pub:
 // raycast queries visible geometry, including off-screen meshes, in world units.
 // Alpha cutouts are skipped. The range is exclusive at both ends.
 pub fn (s &Scene) raycast(ray Ray, max_distance f32) ?RaycastHit {
+	if s.parents.len > 0 {
+		resolved := s.world_scene() or { return none }
+		return resolved.raycast(ray,max_distance)
+	}
 	dir := ray.direction.normalized()
 	if !ray.origin.finite() || dir == (Vec3{}) || !math.is_finite(max_distance)
 		|| max_distance <= min_ray_distance { return none }

@@ -15,11 +15,16 @@ pub fn (mut f Frame) draw_debug(scene &Scene, mode DebugMode, tint Color, normal
 	if mode == .normals && (normal_length <= 0 || !math.is_finite(normal_length)) {
 		return error('expected positive normal length')
 	}
+	if scene.parents.len > 0 {
+		resolved := scene.world_scene()!
+		f.draw_debug(&resolved,mode,tint,normal_length)!
+		return
+	}
 	f.debug_lines = true
 	defer { f.debug_lines = false }
 	stroke := Stroke{ color: tint }
 	for obj in scene.objects {
-		pose := obj.transform.pose()
+		pose := obj.pose()
 		if mode == .bounds {
 			b := pose.bounds(obj.mesh.bounds() or { continue })
 			mut corners := [8]Vec3{}

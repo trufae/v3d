@@ -23,6 +23,10 @@ pub fn (mut s Scene) add_object(obj Object) ! {
 pub fn (mut s Scene) remove_object(id u32) ! {
 	i := s.object_index(id) or { return error('unknown object ID') }
 	s.objects.delete(i)
+	s.parents.delete(id)
+	for child, parent in s.parents.clone() {
+		if parent == id { s.parents.delete(child) }
+	}
 }
 
 pub fn (mut s Scene) set_transform(id u32, transform Transform) ! {

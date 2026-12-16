@@ -4,7 +4,7 @@ module v3d
 // alias caller storage, so keep a snapshot just as the ray cache does.
 struct BoundsEntry {
 	source    Mesh
-	transform Transform
+	pose      Pose
 	local     Aabb
 	world     Aabb
 	valid     bool
@@ -13,18 +13,18 @@ struct BoundsEntry {
 fn (mut f Frame) object_bounds(index int, obj &Object) ?Aabb {
 	old := &f.bounds[index]
 	same := old.valid && old.source.same_geometry(&obj.mesh)
-	if same && old.transform == obj.transform {
+	if same && old.pose == obj.pose() {
 		return old.world
 	}
 	local := if same { old.local } else { obj.mesh.bounds() or { return none } }
-	world := obj.transform.pose().bounds(local)
+	world := obj.pose().bounds(local)
 	f.bounds[index] = BoundsEntry{
 		source:    if same {
 			old.source
 		} else {
 			Mesh{ ...obj.mesh, triangles: obj.mesh.triangles.clone() }
 		}
-		transform: obj.transform
+		pose: obj.pose()
 		local:     local
 		world:     world
 		valid:     true

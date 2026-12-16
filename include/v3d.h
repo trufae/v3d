@@ -464,6 +464,14 @@ bool v3d_frame_draw_view(v3d_frame *frame, const v3d_scene *scene, const v3d_cam
                          float ortho_span, const v3d_render_options_v2 *options,
                          v3d_pixel_rect viewport, const v3d_pixel_rect *scissor);
 
+/* Transforms and animation keys are local. Parent zero detaches. Removing
+   a parent detaches its direct children, preserving their local transforms. */
+bool v3d_scene_add_group(v3d_scene *scene, uint32_t id);
+bool v3d_scene_set_parent(v3d_scene *scene, uint32_t child, uint32_t parent);
+bool v3d_scene_get_parent(const v3d_scene *scene, uint32_t child, uint32_t *out);
+bool v3d_scene_local_to_world(const v3d_scene *scene, uint32_t id, v3d_vec3 point, v3d_vec3 *out);
+bool v3d_scene_world_to_local(const v3d_scene *scene, uint32_t id, v3d_vec3 point, v3d_vec3 *out);
+
 #ifdef __cplusplus
 }
 #endif

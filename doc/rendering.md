@@ -349,3 +349,17 @@ in destination coordinates restricts the copy of linear color, depth and
 picking, including the view's background. Later views replace overlaps.
 The original frame camera stays active. Use viewport-local coordinates
 with the corresponding camera for picking rays.
+
+## Groups and parent transforms
+
+Add a transform-only node with `scene.add_group(id)!` and attach any
+visible object or group with `scene.set_parent(child, parent)!`. IDs must
+be unique and nonzero. Use zero as parent to detach. Cycles are rejected.
+Removal detaches direct children. Transforms and animation keys stay local.
+Use scene methods for removal so links stay consistent.
+
+`local_to_world(id, point)!` and `world_to_local(id, point)!` convert
+points through the whole chain. The inverse rejects zero scales. Use
+`scene.collision_bounds(id)` for the transformed box of a child. The object
+method sees only the object's own transform. Shadow-only objects remain
+independent.

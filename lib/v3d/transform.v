@@ -62,6 +62,10 @@ pub fn (m &Mesh) transformed(transform Transform) Mesh {
 }
 
 struct Pose {
+	composed bool
+	nx Vec3
+	ny Vec3
+	nz Vec3
 	origin Vec3
 	x      Vec3
 	y      Vec3
@@ -92,7 +96,9 @@ fn (p Pose) direction(v Vec3) Vec3 {
 
 fn (p Pose) vertex(v Vertex) Vertex {
 	mut normal := p.rotate(v.normal)
-	if p.scale.x == p.scale.y && p.scale.y == p.scale.z {
+	if p.composed {
+		normal = (p.nx.scale(v.normal.x) + p.ny.scale(v.normal.y) + p.nz.scale(v.normal.z)).normalized()
+	} else if p.scale.x == p.scale.y && p.scale.y == p.scale.z {
 		if p.scale.x < 0 { normal = normal.scale(-1) }
 	} else if p.scale.x != 0 && p.scale.y != 0 && p.scale.z != 0 {
 		normal = p.rotate(vec3(v.normal.x / p.scale.x, v.normal.y / p.scale.y, v.normal.z / p.scale.z)).normalized()

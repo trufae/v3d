@@ -32,7 +32,9 @@ pub fn (obj &Object) collision_bounds() ?Aabb {
 		return none
 	}
 	transform := obj.transform
-	world := if transform.rotation == (Vec3{}) && transform.scale_xyz == vec3(1, 1, 1) {
+	world := if obj.world.composed {
+		obj.world.bounds(local)
+	} else if transform.rotation == (Vec3{}) && transform.scale_xyz == vec3(1, 1, 1) {
 		if transform.scale == 1 {
 			Aabb{local.min + transform.position, local.max + transform.position}
 		} else {
@@ -180,6 +182,10 @@ pub fn (s &Scene) sweep(start Vec3, displacement Vec3, half_extents Vec3) ?Colli
 }
 
 fn (s &Scene) first_contact(path SweepPath) ?SweepContact {
+	if s.parents.len > 0 {
+		resolved := s.world_scene() or { return none }
+		return resolved.first_contact(path)
+	}
 	mut nearest := SweepContact{ fraction: 2 }
 	for i in 0 .. s.objects.len {
 		obj := &s.objects[i]
