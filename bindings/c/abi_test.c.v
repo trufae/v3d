@@ -10,6 +10,9 @@ fn test_record_layouts_match_c_header() {
 	mut count := uint(0)
 	header := C.v3d_test_layout(&count)
 	layout := [
+		uint(sizeof(v3d.Waypoint)),
+		__offsetof(v3d.Waypoint, time),
+		__offsetof(v3d.Waypoint, point),
 		uint(sizeof(CGrade)),
 		__offsetof(CGrade, gain),
 		__offsetof(CGrade, flash),

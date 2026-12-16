@@ -21,6 +21,8 @@ mut:
 	materials map[uint]&v3d.Material
 	frustums map[uint]&v3d.Frustum
 	canvases map[uint]&v3d.Canvas
+	splines map[uint]&v3d.Spline
+	polylines map[uint]&v3d.Polyline
 	code ErrorCode
 	message string
 }
@@ -127,4 +129,14 @@ fn owns_frustum(p &v3d.Frustum) bool {
 fn owns_canvas(p &v3d.Canvas) bool {
 	if uint(p) in current_context().canvases { return true }
 	return fail(.invalid_argument, 'expected a live canvas in the current context')
+}
+
+fn owns_spline(p &v3d.Spline) bool {
+	if uint(p) in current_context().splines { return true }
+	return fail(.invalid_argument, 'expected a live spline in the current context')
+}
+
+fn owns_polyline(p &v3d.Polyline) bool {
+	if uint(p) in current_context().polylines { return true }
+	return fail(.invalid_argument, 'expected a live polyline in the current context')
 }

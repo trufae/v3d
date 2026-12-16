@@ -2,6 +2,9 @@
 
 const size_t *v3d_test_layout(size_t *count) {
     static const size_t layout[] = {
+        sizeof(v3d_waypoint),
+        offsetof(v3d_waypoint, time),
+        offsetof(v3d_waypoint, point),
         sizeof(v3d_grade),
         offsetof(v3d_grade, gain),
         offsetof(v3d_grade, flash),

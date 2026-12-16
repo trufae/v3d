@@ -358,6 +358,20 @@ v3d_grade v3d_grade_default(void);
 /* Convert directly to RGB8. NULL applies the identity grade. */
 bool v3d_frame_finish_linear(v3d_frame *frame, const v3d_grade *grade);
 
+/* Constructors copy the input. Samples clamp to the endpoints. */
+typedef struct v3d_waypoint { float time; v3d_vec3 point; } v3d_waypoint;
+typedef struct v3d_spline v3d_spline;
+v3d_spline *v3d_spline_new(const v3d_waypoint *points, size_t count);
+bool v3d_spline_sample(const v3d_spline *path, float time, v3d_vec3 *out);
+void v3d_spline_free(v3d_spline *path);
+typedef struct v3d_polyline v3d_polyline;
+v3d_polyline *v3d_polyline_new(const v3d_vec3 *points, size_t count);
+bool v3d_polyline_sample(const v3d_polyline *path, float fraction, v3d_vec3 *out);
+void v3d_polyline_free(v3d_polyline *path);
+float v3d_polyline_length(const v3d_polyline *path);
+bool v3d_frame_draw_polyline(v3d_frame *frame, const v3d_polyline *path, float fraction,
+                             float width, v3d_color color, uint32_t id, bool additive);
+
 #ifdef __cplusplus
 }
 #endif

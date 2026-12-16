@@ -284,3 +284,11 @@ Use `v3d_frame_finish_linear(frame, NULL)` for clamped, rounded RGB8
 without tone mapping or gamma correction. Start with `v3d_grade_default()`
 to adjust gain, flash color, vignette, seeded grain and channel split in pixels.
 Both finishing functions write the buffer returned by `v3d_frame_rgb`.
+
+## Paths
+
+`v3d_spline_new` fits a natural cubic through at least two waypoints with
+strictly increasing times. `v3d_polyline_new` copies vertices and skips
+repeated corners. Sample splines by time and polylines by fraction of total
+length. Use the same fraction in `v3d_frame_draw_polyline` to draw through
+the sampled point. Free paths with their respective `_free` functions.

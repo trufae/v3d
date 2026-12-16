@@ -593,7 +593,32 @@ static void test_grade(void) {
     v3d_frame_free(f);
 }
 
+static void test_paths(void) {
+    v3d_waypoint keys[] = {{0,origin},{2,unit}};
+    v3d_spline *s = v3d_spline_new(keys, 2);
+    v3d_vec3 p;
+    keys[1].time = 0;
+    assert(!v3d_spline_new(keys, 2));
+    assert(s && v3d_spline_sample(s, 1, &p) && p.x == 0.5f);
+    v3d_spline_free(s);
+    v3d_vec3 points[] = {{-1,0,0},origin,origin,{0,1,0}};
+    v3d_polyline *line = v3d_polyline_new(points, 4);
+    points[1].x = 5;
+    assert(line && v3d_polyline_length(line) == 2);
+    assert(v3d_polyline_sample(line, 0.75f, &p) && p.x == 0 && p.y == 0.5f);
+    v3d_frame *f = v3d_frame_new(16, 16);
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    assert(v3d_frame_begin(f, &c, black));
+    assert(v3d_frame_draw_polyline(f, line, 0.5f, 1, red, 19, false));
+    v3d_hit hit;
+    assert(v3d_frame_pick(f, 8, 8, &hit) && hit.object_id == 19);
+    assert(!v3d_frame_pick(f, 8, 6, &hit));
+    v3d_polyline_free(line);
+    v3d_frame_free(f);
+}
+
 int main(void) {
+    test_paths();
     test_grade();
     test_composite();
     test_canvas();
