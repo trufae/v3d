@@ -32,7 +32,7 @@ pub fn (obj &Object) collision_bounds() ?Aabb {
 		return none
 	}
 	transform := obj.transform
-	world := if transform.rotation == (Vec3{}) {
+	world := if transform.rotation == (Vec3{}) && transform.scale_xyz == vec3(1, 1, 1) {
 		if transform.scale == 1 {
 			Aabb{local.min + transform.position, local.max + transform.position}
 		} else {

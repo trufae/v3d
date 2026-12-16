@@ -136,3 +136,17 @@ fn test_camera_contact_rounds_away_from_large_coordinate_colliders() {
 	assert camera.position.x == math.nextafter32(1e8, 0)
 	assert scene.sweep(camera.position, v3d.Vec3{}, half) == none
 }
+
+fn test_non_uniform_collision_bounds_follow_the_mesh() {
+	mesh := v3d.box(v3d.vec3(2, 2, 2))
+	mut obj := v3d.Object{
+		mesh: mesh
+		collider: mesh.bounds()
+		transform: v3d.Transform{ scale: 2, scale_xyz: v3d.vec3(-3, 0.5, 1) }
+	}
+	assert obj.collision_bounds() == mesh.transformed(obj.transform).bounds()
+	scene := v3d.Scene{ objects: [obj] }
+	assert scene.sweep(v3d.vec3(5, 0, 5), v3d.vec3(0, 0, -6), v3d.Vec3{}) != none
+	obj.transform.scale_xyz = v3d.vec3(1, 0, 1)
+	assert obj.collision_bounds() == none
+}
