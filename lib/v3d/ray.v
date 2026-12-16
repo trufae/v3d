@@ -20,8 +20,7 @@ mut:
 	objects      []RayMesh
 	lights       []Light
 	shadows_ready bool
-	blockers     []ShadowTriangle
-	shadow_tree  []ShadowNode
+	shadows      RayTree
 	shadow_roots [][2]int
 }
 
@@ -35,7 +34,7 @@ struct RayMesh {
 	shadow_only bool
 }
 
-fn (m &RayMesh) cutout(t Triangle, weights Vec3) bool {
+fn (m &RayMesh) cutout(t &Triangle, weights Vec3) bool {
 	if m.material.alpha_test <= 0 && !m.material.blended() {
 		return false
 	}
@@ -113,7 +112,7 @@ fn (mut s RayScene) update(scene &Scene, options RenderOptions, lights []Light) 
 			s.objects[i] = slot
 		}
 	}
-	if options.shadows && (!s.shadows_ready || s.lights != lights) {
+	if options.shadows && (!s.shadows_ready || !same_light_ranges(s.lights, lights)) {
 		s.prepare_shadows(lights)
 		s.lights = lights.clone()
 		s.shadows_ready = true
@@ -172,7 +171,8 @@ fn (r Ray) crosses(bounds Aabb, limit f32) bool {
 	return true
 }
 
-fn (r Ray) intersect(t Triangle, limit f32) ?(Vec3, f32) {
+@[inline]
+fn (r Ray) intersect(t &Triangle, limit f32) ?(Vec3, f32) {
 	ab, ac := t.b.position - t.a.position, t.c.position - t.a.position
 	p := r.direction.cross(ac)
 	det := ab.dot(p)

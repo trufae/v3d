@@ -17,8 +17,9 @@ For a flat mirror or floor, set `Scene.mirror` to a world-space `MirrorPlane` an
 ## Reusing ray geometry
 
 Reuse a frame across draws. It caches transformed triangles for reflections
-and shadows by object slot, reusing unchanged meshes and transforms. Changing
-a light, blocker setting or world geometry refreshes the shadow tree. Reuse
+and shadows by object slot, reusing unchanged meshes and transforms. Active directional lights share one shadow tree. Changing
+a point light's range or position, enabling a light, or changing blockers or
+world geometry refreshes it. Rotating a directional light reuses the tree. Reuse
 indexed meshes to avoid comparing triangle arrays on each draw. A draw with
 neither scene reflections nor shadows releases the cache.
 
