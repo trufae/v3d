@@ -179,6 +179,11 @@ static void test_cutout(void) {
     v3d_hit hit;
     assert(v3d_frame_render(f, s, &c, NULL) && !v3d_frame_pick(f, 8, 8, &hit));
     assert(v3d_material_set_alpha_test(mat, 0.1f));
+    assert(v3d_material_set_blend(mat, 0.5f, false));
+    assert(v3d_scene_apply_material(s, 1, mat));
+    assert(v3d_frame_render(f, s, &c, NULL) && !v3d_frame_pick(f, 8, 8, &hit));
+    assert(center(f)[0] > 0 && center(f)[0] < 170);
+    assert(v3d_material_set_blend(mat, 1, true));
     assert(v3d_scene_apply_material(s, 1, mat));
     assert(v3d_frame_render(f, s, &c, NULL) && v3d_frame_pick(f, 8, 8, &hit));
     v3d_texture_free(tex);

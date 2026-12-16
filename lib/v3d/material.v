@@ -26,6 +26,19 @@ pub:
 	// alpha_test discards fragments whose texel coverage is below the threshold.
 	// Zero draws every texel, which is what opaque materials want.
 	alpha_test f32
+	alpha_blend bool // Apply texture coverage even at full opacity.
+	opacity f32 = 1
+	blend_write_depth bool // Also update picking when blending.
+}
+
+fn (m &Material) blended() bool {
+	return m.alpha_blend || m.opacity < 1
+}
+
+fn (m &Material) coverage(u f32, v f32) f32 {
+	if m.opacity <= 0 { return 0 }
+	strength := if m.opacity >= 1 { f32(1) } else { m.opacity }
+	return strength * f32(m.texture.alpha_at(u, v)) / 255
 }
 
 struct RenderContext {

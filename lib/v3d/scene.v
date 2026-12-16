@@ -107,18 +107,39 @@ fn (options RenderOptions) material(m Material) Material {
 	}
 }
 
+struct BlendedTriangle {
+	depth f32
+	object_index int
+	triangle_index int
+	triangle Triangle
+}
+
 fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options RenderOptions) {
-	for obj in scene.objects {
+	mut blended := []BlendedTriangle{}
+	for object_index, obj in scene.objects {
 		material := options.material(obj.material)
 		mut surface := new_surface(material, obj.id)
 		if context.clip != none && material.reflection.mode == .planar && surface.reflection_strength > 0 {
 			continue
 		}
+		if material.blended() && (context.depth_only || material.opacity <= 0) { continue }
 		pose := obj.transform.pose()
 		for i in 0 .. obj.mesh.triangle_count() {
-			triangle := obj.mesh.triangle(i)
+			triangle := pose.triangle(obj.mesh.triangle(i))
+			if material.blended() {
+				center := (triangle.a.position + triangle.b.position + triangle.c.position).scale(1.0 / 3)
+				blended << BlendedTriangle{f.view.transform(center).z, object_index, i, triangle}
+				continue
+			}
 			surface.triangle_index = i + 1
-			f.draw_surface(pose.triangle(triangle), &surface, context)
+			f.draw_surface(triangle, &surface, context)
 		}
+	}
+	blended.sort(a.depth > b.depth)
+	for item in blended {
+		obj := &scene.objects[item.object_index]
+		mut surface := new_surface(options.material(obj.material), obj.id)
+		surface.triangle_index = item.triangle_index + 1
+		f.draw_surface(item.triangle, &surface, context)
 	}
 }

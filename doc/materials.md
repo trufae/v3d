@@ -15,3 +15,16 @@ and shadows by object slot, reusing unchanged meshes and transforms. Changing
 a light, blocker setting or world geometry refreshes the shadow tree. Reuse
 indexed meshes to avoid comparing triangle arrays on each draw. A draw with
 neither scene reflections nor shadows releases the cache.
+
+## Translucent surfaces
+
+Set `Material.opacity` below 1 or enable `alpha_blend` to blend mesh
+fragments with the underlying color. Alpha combines opacity and texture
+coverage. In C use `v3d_material_set_blend(material, opacity, write_depth)`.
+The default preserves opaque depth and picking. Set `blend_write_depth`
+to record the nearest contributing surface instead. Zero coverage is skipped.
+
+Each scene draw sorts blended triangles by centroid depth after opaque
+geometry. Intersecting triangles may need to be split for correct ordering.
+Submit immediate triangles manually from back to front. Shadow and reflection
+rays still treat nonzero coverage as solid after the alpha test.

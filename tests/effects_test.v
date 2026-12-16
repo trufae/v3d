@@ -205,3 +205,30 @@ fn test_unlit_planar_mirror_sees_scene_reflections_with_shadows_off() {
 		assert center_rgb(&frame) == [u8(180), 0, 0]!
 	}
 }
+
+fn test_blending_sorts_after_opaque_without_writing_depth() ! {
+	near := flat_object(1, -2, v3d.Material{unlit: true, color: v3d.color(1, 0, 0), opacity: 0.5})
+	far := flat_object(2, -3, v3d.Material{unlit: true, color: v3d.color(0, 1, 0), opacity: 0.5})
+	back := flat_object(3, -4, v3d.Material{unlit: true, color: v3d.color(0, 0, 1)})
+	mut scene := v3d.Scene{objects: [near, back, far]}
+	mut f := v3d.new_frame(65, 65)!
+	for prepass in [false, true] {
+		f.render_with_options(&scene, v3d.Camera{}, v3d.RenderOptions{depth_prepass: prepass})!
+		f.finish_linear(v3d.Grade{})
+		assert center_rgb(&f) == [u8(128), 64, 64]!
+		assert f.pick(32, 32)?.object_id == 3
+	}
+	scene.objects[0].material = v3d.Material{...near.material, blend_write_depth: true}
+	f.render(&scene, v3d.Camera{}, v3d.PostProcess{})!
+	assert f.pick(32, 32)?.object_id == 1
+}
+
+fn test_blended_quad_shared_edge_is_drawn_once() ! {
+	mut f := v3d.new_frame(65, 65)!
+	f.begin(v3d.Camera{}, v3d.Color{})!
+	for t in v3d.quad(v3d.vec3(-1, 1, -2), v3d.vec3(1, 1, -2), v3d.vec3(1, -1, -2), v3d.vec3(-1, -1, -2)) {
+		f.draw_triangle(t, v3d.Material{opacity: 0.5}, 1)
+	}
+	f.finish_linear(v3d.Grade{})
+	assert center_rgb(&f) == [u8(128), 128, 128]!
+}

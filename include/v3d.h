@@ -213,6 +213,9 @@ bool v3d_camera_ray(const v3d_camera *camera, int32_t width, int32_t height,
 bool v3d_scene_raycast(const v3d_scene *scene, const v3d_ray *ray, float max_distance,
                         v3d_raycast_hit *out);
 
+/* Enable texture alpha and source-over blending. Depth writes also update picking. */
+bool v3d_material_set_blend(v3d_material *material, float opacity, bool write_depth);
+
 #ifdef __cplusplus
 }
 #endif

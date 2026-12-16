@@ -38,12 +38,12 @@ struct RayMesh {
 }
 
 fn (m &RayMesh) cutout(t Triangle, weights Vec3) bool {
-	if m.material.alpha_test <= 0 {
+	if m.material.alpha_test <= 0 && !m.material.blended() {
 		return false
 	}
 	u := t.a.u * weights.x + t.b.u * weights.y + t.c.u * weights.z
 	v := t.a.v * weights.x + t.b.v * weights.y + t.c.v * weights.z
-	return m.material.cutout_at(u, v)
+	return m.material.cutout_at(u, v) || (m.material.blended() && m.material.coverage(u, v) <= 0)
 }
 
 struct RayHit {

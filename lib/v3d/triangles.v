@@ -118,6 +118,11 @@ fn edge(a Projection, b Projection, x f32, y f32) f32 {
 	return (x - a.x) * (b.y - a.y) - (y - a.y) * (b.x - a.x)
 }
 
+// Give a shared edge to exactly one blended face, independent of winding.
+fn owns_edge(a Projection, b Projection, area f32) bool {
+	return (a.y < b.y || (a.y == b.y && a.x < b.x)) == (area > 0)
+}
+
 fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex, surface &Surface, tangents TangentFrame, context &RenderContext) {
 	pa, pb, pc := a.point, b.point, c.point
 	area := edge(pa, pb, pc.x, pc.y)
@@ -129,6 +134,7 @@ fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex,
 	top := math.max(0, int(math.floor(math.min(pa.y, math.min(pb.y, pc.y)))))
 	bottom := math.min(f.height, int(math.ceil(math.max(pa.y, math.max(pb.y, pc.y)))))
 	inv_area := 1 / area
+	blend := surface.material.blended()
 	for y in top .. bottom {
 		for x in left .. right {
 			px, py := f32(x) + 0.5, f32(y) + 0.5
@@ -138,6 +144,8 @@ fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex,
 			if wa < 0 || wb < 0 || wc < 0 {
 				continue
 			}
+			if blend && ((wa == 0 && !owns_edge(pb, pc, area)) || (wb == 0 && !owns_edge(pc, pa, area))
+				|| (wc == 0 && !owns_edge(pa, pb, area))) { continue }
 			perspective := vec3(wa * a.inv_z, wb * b.inv_z, wc * c.inv_z)
 			inv_sum := 1 / (perspective.x + perspective.y + perspective.z)
 			depth := (wa + wb + wc) * inv_sum
@@ -162,7 +170,14 @@ fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex,
 			if surface.cutout(fragment) {
 				continue
 			}
-			f.colors[at] = surface.shade(context, fragment, tangents, at)
+			if blend {
+				alpha := surface.material.coverage(fragment.u, fragment.v)
+				if alpha <= 0 { continue }
+				f.colors[at] = f.colors[at].mix(surface.shade(context, fragment, tangents, at), alpha)
+				if !surface.material.blend_write_depth { continue }
+			} else {
+				f.colors[at] = surface.shade(context, fragment, tangents, at)
+			}
 			f.depths[at] = depth
 			f.ids[at] = surface.id
 			if f.triangles.len > 0 { f.triangles[at] = surface.triangle_index }

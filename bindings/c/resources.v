@@ -148,3 +148,17 @@ fn mesh_indexed(vertices &v3d.Vertex, vertex_count uint, indices &u32, index_cou
 	}
 	return retain_mesh(mesh)
 }
+
+@[export: 'v3d_material_set_blend']
+fn set_blend(mut material v3d.Material, opacity f32, write_depth bool) bool {
+	if isnil(&material) || !math.is_finite(opacity) || opacity < 0 || opacity > 1 {
+		return fail(.invalid_argument, 'expected a material and opacity in [0,1]')
+	}
+	material = v3d.Material{
+		...material
+		alpha_blend: true
+		opacity: opacity
+		blend_write_depth: write_depth
+	}
+	return true
+}
