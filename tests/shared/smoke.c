@@ -227,7 +227,28 @@ static void test_animation(void) {
     v3d_scene_free(s);
 }
 
+static void test_indexed(void) {
+    v3d_vertex vertices[] = {
+        {{-1,-1,0}, {0,0,1}, 0,0}, {{1,-1,0}, {0,0,1}, 1,0}, {{0,1,0}, {0,0,1}, 0,1}
+    };
+    uint32_t indices[] = {0,1,2};
+    assert(!v3d_mesh_indexed(vertices, 2, indices, 3));
+    v3d_mesh *m = v3d_mesh_indexed(vertices, 3, indices, 3);
+    memset(vertices, 0, sizeof(vertices));
+    v3d_scene *s = v3d_scene_new();
+    v3d_material *mat = v3d_material_new(red, true, 0);
+    assert(v3d_scene_add_instance(s, 1, m, mat));
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    v3d_frame *f = v3d_frame_new(16, 16);
+    assert(v3d_frame_render(f, s, &c, NULL) && center(f)[0] > 170);
+    v3d_frame_free(f);
+    v3d_material_free(mat);
+    v3d_scene_free(s);
+    v3d_mesh_free(m);
+}
+
 int main(void) {
+    test_indexed();
     test_animation();
     test_collision();
     test_camera();

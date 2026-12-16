@@ -187,6 +187,10 @@ bool v3d_scene_set_animation(v3d_scene *scene, uint32_t id, const v3d_keyframe *
                              size_t count, bool loop);
 bool v3d_scene_animate(v3d_scene *scene, double seconds);
 
+/* Counts are elements. Every three zero-based indices form one triangle. */
+v3d_mesh *v3d_mesh_indexed(const v3d_vertex *vertices, size_t vertex_count,
+                           const uint32_t *indices, size_t index_count);
+
 #ifdef __cplusplus
 }
 #endif

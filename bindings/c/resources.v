@@ -132,3 +132,19 @@ fn set_alpha_test(mut material v3d.Material, threshold f32) bool {
 	material = v3d.Material{ ...material, alpha_test: threshold }
 	return true
 }
+
+@[export: 'v3d_mesh_indexed']
+fn mesh_indexed(vertices &v3d.Vertex, vertex_count uint, indices &u32, index_count uint) &v3d.Mesh {
+	if isnil(vertices) || isnil(indices) || vertex_count == 0 || vertex_count > uint(max_i32) / sizeof(v3d.Vertex)
+		|| index_count == 0 || index_count % 3 != 0 || index_count > uint(max_i32) / sizeof(u32) {
+		fail(.invalid_argument, 'invalid vertex or index buffer')
+		return unsafe { nil }
+	}
+	verts := []v3d.Vertex{len: int(vertex_count), init: unsafe { vertices[index] }}
+	faces := []u32{len: int(index_count), init: unsafe { indices[index] }}
+	mesh := v3d.indexed_mesh(verts, faces) or {
+		fail(.invalid_argument, err.msg())
+		return unsafe { nil }
+	}
+	return retain_mesh(mesh)
+}

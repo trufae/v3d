@@ -28,7 +28,11 @@ pub fn (t Transform) local_vector(world Vec3) ?Vec3 {
 // transformed returns the mesh in world space with its UVs preserved.
 pub fn (m &Mesh) transformed(transform Transform) Mesh {
 	pose := transform.pose()
-	return Mesh{ triangles: m.triangles.map(pose.triangle(it)) }
+	return Mesh{
+		triangles: m.triangles.map(pose.triangle(it))
+		vertices: m.vertices.map(pose.vertex(it))
+		indices: m.indices
+	}
 }
 
 struct Pose {

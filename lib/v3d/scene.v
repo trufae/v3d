@@ -114,7 +114,8 @@ fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options Rend
 			continue
 		}
 		pose := obj.transform.pose()
-		for i, triangle in obj.mesh.triangles {
+		for i in 0 .. obj.mesh.triangle_count() {
+			triangle := obj.mesh.triangle(i)
 			surface.triangle_index = i + 1
 			f.draw_surface(pose.triangle(triangle), &surface, context)
 		}

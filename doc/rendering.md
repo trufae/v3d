@@ -133,3 +133,11 @@ call `frame.finish(options.post_process)` once. The C equivalent is
 `v3d_frame_finish`. Draws share depth and picking. Scene lights and
 reflection geometry belong to that scene. Volume fog affects the accumulated
 frame, so draw HUDs afterwards.
+
+## Indexed meshes
+
+Use `v3d.indexed_mesh(vertices, indices)!` or `v3d_mesh_indexed` to share
+vertices between triangles. Both copy the input and validate zero-based
+index triples. Reuse a mesh across objects with independent transforms.
+Use `mesh.triangle_count()` and `mesh.triangle_at(i)` for either storage
+format. The `triangles` field contains only directly supplied triangles.

@@ -84,8 +84,8 @@ fn (mut s RayScene) add_object(obj &Object, options RenderOptions, shadow_only b
 		return
 	}
 	start := s.triangles.len
-	for t in obj.mesh.triangles {
-		s.triangles << pose.triangle(t)
+	for i in 0 .. obj.mesh.triangle_count() {
+		s.triangles << pose.triangle(obj.mesh.triangle(i))
 	}
 	s.objects << RayMesh{bounds, start, s.triangles.len, options.material(obj.material), obj.id, shadow_only}
 }
