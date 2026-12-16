@@ -337,6 +337,16 @@ bool v3d_canvas_mask(v3d_canvas *canvas, v3d_pixel_rect rect, uint32_t rgb,
 v3d_texture *v3d_canvas_take_texture(v3d_canvas *canvas);
 uint8_t v3d_texture_coverage(const v3d_texture *texture, int32_t x, int32_t y);
 
+/* Combine linear color buffers before finish. Depth and picking stay unchanged.
+   Highlights requires a source at least as large as the destination. */
+bool v3d_frame_composite(v3d_frame *frame, const v3d_frame *layer, const v3d_blend *blend);
+bool v3d_frame_highlights(v3d_frame *frame, const v3d_frame *source, float threshold);
+bool v3d_frame_soften(v3d_frame *frame, int32_t radius);
+bool v3d_frame_depth_blur(v3d_frame *frame, float focus, float range, int32_t radius);
+bool v3d_frame_shift_rows(v3d_frame *frame, int32_t start, int32_t end, int32_t offset);
+bool v3d_frame_pan_blur(v3d_frame *frame, int32_t offset, int32_t radius, bool vertical);
+bool v3d_frame_zoom_blur(v3d_frame *frame, float zoom, float spread, float dx, float dy);
+
 #ifdef __cplusplus
 }
 #endif

@@ -268,3 +268,12 @@ packed RGB and an alpha byte. A mask uses one coverage byte per input
 pixel, including clipped pixels. Use `v3d_canvas_take_texture` once to
 transfer the buffers, then free the emptied canvas. The texture stays
 usable until `v3d_texture_free`. Query alpha with `v3d_texture_coverage`.
+
+## Compositing and blur
+
+Work on linear frame colors before finishing. For glow, extract
+`v3d_frame_highlights` into a smaller frame, soften it and use
+`v3d_frame_composite` with additive blending. Layers scale to fit.
+Depth blur uses view depth for focus and range. Blur radii, pan and zoom
+offsets are in pixels. Row shifts wrap horizontally over a half-open
+range of rows. These operations preserve depth and picking.

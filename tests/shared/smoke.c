@@ -554,7 +554,32 @@ static void test_canvas(void) {
     v3d_texture_free(t);
 }
 
+static void test_composite(void) {
+    v3d_frame *f = v3d_frame_new(17, 17), *glow = v3d_frame_new(9, 9);
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    assert(v3d_frame_begin(f, &c, black));
+    v3d_frame_draw_point(f, origin, 0, (v3d_color){4,0,0}, 7, false);
+    assert(!v3d_frame_highlights(f, glow, 0));
+    assert(v3d_frame_highlights(glow, f, 0.1f));
+    assert(v3d_frame_soften(glow, 1));
+    v3d_blend b = v3d_blend_default();
+    b.additive = true;
+    assert(v3d_frame_composite(f, glow, &b));
+    v3d_frame_finish(f, 1, 0);
+    assert(center(f)[3] > 0);
+    assert(!v3d_frame_depth_blur(f, 2, 0, 1));
+    assert(v3d_frame_depth_blur(f, 2, 1, 1));
+    assert(v3d_frame_shift_rows(f, 1, 16, -1));
+    assert(v3d_frame_pan_blur(f, 1, 1, true));
+    assert(v3d_frame_zoom_blur(f, 1, 0.1f, 0, 0));
+    v3d_hit hit;
+    assert(v3d_frame_pick(f, 8, 8, &hit) && hit.object_id == 7);
+    v3d_frame_free(glow);
+    v3d_frame_free(f);
+}
+
 int main(void) {
+    test_composite();
     test_canvas();
     test_panels();
     test_frustum();
