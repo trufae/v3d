@@ -10,6 +10,9 @@ fn test_record_layouts_match_c_header() {
 	mut count := uint(0)
 	header := C.v3d_test_layout(&count)
 	layout := [
+		uint(sizeof(CTransformUpdate)), __offsetof(CTransformUpdate, id),
+		__offsetof(CTransformUpdate, position), __offsetof(CTransformUpdate, rotation),
+		__offsetof(CTransformUpdate, scale),
 		uint(sizeof(v3d.Vec3)), __offsetof(v3d.Vec3, x), __offsetof(v3d.Vec3, y), __offsetof(v3d.Vec3, z),
 		uint(sizeof(v3d.Color)), __offsetof(v3d.Color, r), __offsetof(v3d.Color, g), __offsetof(v3d.Color, b),
 		uint(sizeof(v3d.Vertex)), __offsetof(v3d.Vertex, position), __offsetof(v3d.Vertex, normal),

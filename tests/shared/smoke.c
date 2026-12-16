@@ -108,6 +108,26 @@ static void test_immediate(v3d_frame *frame, v3d_camera camera) {
     assert(!v3d_frame_begin(frame, &camera, black));
 }
 
+static void test_batch(v3d_frame *f, const v3d_camera *camera) {
+    v3d_scene *s = v3d_scene_new();
+    for (uint32_t i = 1; i <= 3; i++) assert(v3d_scene_add_box(s, i, unit, red));
+    assert(v3d_scene_remove(s, 2));
+    v3d_transform_update updates[] = {
+        {1, {10, 0, 0}, origin, unit}, {2, origin, origin, unit}
+    };
+    v3d_hit hit;
+    assert(!v3d_scene_set_transforms(s, updates, 2));
+    assert(v3d_frame_render(f, s, camera, NULL));
+    assert(v3d_frame_pick(f, 32, 24, &hit) && hit.object_id == 1);
+    updates[1].id = 3;
+    assert(v3d_scene_set_transforms(s, updates, 2));
+    assert(v3d_frame_render(f, s, camera, NULL));
+    assert(v3d_frame_pick(f, 32, 24, &hit) && hit.object_id == 3);
+    v3d_scene_clear(s);
+    assert(v3d_scene_add_box(s, 3, unit, green));
+    v3d_scene_free(s);
+}
+
 int main(void) {
     assert(v3d_abi_major() == V3D_ABI_MAJOR);
     assert(v3d_abi_minor() >= V3D_ABI_MINOR);
@@ -122,6 +142,7 @@ int main(void) {
     assert(!v3d_frame_resize(frame, -1, 48));
     assert(v3d_frame_width(frame) == 64 && v3d_frame_height(frame) == 48);
     v3d_camera camera = v3d_look_at((v3d_vec3){0, 0, 4}, origin);
+    test_batch(frame, &camera);
     test_scene(frame, &camera);
     test_immediate(frame, camera);
     v3d_frame_free(frame);

@@ -6,7 +6,7 @@ import v3d
 // A C caller can keep handles in memory that V's collector does not scan.
 __global (
 	c_frames = map[uint]&v3d.Frame{}
-	c_scenes = map[uint]&v3d.Scene{}
+	c_scenes = map[uint]&CScene{}
 )
 
 struct CCamera {
@@ -99,9 +99,9 @@ fn frame_pick(frame &v3d.Frame, x i32, y i32, mut out v3d.PixelHit) bool {
 }
 
 @[export: 'v3d_frame_render']
-fn frame_render(mut frame v3d.Frame, scene &v3d.Scene, camera &CCamera, options &CRenderOptions) bool {
+fn frame_render(mut frame v3d.Frame, scene &CScene, camera &CCamera, options &CRenderOptions) bool {
 	if isnil(&frame) || isnil(camera) || isnil(scene) { return fail(.invalid_argument, 'missing frame, camera or scene') }
-	frame.render_with_options(scene, camera.camera(), render_config(options)) or { return fail(.render_error, err.msg()) }
+	frame.render_with_options(&scene.data, camera.camera(), render_config(options)) or { return fail(.render_error, err.msg()) }
 	return true
 }
 
@@ -117,9 +117,9 @@ fn render_config(options &CRenderOptions) v3d.RenderOptions {
 }
 
 @[export: 'v3d_frame_draw_scene']
-fn draw_scene(mut frame v3d.Frame, scene &v3d.Scene, options &CRenderOptions) bool {
+fn draw_scene(mut frame v3d.Frame, scene &CScene, options &CRenderOptions) bool {
 	if isnil(&frame) || isnil(scene) { return fail(.invalid_argument, 'missing frame or scene') }
-	frame.draw_scene(scene, render_config(options)) or { return fail(.render_error, err.msg()) }
+	frame.draw_scene(&scene.data, render_config(options)) or { return fail(.render_error, err.msg()) }
 	return true
 }
 

@@ -2,6 +2,9 @@
 
 const size_t *v3d_test_layout(size_t *count) {
     static const size_t layout[] = {
+        sizeof(v3d_transform_update), offsetof(v3d_transform_update, id),
+        offsetof(v3d_transform_update, position), offsetof(v3d_transform_update, rotation),
+        offsetof(v3d_transform_update, scale),
         sizeof(v3d_vec3), offsetof(v3d_vec3, x), offsetof(v3d_vec3, y), offsetof(v3d_vec3, z),
         sizeof(v3d_color), offsetof(v3d_color, r), offsetof(v3d_color, g), offsetof(v3d_color, b),
         sizeof(v3d_vertex), offsetof(v3d_vertex, position), offsetof(v3d_vertex, normal),

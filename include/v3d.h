@@ -123,6 +123,14 @@ void v3d_frame_draw_point(v3d_frame *frame, v3d_vec3 point, float radius,
                           v3d_color color, uint32_t id, bool additive);
 void v3d_frame_finish(v3d_frame *frame, float exposure, float bloom);
 
+typedef struct v3d_transform_update {
+    uint32_t id;
+    v3d_vec3 position, rotation, scale;
+} v3d_transform_update;
+
+/* Applies in order. An unknown ID rejects the entire batch. */
+bool v3d_scene_set_transforms(v3d_scene *scene, const v3d_transform_update *updates, size_t count);
+
 #ifdef __cplusplus
 }
 #endif
