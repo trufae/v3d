@@ -326,3 +326,12 @@ in world units. Lines test depth without changing picks. For a grayscale
 depth image use `frame.visualize_depth(near, far)!`. For false-color
 picking IDs use `frame.visualize_ids()`. Both write RGB directly, leaving
 the linear image available for another finish.
+
+## Supersampling
+
+Call `frame.set_supersampling(2)!` or `v3d_frame_set_supersampling(frame, 2)`
+for four samples per pixel on full renders. Factors 1–4 specify samples
+per axis. One is the default. The enlarged dimensions must fit the frame
+limit. Color is averaged in linear space before post-processing. The nearest
+sample supplies depth and picking. Manual begin/draw/finish stays at the
+requested resolution.

@@ -452,6 +452,10 @@ bool v3d_frame_draw_debug(v3d_frame *frame, const v3d_scene *scene, int32_t mode
 bool v3d_frame_visualize_depth(v3d_frame *frame, float near_depth, float far_depth);
 bool v3d_frame_visualize_ids(v3d_frame *frame);
 
+/* Complete renders only. 1 disables, 2..4 samples per axis. The larger
+   internal frame must fit the normal dimension limit. Picks use nearest depth. */
+bool v3d_frame_set_supersampling(v3d_frame *frame, int32_t factor);
+
 #ifdef __cplusplus
 }
 #endif

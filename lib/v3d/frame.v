@@ -17,6 +17,8 @@ mut:
 	bounds        []BoundsEntry
 	frustum_culling bool = true
 	backface_culling bool
+	samples       int = 1
+	target        &Frame = unsafe { nil }
 	workers       int = 1
 	tiles         TileBatch
 	view          View
@@ -64,11 +66,12 @@ pub fn new_frame(width int, height int) !Frame {
 
 pub fn (mut f Frame) resize(width int, height int) ! {
 	if width != f.width || height != f.height || f.width == 0 {
-		enabled, workers := f.collect_stats, f.workers
+		enabled, workers, samples := f.collect_stats, f.workers, f.samples
 		frustum, backfaces := f.frustum_culling, f.backface_culling
 		f = new_frame(width, height)!
 		f.enable_stats(enabled)
 		f.workers = workers
+		f.samples = samples
 		f.set_culling(frustum, backfaces)
 	}
 }

@@ -789,7 +789,19 @@ static void test_debug_views(void) {
     v3d_scene_free(s); v3d_frame_free(f);
 }
 
+static void test_supersampling(void) {
+    v3d_frame *f = v3d_frame_new(32,32);
+    v3d_scene *s = v3d_scene_new();
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    assert(v3d_scene_add_box(s, 1, unit, red));
+    assert(!v3d_frame_set_supersampling(f, 5));
+    assert(v3d_frame_set_supersampling(f, 2));
+    assert(v3d_frame_render(f, s, &c, NULL) && center(f)[0] > 0);
+    v3d_frame_free(f); v3d_scene_free(s);
+}
+
 int main(int argc, char **argv) {
+    test_supersampling();
     test_debug_views();
     test_orthographic();
     test_mesh_ops();

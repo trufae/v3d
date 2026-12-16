@@ -45,8 +45,12 @@ pub fn (mut f Frame) render(scene &Scene, camera Camera, config RenderConfig) ! 
 		RenderOptions { config }
 		PostProcess { RenderOptions{post_process: config} }
 	}
-	f.begin(camera, scene.background)!
-	f.draw_scene(scene, options)!
+	if f.samples > 1 {
+		f.draw_supersampled(scene,camera,options)!
+	} else {
+		f.begin(camera, scene.background)!
+		f.draw_scene(scene, options)!
+	}
 	f.finish(options.post_process)
 }
 
