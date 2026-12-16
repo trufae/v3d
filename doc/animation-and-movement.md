@@ -2,7 +2,7 @@
 
 ## Animate objects
 
-Create an `Animation` with `v3d.animation(keys, loop)!` and assign it to `Object.animation`. The first `Keyframe.time` is zero, and later times increase in seconds. `animation.sample(seconds)` linearly interpolates position, Euler angles, and uniform scale. `scene.animate(seconds)` applies the sampled transforms to all attached objects so their meshes and colliders move together. The host controls time, including pausing and scrubbing.
+Create an `Animation` with `v3d.animation(keys, loop)!` and assign it to `Object.animation`. The first `Keyframe.time` is zero, and later times increase in seconds. `animation.sample(seconds)` linearly interpolates position, Euler angles, and uniform scale. `scene.animate(seconds)` samples tracks on both `scene.objects` and `scene.shadow_objects` so visible meshes, colliders and shadow-only casters move together. The host controls time, including pausing and scrubbing.
 
 ## Move the camera and query collisions
 

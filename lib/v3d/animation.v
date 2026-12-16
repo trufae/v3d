@@ -82,9 +82,14 @@ fn interpolate_vec3(a Vec3, b Vec3, t f64) Vec3 {
 	return vec3(f32((1 - t) * a.x + t * b.x), f32((1 - t) * a.y + t * b.y), f32((1 - t) * a.z + t * b.z))
 }
 
-// animate updates animated objects before rendering or querying their colliders.
+// animate samples visible objects and shadow-only casters at the same clip time.
 pub fn (mut s Scene) animate(seconds f64) {
-	for mut obj in s.objects {
+	animate_objects(mut s.objects, seconds)
+	animate_objects(mut s.shadow_objects, seconds)
+}
+
+fn animate_objects(mut objects []Object, seconds f64) {
+	for mut obj in objects {
 		if clip := obj.animation {
 			obj.transform = clip.sample(seconds)
 		}

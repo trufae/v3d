@@ -232,3 +232,23 @@ fn test_blended_quad_shared_edge_is_drawn_once() ! {
 	f.finish_linear(v3d.Grade{})
 	assert center_rgb(&f) == [u8(128), 128, 128]!
 }
+
+fn test_animated_shadow_only_caster_moves_and_rewinds() ! {
+	clip := v3d.animation([
+		v3d.Keyframe{ time: 0, transform: v3d.Transform{ position: v3d.vec3(0, 0, -2) } },
+		v3d.Keyframe{ time: 1, transform: v3d.Transform{ position: v3d.vec3(6, 0, -2) } },
+	], false)!
+	mut scene := v3d.Scene{
+		objects:        [flat_object(1, -4, v3d.Material{})]
+		shadow_objects: [v3d.Object{ mesh: flat_mesh(), animation: clip }]
+		lights:         [v3d.Light{ direction: v3d.vec3(0, 0, 1) }]
+		ambient:        v3d.Color{}
+	}
+	mut frame := v3d.new_frame(33, 33)!
+	for time in [0.0, 1.0, 0.0] {
+		scene.animate(time)
+		frame.render_with_options(&scene, v3d.Camera{}, v3d.RenderOptions{ shadows: true })!
+		assert center_rgb(&frame)[0] == if time == 0 { 0 } else { 180 }
+		assert frame.pick(16, 16)?.object_id == 1
+	}
+}
