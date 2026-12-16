@@ -34,6 +34,10 @@ typedef struct v3d_render_options {
     bool shadows, depth_prepass;
 } v3d_render_options;
 
+/* Zero exposure in this options record selects the default of 1.
+   Use v3d_frame_finish(frame, 0, 0) for intentionally black output. */
+v3d_render_options v3d_render_options_default(void);
+
 typedef struct v3d_projection {
     float x, y, depth;
 } v3d_projection;

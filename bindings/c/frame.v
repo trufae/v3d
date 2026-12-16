@@ -26,6 +26,11 @@ struct CRenderOptions {
 	depth_prepass bool
 }
 
+@[export: 'v3d_render_options_default']
+fn default_options() CRenderOptions {
+	return CRenderOptions{ exposure: v3d.PostProcess{}.exposure }
+}
+
 @[export: 'v3d_look_at']
 fn look_at(position v3d.Vec3, target v3d.Vec3) CCamera {
 	lens := v3d.Lens{}
@@ -96,7 +101,8 @@ fn frame_render(mut frame v3d.Frame, scene &v3d.Scene, camera &CCamera, options 
 	if !isnil(options) {
 		config.shadows = options.shadows
 		config.depth_prepass = options.depth_prepass
-		config.post_process = v3d.PostProcess{ exposure: options.exposure, bloom: options.bloom }
+		exposure := if options.exposure == 0 { default_options().exposure } else { options.exposure }
+		config.post_process = v3d.PostProcess{ exposure: exposure, bloom: options.bloom }
 	}
 	frame.render_with_options(scene, camera.camera(), config) or { return false }
 	return true

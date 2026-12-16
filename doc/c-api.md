@@ -88,7 +88,9 @@ bool draw(void (*present)(const uint8_t *, int, int)) {
   objects, lights, background, ambient light and fog.
 - `v3d_look_at` sets Y up. Adjust the camera's vertical field of view in degrees,
   clipping distances and optical shift in frame heights before rendering.
-  Pass `NULL` for default render options or set exposure to 1 as a starting point.
+  Pass `NULL` or start with `v3d_render_options_default()`. Zero exposure in
+  this record selects 1 so designated initializers work. For a fade to black,
+  `v3d_frame_finish` accepts literal zero exposure.
 - `v3d_frame_project` gives top-left-relative pixel coordinates and view depth.
   Coordinates may lie outside the frame. `v3d_frame_pick` reports the opaque
   surface ID and depth at a pixel. Both return `false` when no result is available.

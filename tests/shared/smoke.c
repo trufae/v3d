@@ -25,6 +25,11 @@ static void test_scene(v3d_frame *frame, const v3d_camera *camera) {
     assert(v3d_frame_render(frame, scene, camera, NULL));
     assert(center(frame)[0] > 170 && !center(frame)[1] && !center(frame)[2]);
     assert(v3d_frame_rgb(frame)[2] > 170);
+    v3d_render_options defaults = v3d_render_options_default();
+    assert(defaults.exposure == 1 && !defaults.shadows && !defaults.depth_prepass);
+    const v3d_render_options shadows = {.shadows = true};
+    assert(v3d_frame_render(frame, scene, camera, &shadows));
+    assert(center(frame)[0] > 170);
 
     v3d_hit hit;
     v3d_projection p;
