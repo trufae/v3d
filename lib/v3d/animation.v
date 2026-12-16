@@ -11,6 +11,8 @@ pub:
 pub struct Animation {
 	frames []Keyframe
 	loop   bool
+	rotation RotationMode
+	easing []Easing
 }
 
 // animation creates a transform track from strictly increasing keys starting at zero.
@@ -27,14 +29,14 @@ pub fn animation(frames []Keyframe, loop bool) !Animation {
 			return error('keyframe transforms must be finite')
 		}
 	}
-	return Animation{frames.clone(), loop}
+	return Animation{frames:frames.clone(),loop:loop}
 }
 
 pub fn (a &Animation) duration() f64 {
 	return if a.frames.len == 0 { 0.0 } else { a.frames.last().time }
 }
 
-// sample interpolates positions, Euler angles and scale at an absolute clip time.
+// sample interpolates position, rotation and scale at an absolute clip time.
 pub fn (a &Animation) sample(seconds f64) Transform {
 	if a.frames.len == 0 {
 		return Transform{}
@@ -65,7 +67,9 @@ pub fn (a &Animation) sample(seconds f64) Transform {
 		}
 	}
 	start, stop := a.frames[lo], a.frames[hi]
-	t := (time - start.time) / (stop.time - start.time)
+	fraction := (time - start.time) / (stop.time - start.time)
+	t := if a.easing.len > 0 { a.easing[lo].apply(fraction) } else { fraction }
+	if a.rotation == .quaternion { return blend_poses(start.transform,stop.transform,t) }
 	return interpolate_transform(start.transform, stop.transform, t)
 }
 

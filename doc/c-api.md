@@ -374,3 +374,10 @@ Call `v3d_scene_set_parent(scene, child, group)` to attach. A zero parent
 detaches. Both operations preserve local transforms. Groups participate in
 object enumeration. Use `v3d_scene_local_to_world` and
 `v3d_scene_world_to_local` for coordinate conversion.
+
+## Animation interpolation and blending
+
+Call `v3d_scene_set_interpolation` on an installed track. Use one easing
+per key interval. `v3d_scene_blend_animations` samples two tracks and
+writes the destination local transform once. Source tracks stay attached.
+Apply the blend after regular animation each frame.

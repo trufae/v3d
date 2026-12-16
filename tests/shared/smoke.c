@@ -830,7 +830,22 @@ static void test_hierarchy(void) {
     v3d_scene_free(s);
 }
 
+static void test_interpolation(void) {
+    v3d_scene *s = v3d_scene_new();
+    v3d_keyframe keys[] = {{0, origin, origin, unit}, {1, unit, origin, unit}};
+    int32_t easing = V3D_EASE_IN;
+    v3d_transform_update t;
+    assert(v3d_scene_add_group(s, 1) && v3d_scene_add_group(s, 2));
+    assert(v3d_scene_set_animation(s, 1, keys, 2, false));
+    assert(v3d_scene_set_interpolation(s, 1, true, &easing, 1));
+    assert(v3d_scene_blend_animations(s, 2, 1, 1, 0, 0.5, 0.5));
+    assert(v3d_scene_get_transform(s, 2, &t) && t.position.x == 0.125f);
+    assert(!v3d_scene_blend_animations(s, 2, 1, 1, 0, 1, 2));
+    v3d_scene_free(s);
+}
+
 int main(int argc, char **argv) {
+    test_interpolation();
     test_hierarchy();
     test_targets();
     test_supersampling();

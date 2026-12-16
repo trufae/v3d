@@ -472,6 +472,14 @@ bool v3d_scene_get_parent(const v3d_scene *scene, uint32_t child, uint32_t *out)
 bool v3d_scene_local_to_world(const v3d_scene *scene, uint32_t id, v3d_vec3 point, v3d_vec3 *out);
 bool v3d_scene_world_to_local(const v3d_scene *scene, uint32_t id, v3d_vec3 point, v3d_vec3 *out);
 
+enum v3d_easing { V3D_LINEAR, V3D_SMOOTHSTEP, V3D_EASE_IN, V3D_EASE_OUT, V3D_HOLD };
+/* One easing per interval or NULL, 0 for linear. Quaternion mode uses shortest arcs. */
+bool v3d_scene_set_interpolation(v3d_scene *scene, uint32_t id, bool quaternion,
+                                 const int32_t *easing, size_t count);
+/* Write a local pose sampled from two object tracks. Weight in [0,1]. */
+bool v3d_scene_blend_animations(v3d_scene *scene, uint32_t destination, uint32_t first,
+                               uint32_t second, double first_time, double second_time, double weight);
+
 #ifdef __cplusplus
 }
 #endif

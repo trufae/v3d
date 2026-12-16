@@ -363,3 +363,13 @@ points through the whole chain. The inverse rejects zero scales. Use
 `scene.collision_bounds(id)` for the transformed box of a child. The object
 method sees only the object's own transform. Shadow-only objects remain
 independent.
+
+## Animation interpolation and blending
+
+Tracks default to linear timing and Euler interpolation, which allows full
+spins. Use `clip.with_interpolation(.quaternion, [v3d.Easing.smoothstep])!`
+for a two-key shortest-arc rotation. Supply one easing per interval or an
+empty array for linear timing. Choices are linear, smoothstep, quadratic
+ease-in or ease-out, and hold. `a.blend(&b, time_a, time_b, weight)!`
+samples each track separately and blends local poses using quaternion
+rotation. Weight zero selects A and one selects B.
