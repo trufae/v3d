@@ -179,7 +179,20 @@ static void test_cutout(void) {
     v3d_frame_free(f);
 }
 
+static void test_camera(void) {
+    v3d_camera camera = v3d_look_at((v3d_vec3){0, 0, 4}, origin);
+    assert(v3d_camera_move_local(&camera, (v3d_vec3){0, 0, 1}));
+    assert(camera.position.z == 3 && camera.target.z == -1);
+    assert(v3d_camera_turn(&camera, 1.57079633f, 0));
+    assert(camera.target.x > 3.99f && camera.target.z > 2.99f);
+    assert(v3d_camera_bank(&camera, 1.57079633f));
+    assert(camera.up.y < 0.001f && camera.up.z < -0.99f);
+    assert(v3d_camera_move_local(&camera, (v3d_vec3){0, 1, 0}));
+    assert(camera.position.z < 2.01f);
+}
+
 int main(void) {
+    test_camera();
     test_cutout();
     test_resources();
     assert(v3d_abi_major() == V3D_ABI_MAJOR);

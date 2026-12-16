@@ -155,6 +155,11 @@ v3d_texture *v3d_texture_alpha(int32_t width, int32_t height, const uint8_t *rgb
 /* Discard fragments below threshold in [0,1]. Zero disables cutouts. */
 bool v3d_material_set_alpha_test(v3d_material *material, float threshold);
 
+/* Local translation is right, up, forward. Relative angles are in radians. */
+bool v3d_camera_move_local(v3d_camera *camera, v3d_vec3 delta);
+bool v3d_camera_turn(v3d_camera *camera, float yaw, float pitch);
+bool v3d_camera_bank(v3d_camera *camera, float roll);
+
 #ifdef __cplusplus
 }
 #endif

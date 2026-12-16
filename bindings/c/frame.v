@@ -10,6 +10,7 @@ __global (
 )
 
 struct CCamera {
+mut:
 	position  v3d.Vec3
 	target    v3d.Vec3
 	up        v3d.Vec3
