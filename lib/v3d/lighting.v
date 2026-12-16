@@ -5,21 +5,30 @@ import math
 pub enum LightKind {
 	directional
 	point
+	spot
 }
 
 pub struct Light {
+	inner_cos f32
+	outer_cos f32
 pub:
-	kind      LightKind
-	color     Color = Color{1, 1, 1}
-	intensity f32   = 1
-	direction Vec3  = Vec3{0, 1, 0} // Direction from the scene toward the source.
-	position  Vec3
-	range     f32 = 10 // Point lights fade to zero at this world-space distance.
+	kind        LightKind
+	color       Color = Color{1, 1, 1}
+	intensity   f32   = 1
+	direction   Vec3  = Vec3{0, 1, 0} // Toward directional sources, away from spot sources.
+	position    Vec3
+	range       f32 = 10
+	attenuation f32 = 2   // Exponent of the remaining range fraction.
+	inner_angle f32 = 0.3 // Spotlight cone half-angles in radians.
+	outer_angle f32 = 0.5
 }
 
 fn (l Light) prepared() Light {
 	if l.kind == .directional {
 		return Light{ ...l, direction: l.direction.normalized() }
+	}
+	if l.kind == .spot {
+		return Light{ ...l, direction: l.direction.normalized(), inner_cos: math.cosf(l.inner_angle), outer_cos: math.cosf(l.outer_angle) }
 	}
 	return l
 }
@@ -39,13 +48,13 @@ pub fn (l Light) reaches(bounds Aabb) bool {
 	return delta.dot(delta) <= l.range * l.range
 }
 
-fn (l Light) at(f Fragment) Color {
+fn (l &Light) at(f Fragment) Color {
 	if l.intensity <= 0 {
 		return Color{}
 	}
 	mut direction := l.direction
 	mut strength := l.intensity
-	if l.kind == .point {
+	if l.kind != .directional {
 		offset := l.position - f.position
 		distance := offset.length()
 		if distance == 0 || distance >= l.range {
@@ -53,7 +62,19 @@ fn (l Light) at(f Fragment) Color {
 		}
 		direction = offset.scale(1 / distance)
 		falloff := 1 - distance / l.range
-		strength *= falloff * falloff
+		strength *= if l.attenuation == 2 {
+			falloff * falloff
+		} else {
+			f32(math.pow(falloff, positive(l.attenuation)))
+		}
+		if l.kind == .spot {
+			cosine := -direction.dot(l.direction)
+			if cosine < l.outer_cos { return Color{} }
+			if cosine < l.inner_cos {
+				t := (cosine - l.outer_cos) / (l.inner_cos - l.outer_cos)
+				strength *= t * t * (3 - 2 * t)
+			}
+		}
 	}
 	return l.color.scale(strength * math.max(f32(0), f.normal.dot(direction)))
 }

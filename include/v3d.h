@@ -488,6 +488,16 @@ v3d_texture *v3d_texture_with_sampling(const v3d_texture *texture, int32_t wrap_
 int32_t v3d_texture_mip_count(const v3d_texture *texture);
 v3d_texture *v3d_texture_mip_level(const v3d_texture *texture, int32_t level);
 
+/* Spot direction points away from the source. Half-angles are in radians.
+   Attenuation is the exponent of (1 - distance/range), normally 2. */
+bool v3d_scene_add_spot_light(v3d_scene *scene, v3d_vec3 position, v3d_vec3 direction,
+                              v3d_color color, float intensity, float range,
+                              float inner_angle, float outer_angle, float attenuation);
+bool v3d_scene_add_point_light_ex(v3d_scene *scene, v3d_vec3 position, v3d_color color,
+                                  float intensity, float range, float attenuation);
+/* Both values in [0,1]. Zero strength disables highlights. */
+bool v3d_material_set_specular(v3d_material *material, float strength, float roughness);
+
 #ifdef __cplusplus
 }
 #endif

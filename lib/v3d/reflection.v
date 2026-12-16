@@ -26,7 +26,7 @@ fn (c &RenderContext) reflect(ray Ray, mode ReflectionMode) Color {
 			material := &obj.material
 			fragment := fragment_at(t.a, t.b, t.c, hit.weights, hit.distance, obj.id)
 			f := material.bump_fragment(fragment, t.bump_frame(&material.bump))
-			return c.fog.apply(c.shade_local(material, &material.texture, f), hit.distance)
+			return c.fog.apply(c.shade_local(material, &material.texture, f, ray.direction.scale(-1)), hit.distance)
 		}
 	}
 	if c.environment.rgb.len == 0 || ray.direction.dot(ray.direction) == 0 {

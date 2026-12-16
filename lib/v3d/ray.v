@@ -121,7 +121,7 @@ fn (mut s RayScene) update(scene &Scene, options RenderOptions, lights []Light) 
 fn (c &RenderContext) light_blocked(index int, light Light, point Vec3) bool {
 	mut direction := light.direction
 	mut distance := c.far
-	if light.kind == .point {
+	if light.kind != .directional {
 		offset := light.position - point
 		distance = offset.length()
 		direction = offset.scale(1 / distance)

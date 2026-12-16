@@ -66,7 +66,7 @@ fn same_light_ranges(a []Light, b []Light) bool {
 		if light.kind != other.kind || (light.intensity > 0) != (other.intensity > 0) {
 			return false
 		}
-		if light.kind == .point && (light.position != other.position || light.range != other.range) {
+		if light.kind != .directional && (light.position != other.position || light.range != other.range) {
 			return false
 		}
 	}

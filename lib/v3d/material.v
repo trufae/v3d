@@ -23,6 +23,8 @@ pub:
 	bump       BumpMap
 	reflection Reflection
 	shader     ?Shader
+	specular   f32 // Blinn-Phong highlight strength, zero disables.
+	roughness  f32 = 0.5
 	unlit      bool
 	no_shadow  bool // The surface can receive lighting but does not block shadow rays.
 	// alpha_test discards fragments whose texel coverage is below the threshold.
@@ -39,9 +41,9 @@ pub fn (m &Material) validate() ! {
 		|| !math.is_finite(m.bump.strength) {
 		return error('expected finite color and bump strength')
 	}
-	for value in [m.reflection.strength, m.alpha_test, m.opacity] {
+	for value in [m.reflection.strength, m.alpha_test, m.opacity, m.specular, m.roughness] {
 		if !math.is_finite(value) || value < 0 || value > 1 {
-			return error('expected reflection, alpha threshold and opacity in [0,1]')
+			return error('expected reflection, alpha, opacity, specular and roughness in [0,1]')
 		}
 	}
 }
@@ -97,7 +99,10 @@ fn (m &Material) cutout_at(tex &Texture, u f32, v f32) bool {
 fn (s &Surface) shade(context &RenderContext, tex &Texture, fragment Fragment, tangents TangentFrame, pixel int) Color {
 	material := &s.material
 	f := material.bump_fragment(fragment, tangents)
-	mut lit := context.shade_local(material, tex, f)
+	view := if material.specular > 0 {
+		if context.parallel != (Vec3{}) { context.parallel.scale(-1) } else { (context.eye - f.position).normalized() }
+	} else { Vec3{} }
+	mut lit := context.shade_local(material, tex, f, view)
 	strength := s.reflection_strength
 	if strength > 0 && material.reflection.mode == .planar && context.mirror.len > 0 {
 		lit = lit.mix(context.mirror[pixel], strength)
@@ -120,7 +125,7 @@ fn (m &Material) bump_fragment(f Fragment, tangents TangentFrame) Fragment {
 	}
 }
 
-fn (c &RenderContext) shade_local(m &Material, tex &Texture, f Fragment) Color {
+fn (c &RenderContext) shade_local(m &Material, tex &Texture, f Fragment, view Vec3) Color {
 	texel := if m.filter == .linear {
 		tex.sample_linear(f.u, f.v)
 	} else {
@@ -132,13 +137,17 @@ fn (c &RenderContext) shade_local(m &Material, tex &Texture, f Fragment) Color {
 	}
 	if !m.unlit {
 		mut illumination := c.ambient
+		mut highlights := Color{}
 		for i, light in c.lights {
 			contribution := light.at(f)
 			if !c.shadows || contribution == Color{} || !c.light_blocked(i, light, f.position) {
 				illumination = illumination + contribution
+				if m.specular > 0 && contribution != (Color{}) {
+					highlights = highlights + contribution.scale(m.highlight(&light, f, view))
+				}
 			}
 		}
-		lit = lit.multiply(illumination)
+		lit = lit.multiply(illumination) + highlights
 	}
 	return lit
 }

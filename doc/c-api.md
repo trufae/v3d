@@ -388,3 +388,10 @@ Apply the blend after regular animation each frame.
 Configure the axes independently and select linear or sRGB data. The optional
 mip chain uses alpha-weighted linear colors. Attach the returned texture
 to a material and free the handle when done.
+
+## Spotlights and specular highlights
+
+Set `v3d_material_set_specular` on a material before attaching it.
+Use `v3d_scene_add_spot_light` with an outward direction and half-angles
+in radians, or `v3d_scene_add_point_light_ex` for custom point attenuation.
+An exponent of zero keeps brightness constant inside the light range.

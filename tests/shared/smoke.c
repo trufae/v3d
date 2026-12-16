@@ -857,7 +857,26 @@ static void test_sampling(void) {
     v3d_texture_free(level);
 }
 
+static void test_highlights(void) {
+    v3d_scene *s = v3d_scene_new();
+    v3d_material *m = v3d_material_new(black, false, 0);
+    v3d_mesh *mesh = v3d_mesh_box(unit);
+    v3d_frame *f = v3d_frame_new(33,33);
+    v3d_vec3 eye = {0,0,3}, dir = {0,0,-1};
+    v3d_camera c = v3d_look_at(eye, origin);
+    assert(v3d_material_set_specular(m, 1, 0.1f));
+    assert(!v3d_material_set_specular(m, NAN, 0.5f));
+    assert(v3d_scene_add_instance(s, 1, mesh, m));
+    assert(!v3d_scene_add_spot_light(s, eye, origin, white, 1, 4, 0, 1, 2));
+    assert(v3d_scene_add_spot_light(s, eye, dir, white, 1, 4, 0, 1, 2));
+    assert(v3d_frame_render(f, s, &c, NULL) && center(f)[0] > 0);
+    assert(v3d_scene_add_point_light_ex(s, eye, red, 1, 10, 0));
+    assert(!v3d_scene_add_point_light_ex(s, eye, red, 1, 10, -1));
+    v3d_frame_free(f); v3d_scene_free(s); v3d_mesh_free(mesh); v3d_material_free(m);
+}
+
 int main(int argc, char **argv) {
+    test_highlights();
     test_sampling();
     test_interpolation();
     test_hierarchy();

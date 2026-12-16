@@ -383,3 +383,16 @@ reflects alternate tiles. Alpha remains linear. Mesh rasterization chooses
 a mip level per sample from the perspective-correct UV gradients, including
 the depth prepass. Rays and manual samples use the base level. Inspect
 smaller images with `mip_level(index)`, starting at zero.
+
+## Spotlights and specular highlights
+
+For `Light{kind: .spot}`, direction points away from the source. Set
+`inner_angle` and `outer_angle` in radians. The intensity fades smoothly
+between the cone half-angles. Equal angles give a hard edge. Point and
+spot lights multiply intensity by `(1 - distance / range)^attenuation`
+inside the range. Two preserves the original quadratic falloff.
+
+Set `Material.specular` above zero to add Blinn–Phong highlights.
+`roughness` controls their width. Both values range from zero to one.
+Highlights follow the incident ray in reflections and respect shadows.
+Call `light.validate()!` when accepting external light settings.
