@@ -20,6 +20,7 @@ mut:
 	textures map[uint]&v3d.Texture
 	materials map[uint]&v3d.Material
 	frustums map[uint]&v3d.Frustum
+	canvases map[uint]&v3d.Canvas
 	code ErrorCode
 	message string
 }
@@ -121,4 +122,9 @@ fn owns_material(p &v3d.Material) bool {
 fn owns_frustum(p &v3d.Frustum) bool {
 	if uint(p) in current_context().frustums { return true }
 	return fail(.invalid_argument, 'expected a live frustum in the current context')
+}
+
+fn owns_canvas(p &v3d.Canvas) bool {
+	if uint(p) in current_context().canvases { return true }
+	return fail(.invalid_argument, 'expected a live canvas in the current context')
 }

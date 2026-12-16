@@ -324,6 +324,19 @@ bool v3d_frame_draw_sprite(v3d_frame *frame, const v3d_texture *texture, float x
 bool v3d_frame_overlay(v3d_frame *frame, const v3d_texture *texture,
                        v3d_pixel_rect dst, bool flip_x, v3d_color tint);
 
+typedef struct v3d_canvas v3d_canvas;
+/* Transparent initial pixels. Paint and rect replace pixels, mask blends coverage.
+   All coordinates clip to the canvas. Colors are packed 0xRRGGBB. */
+v3d_canvas *v3d_canvas_new(int32_t width, int32_t height);
+void v3d_canvas_free(v3d_canvas *canvas);
+bool v3d_canvas_paint(v3d_canvas *canvas, int32_t x, int32_t y, uint32_t rgb, uint8_t alpha);
+bool v3d_canvas_rect(v3d_canvas *canvas, v3d_pixel_rect rect, uint32_t rgb, uint8_t alpha);
+bool v3d_canvas_mask(v3d_canvas *canvas, v3d_pixel_rect rect, uint32_t rgb,
+                     const uint8_t *coverage, size_t length);
+/* Transfers the buffers once. Free the emptied canvas and the texture separately. */
+v3d_texture *v3d_canvas_take_texture(v3d_canvas *canvas);
+uint8_t v3d_texture_coverage(const v3d_texture *texture, int32_t x, int32_t y);
+
 #ifdef __cplusplus
 }
 #endif

@@ -534,7 +534,28 @@ static void test_panels(void) {
     v3d_texture_free(t);
 }
 
+static void test_canvas(void) {
+    v3d_canvas *c = v3d_canvas_new(3, 2);
+    v3d_pixel_rect r = {-1,0,2,2};
+    assert(c && v3d_canvas_rect(c, r, 0xff0000, 100));
+    assert(v3d_canvas_paint(c, 1, 0, 0x00ff00, 255));
+    const uint8_t mask[] = {0, 0, 0, 255};
+    assert(!v3d_canvas_mask(c, r, 0xff, mask, 3));
+    assert(v3d_canvas_mask(c, r, 0xff, mask, 4));
+    v3d_texture *t = v3d_canvas_take_texture(c);
+    assert(t && !v3d_canvas_take_texture(c) && !v3d_canvas_paint(c, 0, 0, 0, 0));
+    v3d_canvas_free(c);
+    assert(v3d_texture_coverage(t, 0, 0) == 100 && v3d_texture_coverage(t, 0, 1) == 255);
+    assert(v3d_texture_coverage(t, 2, 1) == 0);
+    v3d_frame *f = v3d_frame_new(3, 2);
+    assert(v3d_frame_overlay(f, t, (v3d_pixel_rect){0,0,3,2}, false, white));
+    assert(v3d_frame_rgb(f)[4] == 255 && v3d_frame_rgb(f)[11] == 255);
+    v3d_frame_free(f);
+    v3d_texture_free(t);
+}
+
 int main(void) {
+    test_canvas();
     test_panels();
     test_frustum();
     test_reflections();

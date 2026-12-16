@@ -260,3 +260,11 @@ before finish. Panels test depth by default and sprites ignore it. Neither
 changes picking. Start with `v3d_blend_default()` or pass `NULL`.
 After finish, use `v3d_frame_overlay` for a clipped, nearest-filtered HUD.
 Use a white tint to preserve the texture colors.
+
+## Painting textures
+
+Start with `v3d_canvas_new`. Paint individual pixels or rectangles with
+packed RGB and an alpha byte. A mask uses one coverage byte per input
+pixel, including clipped pixels. Use `v3d_canvas_take_texture` once to
+transfer the buffers, then free the emptied canvas. The texture stays
+usable until `v3d_texture_free`. Query alpha with `v3d_texture_coverage`.
