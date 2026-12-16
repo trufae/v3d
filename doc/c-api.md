@@ -277,3 +277,10 @@ Work on linear frame colors before finishing. For glow, extract
 Depth blur uses view depth for focus and range. Blur radii, pan and zoom
 offsets are in pixels. Row shifts wrap horizontally over a half-open
 range of rows. These operations preserve depth and picking.
+
+## Linear output
+
+Use `v3d_frame_finish_linear(frame, NULL)` for clamped, rounded RGB8
+without tone mapping or gamma correction. Start with `v3d_grade_default()`
+to adjust gain, flash color, vignette, seeded grain and channel split in pixels.
+Both finishing functions write the buffer returned by `v3d_frame_rgb`.

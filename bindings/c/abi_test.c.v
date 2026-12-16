@@ -10,6 +10,13 @@ fn test_record_layouts_match_c_header() {
 	mut count := uint(0)
 	header := C.v3d_test_layout(&count)
 	layout := [
+		uint(sizeof(CGrade)),
+		__offsetof(CGrade, gain),
+		__offsetof(CGrade, flash),
+		__offsetof(CGrade, vignette),
+		__offsetof(CGrade, grain),
+		__offsetof(CGrade, seed),
+		__offsetof(CGrade, split),
 		uint(sizeof(v3d.Blend)),
 		__offsetof(v3d.Blend, tint),
 		__offsetof(v3d.Blend, opacity),

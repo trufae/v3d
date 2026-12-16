@@ -347,6 +347,17 @@ bool v3d_frame_shift_rows(v3d_frame *frame, int32_t start, int32_t end, int32_t 
 bool v3d_frame_pan_blur(v3d_frame *frame, int32_t offset, int32_t radius, bool vertical);
 bool v3d_frame_zoom_blur(v3d_frame *frame, float zoom, float spread, float dx, float dy);
 
+typedef struct v3d_grade {
+    float gain;
+    v3d_color flash;
+    float vignette, grain;
+    uint32_t seed;
+    int32_t split;
+} v3d_grade;
+v3d_grade v3d_grade_default(void);
+/* Convert directly to RGB8. NULL applies the identity grade. */
+bool v3d_frame_finish_linear(v3d_frame *frame, const v3d_grade *grade);
+
 #ifdef __cplusplus
 }
 #endif

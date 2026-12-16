@@ -2,6 +2,13 @@
 
 const size_t *v3d_test_layout(size_t *count) {
     static const size_t layout[] = {
+        sizeof(v3d_grade),
+        offsetof(v3d_grade, gain),
+        offsetof(v3d_grade, flash),
+        offsetof(v3d_grade, vignette),
+        offsetof(v3d_grade, grain),
+        offsetof(v3d_grade, seed),
+        offsetof(v3d_grade, split),
         sizeof(v3d_blend),
         offsetof(v3d_blend, tint),
         offsetof(v3d_blend, opacity),

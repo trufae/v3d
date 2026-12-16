@@ -578,7 +578,23 @@ static void test_composite(void) {
     v3d_frame_free(f);
 }
 
+static void test_grade(void) {
+    v3d_frame *f = v3d_frame_new(4, 4);
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    assert(v3d_frame_begin(f, &c, red));
+    assert(v3d_frame_finish_linear(f, NULL) && center(f)[0] == 255);
+    v3d_grade g = v3d_grade_default();
+    assert(g.gain == 1 && g.grain == 0 && g.split == 0);
+    g.gain = 0.5f;
+    g.flash = blue;
+    assert(v3d_frame_finish_linear(f, &g) && center(f)[0] == 128 && center(f)[2] == 255);
+    g.gain = NAN;
+    assert(!v3d_frame_finish_linear(f, &g) && center(f)[0] == 128);
+    v3d_frame_free(f);
+}
+
 int main(void) {
+    test_grade();
     test_composite();
     test_canvas();
     test_panels();
