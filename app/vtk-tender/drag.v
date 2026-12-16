@@ -128,15 +128,14 @@ fn (mut e Editor) update_drag(x int, y int) {
 		.rotate { t.rotation = t.rotation + v3d.vec3(dy * 0.11, dx * 0.075, 0) }
 		.scale {
 			factor := f32(math.exp((dx - dy * 2) * 0.045))
-			before := t.scale_xyz.scale(t.scale)
-			t.scale_xyz = v3d.vec3(if e.scale_axis in [.all, .x] {
+			before := t.effective_scale()
+			t.set_scale(v3d.vec3(if e.scale_axis in [.all, .x] {
 				clamp_scale(before.x * factor)
 			} else {
 				before.x
 			},
 				if e.scale_axis in [.all, .y] { clamp_scale(before.y * factor) } else { before.y },
-				if e.scale_axis in [.all, .z] { clamp_scale(before.z * factor) } else { before.z })
-			t.scale = 1
+				if e.scale_axis in [.all, .z] { clamp_scale(before.z * factor) } else { before.z }))
 		}
 		else {}
 	}

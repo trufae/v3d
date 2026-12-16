@@ -103,7 +103,7 @@ fn (e &Editor) field_value(action Action) (string, int) {
 		.rename { item.name }
 		.location { vector_label(item.transform.position) }
 		.rotation { vector_label(item.transform.rotation.scale(degrees)) }
-		.scale { vector_label(item.transform.scale_xyz.scale(item.transform.scale)) }
+		.scale { vector_label(item.transform.effective_scale()) }
 		.color { '#${item.rgb:06X}' }
 		.texture { item.texture_label() }
 		.intensity { '${item.intensity:.2f}' }

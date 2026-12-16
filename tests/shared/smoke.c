@@ -402,7 +402,22 @@ static void test_material_descriptor(void) {
     v3d_scene_free(s);
 }
 
+static void test_scale(void) {
+    v3d_scene *s = v3d_scene_new();
+    v3d_transform_update t;
+    assert(v3d_scene_add_box(s, 7, unit, red));
+    assert(v3d_scene_set_transform(s, 7, unit, origin, (v3d_vec3){1,2,3}));
+    assert(v3d_scene_set_uniform_scale(s, 7, 2));
+    assert(v3d_scene_get_transform(s, 7, &t) && t.id == 7 && t.position.x == 1);
+    assert(t.scale.x == 2 && t.scale.y == 2 && t.scale.z == 2);
+    assert(v3d_scene_set_scale(s, 7, (v3d_vec3){-1,2,3}));
+    assert(!v3d_scene_set_uniform_scale(s, 7, NAN));
+    assert(v3d_scene_get_transform(s, 7, &t) && t.scale.x == -1 && t.scale.z == 3);
+    v3d_scene_free(s);
+}
+
 int main(void) {
+    test_scale();
     test_material_descriptor();
     test_render_options();
     test_object_ids();

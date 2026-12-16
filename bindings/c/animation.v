@@ -25,7 +25,7 @@ fn set_animation(mut scene CScene, id u32, keys &CKeyframe, count uint, loop boo
 		k := unsafe { keys[j] }
 		frames << v3d.Keyframe{
 			time: k.time
-			transform: v3d.Transform{ position: k.position, rotation: k.rotation, scale_xyz: k.scale }
+			transform: v3d.transform_xyz(k.position, k.rotation, k.scale)
 		}
 	}
 	clip := v3d.animation(frames, loop) or { return fail(.invalid_argument, err.msg()) }

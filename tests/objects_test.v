@@ -36,3 +36,15 @@ fn test_material_defaults_and_validation() ! {
 	}
 	assert false
 }
+
+fn test_scale_replacement_and_mixed_keyframes() ! {
+	mut t := v3d.Transform{scale: 2, scale_xyz: v3d.vec3(3, 1, 2)}
+	assert t.effective_scale() == v3d.vec3(6, 2, 4)
+	t.set_uniform_scale(2)
+	assert t.effective_scale() == v3d.vec3(2, 2, 2)
+	mut end := t
+	end.set_scale(v3d.vec3(-2, 4, 6))
+	assert end.point(v3d.vec3(1, 1, 1)) == v3d.vec3(-2, 4, 6)
+	clip := v3d.animation([v3d.Keyframe{transform: t}, v3d.Keyframe{time: 1, transform: end}], false)!
+	assert clip.sample(0.5).effective_scale() == v3d.vec3(0, 3, 4)
+}

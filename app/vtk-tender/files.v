@@ -42,7 +42,7 @@ fn validate_entities(items []Entity) !map[u32]v3d.Texture {
 	for i, e in items {
 		if e.id == 0 || e.id in ids || !valid_name(e.name) || e.rgb < 0 || e.rgb > 0xffffff
 			|| !finite_vector(e.transform.position) || !finite_vector(e.transform.rotation)
-			|| !valid_scale(e.transform.scale_xyz.scale(e.transform.scale)) || e.transform.scale <= 0
+			|| !valid_scale(e.transform.effective_scale()) || e.transform.scale <= 0
 			|| !math.is_finite(e.intensity) || e.intensity < 0
 			|| !math.is_finite(e.light_range) || e.light_range <= 0
 			|| !(e.fog_radius > 0 && e.fog_radius <= 20000) || !(e.fog_density >= 0 && e.fog_density <= 100)

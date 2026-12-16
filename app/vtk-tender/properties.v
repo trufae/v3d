@@ -89,15 +89,14 @@ fn (mut e Editor) edit_entity(action Action, mut app vtk.App) {
 			item.transform.rotation = value.scale(1 / degrees)
 		}
 		.scale {
-			current := item.transform.scale_xyz.scale(item.transform.scale)
+			current := item.transform.effective_scale()
 			scale := ask_vector(mut app, owner, 'Scale XYZ', 'X Y Z from 0.05 to 1000', current) or { return }
 			if scale == current { return }
 			if !valid_scale(scale) {
 				app.notify('Each axis must be between 0.05 and 1000', 2300)
 				return
 			}
-			item.transform.scale = 1
-			item.transform.scale_xyz = scale
+			item.transform.set_scale(scale)
 		}
 		.color { item.rgb = app.color_pick(owner, 'Object Color', item.rgb) or { return } }
 		.texture {

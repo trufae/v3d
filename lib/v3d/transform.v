@@ -10,6 +10,32 @@ pub mut:
 	scale_xyz Vec3 = Vec3{1, 1, 1} // Additional scale along the local axes.
 }
 
+// effective_scale combines the two legacy fields into one local-axis scale.
+pub fn (t Transform) effective_scale() Vec3 {
+	return t.scale_xyz.scale(t.scale)
+}
+
+// set_scale replaces all three factors, including any previous uniform scale.
+pub fn (mut t Transform) set_scale(scale Vec3) {
+	if scale.x == scale.y && scale.y == scale.z {
+		t.set_uniform_scale(scale.x)
+		return
+	}
+	t.scale = 1
+	t.scale_xyz = scale
+}
+
+pub fn (mut t Transform) set_uniform_scale(scale f32) {
+	t.scale = scale
+	t.scale_xyz = vec3(1, 1, 1)
+}
+
+pub fn transform_xyz(position Vec3, rotation Vec3, scale Vec3) Transform {
+	mut t := Transform{position: position, rotation: rotation}
+	t.set_scale(scale)
+	return t
+}
+
 // point maps a local-space position into world space.
 pub fn (t Transform) point(local Vec3) Vec3 {
 	pose := t.pose()
@@ -52,7 +78,7 @@ fn (t Transform) pose() Pose {
 		x:      vec3(cz * cy, sz * cy, -sy)
 		y:      vec3(cz * sy * sx - sz * cx, sz * sy * sx + cz * cx, cy * sx)
 		z:      vec3(cz * sy * cx + sz * sx, sz * sy * cx - cz * sx, cy * cx)
-		scale:  t.scale_xyz.scale(t.scale)
+		scale:  t.effective_scale()
 	}
 }
 

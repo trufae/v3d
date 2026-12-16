@@ -107,7 +107,7 @@ fn remove_object(mut scene CScene, id u32) bool {
 @[export: 'v3d_scene_set_transform']
 fn set_transform(mut scene CScene, id u32, position v3d.Vec3, rotation v3d.Vec3, scale v3d.Vec3) bool {
 	i := object_index(scene, id) or { return false }
-	scene.data.objects[i].transform = v3d.Transform{ position: position, rotation: rotation, scale_xyz: scale }
+	scene.data.objects[i].transform = v3d.transform_xyz(position, rotation, scale)
 	return true
 }
 
@@ -162,11 +162,7 @@ fn set_transforms(mut scene CScene, updates &CTransformUpdate, count uint) bool 
 	}
 	for i in 0 .. int(count) {
 		u := unsafe { updates[i] }
-		scene.data.objects[scene.indices[u.id]].transform = v3d.Transform{
-			position: u.position
-			rotation: u.rotation
-			scale_xyz: u.scale
-		}
+		scene.data.objects[scene.indices[u.id]].transform = v3d.transform_xyz(u.position, u.rotation, u.scale)
 	}
 	return true
 }
@@ -193,4 +189,26 @@ fn object_id(scene &CScene, index uint) u32 {
 fn has_object(scene &CScene, id u32) bool {
 	if isnil(scene) { return fail(.invalid_argument, 'missing scene') }
 	return id in scene.indices
+}
+
+@[export: 'v3d_scene_set_scale']
+fn set_scale(mut scene CScene, id u32, scale v3d.Vec3) bool {
+	i := object_index(scene, id) or { return false }
+	if !finite_vec(scale) { return fail(.invalid_argument, 'expected finite scale') }
+	scene.data.objects[i].transform.set_scale(scale)
+	return true
+}
+
+@[export: 'v3d_scene_set_uniform_scale']
+fn set_uniform_scale(mut scene CScene, id u32, scale f32) bool {
+	return set_scale(mut scene, id, v3d.vec3(scale, scale, scale))
+}
+
+@[export: 'v3d_scene_get_transform']
+fn get_transform(scene &CScene, id u32, mut out CTransformUpdate) bool {
+	if isnil(&out) { return fail(.invalid_argument, 'missing transform output') }
+	i := object_index(scene, id) or { return false }
+	t := scene.data.objects[i].transform
+	out = CTransformUpdate{id, t.position, t.rotation, t.effective_scale()}
+	return true
 }

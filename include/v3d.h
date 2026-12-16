@@ -151,6 +151,11 @@ typedef struct v3d_transform_update {
     v3d_vec3 position, rotation, scale;
 } v3d_transform_update;
 
+/* Replace scale without changing position or rotation. Read back the effective XYZ factors. */
+bool v3d_scene_set_scale(v3d_scene *scene, uint32_t id, v3d_vec3 scale);
+bool v3d_scene_set_uniform_scale(v3d_scene *scene, uint32_t id, float scale);
+bool v3d_scene_get_transform(const v3d_scene *scene, uint32_t id, v3d_transform_update *out);
+
 /* Applies in order. An unknown ID rejects the entire batch. */
 bool v3d_scene_set_transforms(v3d_scene *scene, const v3d_transform_update *updates, size_t count);
 

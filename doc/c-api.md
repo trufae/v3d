@@ -191,3 +191,10 @@ and `bump_texture`. The library retains their data when it copies the descriptor
 To replace all settings on an existing instance use
 `v3d_scene_set_material_desc(scene, id, &d)`. Invalid values leave it unchanged.
 Release a created handle with `v3d_material_free`.
+
+## Transform scale
+
+Use `v3d_scene_set_uniform_scale` for one factor or `v3d_scene_set_scale` for
+three. Both replace the existing scale and preserve position and rotation.
+`v3d_scene_get_transform` fills a `v3d_transform_update` with the current
+values, including the sampled scale of an animated object.

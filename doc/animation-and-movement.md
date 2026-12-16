@@ -2,7 +2,7 @@
 
 ## Animate objects
 
-Create an `Animation` with `v3d.animation(keys, loop)!` and assign it to `Object.animation`. The first `Keyframe.time` is zero, and later times increase in seconds. `animation.sample(seconds)` linearly interpolates position, Euler angles, and uniform scale. `scene.animate(seconds)` samples tracks on both `scene.objects` and `scene.shadow_objects` so visible meshes, colliders and shadow-only casters move together. The host controls time, including pausing and scrubbing.
+Create an `Animation` with `v3d.animation(keys, loop)!` and assign it to `Object.animation`. The first `Keyframe.time` is zero, and later times increase in seconds. `animation.sample(seconds)` linearly interpolates position, Euler angles, and effective per-axis scale. `scene.animate(seconds)` samples tracks on both `scene.objects` and `scene.shadow_objects` so visible meshes, colliders and shadow-only casters move together. The host controls time, including pausing and scrubbing.
 
 ## Move the camera and query collisions
 
@@ -30,3 +30,12 @@ For a path with sharp corners, construct `path := v3d.polyline(points)!`.
 `path.sample(0.5)` returns the halfway point by distance. Use the same
 fraction in `frame.draw_polyline(path, 0.5, 2, stroke)` to draw a line up
 to that point, preserving each corner.
+
+## Scale a transform
+
+Use `v3d.transform_xyz(position, rotation, scale)` to specify three local
+scale factors. On an existing transform, `t.set_uniform_scale(2)` doubles
+the original dimensions and `t.set_scale(v3d.vec3(2, 1, 1))` doubles only X.
+Each setter replaces the previous scale. Read `t.effective_scale()` for the
+combined XYZ factors, including older transforms with both `scale` and
+`scale_xyz` set. Animation interpolates those factors directly.
