@@ -50,13 +50,14 @@ pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options Re
 		f.triangles = []int{}
 	}
 	mut context := scene.render_context(f.view, options)
-	if options.shadows {
+	if options.shadows || options.reflections {
 		context.ray_scene = build_ray_scene(scene, options)
+	}
+	if options.shadows {
 		context.ray_scene.prepare_shadows(context.lights)
 	}
 	if options.reflections {
 		context.mirror = f.render_mirror(scene, context, options)!
-		if !options.shadows { context.ray_scene = build_ray_scene(scene, options) }
 	}
 	if options.depth_prepass {
 		if f.depth_prepass.len != f.depths.len {

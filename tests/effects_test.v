@@ -186,3 +186,22 @@ fn test_animation_samples_absolute_time_and_moves_colliders() {
 	frame.render(&scene, v3d.Camera{}, v3d.PostProcess{})!
 	assert (frame.pick(32, 32) or { panic('animated mesh did not move') }).object_id == 15
 }
+
+fn test_unlit_planar_mirror_sees_scene_reflections_with_shadows_off() {
+	mirror := flat_object(1, -5, v3d.Material{
+		color: v3d.color(1, 0, 0)
+		unlit: true
+		reflection: v3d.Reflection{ strength: 1, mode: .planar }
+	})
+	front := flat_object(2, 2, v3d.Material{ reflection: v3d.Reflection{ strength: 1, mode: .scene } })
+	scene := v3d.Scene{
+		mirror: v3d.MirrorPlane{ point: v3d.vec3(0, 0, -5), normal: v3d.vec3(0, 0, 1) }
+		background: v3d.color(0, 0, 1)
+		objects: [front, mirror]
+	}
+	mut frame := v3d.new_frame(65, 65)!
+	for shadows in [false, true] {
+		frame.render_with_options(&scene, v3d.Camera{}, v3d.RenderOptions{ shadows: shadows })!
+		assert center_rgb(&frame) == [u8(180), 0, 0]!
+	}
+}
