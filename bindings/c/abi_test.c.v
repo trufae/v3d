@@ -1,0 +1,32 @@
+module v3d_c
+
+import v3d
+
+#flag @VMODROOT/tests/shared/abi.c
+
+fn C.v3d_test_layout(count &uint) &uint
+
+fn test_record_layouts_match_c_header() {
+	mut count := uint(0)
+	header := C.v3d_test_layout(&count)
+	layout := [
+		uint(sizeof(v3d.Vec3)), __offsetof(v3d.Vec3, x), __offsetof(v3d.Vec3, y), __offsetof(v3d.Vec3, z),
+		uint(sizeof(v3d.Color)), __offsetof(v3d.Color, r), __offsetof(v3d.Color, g), __offsetof(v3d.Color, b),
+		uint(sizeof(v3d.Vertex)), __offsetof(v3d.Vertex, position), __offsetof(v3d.Vertex, normal),
+		__offsetof(v3d.Vertex, u), __offsetof(v3d.Vertex, v),
+		uint(sizeof(v3d.Triangle)), __offsetof(v3d.Triangle, a), __offsetof(v3d.Triangle, b), __offsetof(v3d.Triangle, c),
+		uint(sizeof(CCamera)), __offsetof(CCamera, position), __offsetof(CCamera, target),
+		__offsetof(CCamera, up), __offsetof(CCamera, fov), __offsetof(CCamera, near_clip),
+		__offsetof(CCamera, far_clip), __offsetof(CCamera, shift_y),
+		uint(sizeof(CRenderOptions)), __offsetof(CRenderOptions, exposure),
+		__offsetof(CRenderOptions, bloom), __offsetof(CRenderOptions, shadows),
+		__offsetof(CRenderOptions, depth_prepass),
+		uint(sizeof(v3d.Projection)), __offsetof(v3d.Projection, x), __offsetof(v3d.Projection, y),
+		__offsetof(v3d.Projection, depth),
+		uint(sizeof(v3d.PixelHit)), __offsetof(v3d.PixelHit, object_id), __offsetof(v3d.PixelHit, depth),
+	]
+	assert count == uint(layout.len)
+	for i, value in layout {
+		assert unsafe { header[i] } == value, 'C ABI item ${i}'
+	}
+}

@@ -1,0 +1,111 @@
+#include "v3d.h"
+
+#include <assert.h>
+#include <string.h>
+
+static const v3d_vec3 origin = {0, 0, 0}, unit = {1, 1, 1};
+static const v3d_color red = {1, 0, 0}, green = {0, 1, 0}, blue = {0, 0, 1};
+static const v3d_color white = {1, 1, 1}, black = {0, 0, 0};
+
+static const uint8_t *center(const v3d_frame *frame) {
+    int w = v3d_frame_width(frame), h = v3d_frame_height(frame);
+    return v3d_frame_rgb(frame) + 3 * ((h / 2) * w + w / 2);
+}
+
+static void test_scene(v3d_frame *frame, const v3d_camera *camera) {
+    v3d_scene *scene = v3d_scene_new();
+    assert(scene);
+    v3d_scene_set_background(scene, blue);
+    v3d_scene_set_ambient(scene, black);
+    v3d_scene_add_directional_light(scene, (v3d_vec3){0, 0, 1}, white, 1);
+    assert(!v3d_scene_add_box(scene, 0, unit, red));
+    assert(v3d_scene_add_box(scene, 42, unit, red));
+    assert(!v3d_scene_add_box(scene, 42, unit, green));
+    assert(!v3d_frame_render(frame, scene, NULL, NULL));
+    assert(v3d_frame_render(frame, scene, camera, NULL));
+    assert(center(frame)[0] > 170 && !center(frame)[1] && !center(frame)[2]);
+    assert(v3d_frame_rgb(frame)[2] > 170);
+
+    v3d_hit hit;
+    v3d_projection p;
+    assert(v3d_frame_project(frame, origin, &p));
+    assert(p.x == 32 && p.y == 24 && p.depth == 4);
+    assert(!v3d_frame_project(frame, (v3d_vec3){0, 0, 5}, &p));
+    assert(!v3d_frame_project(frame, origin, NULL));
+    assert(v3d_frame_pick(frame, 32, 24, &hit));
+    assert(hit.object_id == 42 && hit.depth > 3.49f && hit.depth < 3.51f);
+    assert(!v3d_frame_pick(frame, -1, 24, &hit));
+    assert(!v3d_frame_pick(frame, 0, 0, &hit));
+    assert(!v3d_frame_pick(frame, 32, 24, NULL));
+
+    v3d_scene_clear_lights(scene);
+    v3d_scene_add_point_light(scene, camera->position, white, 2, 10);
+    v3d_scene_set_fog(scene, blue, 0.02f);
+    assert(v3d_scene_set_material(scene, 42, green, false, 0.2f));
+    const v3d_render_options options = {1, 0.1f, true, true};
+    assert(v3d_frame_render(frame, scene, camera, &options));
+    assert(center(frame)[1] > center(frame)[2] && center(frame)[2] > 0);
+    assert(v3d_scene_set_transform(scene, 42, (v3d_vec3){10, 0, 0}, origin, unit));
+    assert(v3d_frame_render(frame, scene, camera, NULL));
+    assert(!v3d_frame_pick(frame, 32, 24, &hit));
+    assert(v3d_scene_remove(scene, 42));
+    assert(!v3d_scene_remove(scene, 42));
+    assert(!v3d_scene_set_material(scene, 42, red, false, 0));
+    v3d_scene_clear(scene);
+
+    v3d_triangle mesh[] = {
+        {{{-1, -1, 0}, {0, 0, 1}, 0, 0},
+         {{ 1, -1, 0}, {0, 0, 1}, 1, 0},
+         {{ 0,  1, 0}, {0, 0, 1}, 0, 1}}
+    };
+    uint8_t texel[] = {0, 255, 0};
+    assert(!v3d_scene_add_mesh(scene, 7, NULL, 1, white));
+    assert(!v3d_scene_add_mesh(scene, 7, mesh, SIZE_MAX, white));
+    assert(v3d_scene_add_mesh(scene, 7, mesh, 1, white));
+    assert(!v3d_scene_set_texture(scene, 7, 2, 1, texel, sizeof(texel), false));
+    assert(v3d_scene_set_texture(scene, 7, 1, 1, texel, sizeof(texel), true));
+    assert(v3d_scene_set_material(scene, 7, white, true, 0));
+    memset(mesh, 0, sizeof(mesh));
+    memset(texel, 0, sizeof(texel));
+    assert(v3d_frame_render(frame, scene, camera, NULL));
+    assert(!center(frame)[0] && center(frame)[1] > 170 && !center(frame)[2]);
+    assert(v3d_frame_pick(frame, 32, 24, &hit) && hit.object_id == 7);
+    assert(v3d_scene_clear_texture(scene, 7));
+    assert(v3d_frame_render(frame, scene, camera, NULL));
+    assert(center(frame)[0] > 170 && center(frame)[2] > 170);
+    v3d_scene_clear(scene);
+    assert(v3d_frame_render(frame, scene, camera, NULL));
+    assert(!v3d_frame_pick(frame, 32, 24, &hit));
+    v3d_scene_free(scene);
+}
+
+static void test_immediate(v3d_frame *frame, v3d_camera camera) {
+    v3d_hit hit;
+    assert(v3d_frame_begin(frame, &camera, black));
+    v3d_frame_draw_triangle(frame, (v3d_vec3){-1, -1, 0}, (v3d_vec3){1, -1, 0},
+                            (v3d_vec3){0, 1, 0}, red, 1);
+    assert(v3d_frame_pick(frame, 32, 24, &hit) && hit.object_id == 1);
+    v3d_frame_draw_line(frame, (v3d_vec3){-1, 0, 1}, (v3d_vec3){1, 0, 1}, 2, green, 2, false);
+    v3d_frame_draw_point(frame, (v3d_vec3){0, 0, 2}, 0, blue, 3, true);
+    v3d_frame_finish(frame, 1, 0);
+    assert(v3d_frame_pick(frame, 32, 24, &hit) && hit.object_id == 2);
+    assert(!center(frame)[0] && center(frame)[1] > 170 && center(frame)[2] > 170);
+    camera.fov = 180;
+    assert(!v3d_frame_begin(frame, &camera, black));
+}
+
+int main(void) {
+    assert(!v3d_frame_new(0, 48));
+    assert(!v3d_frame_new(64, 4097));
+    v3d_frame *frame = v3d_frame_new(32, 24);
+    assert(frame && v3d_frame_resize(frame, 64, 48));
+    assert(!v3d_frame_resize(frame, -1, 48));
+    assert(v3d_frame_width(frame) == 64 && v3d_frame_height(frame) == 48);
+    v3d_camera camera = v3d_look_at((v3d_vec3){0, 0, 4}, origin);
+    test_scene(frame, &camera);
+    test_immediate(frame, camera);
+    v3d_frame_free(frame);
+    v3d_frame_free(NULL);
+    v3d_scene_free(NULL);
+    return 0;
+}

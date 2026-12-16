@@ -1,0 +1,22 @@
+#include "../../include/v3d.h"
+
+const size_t *v3d_test_layout(size_t *count) {
+    static const size_t layout[] = {
+        sizeof(v3d_vec3), offsetof(v3d_vec3, x), offsetof(v3d_vec3, y), offsetof(v3d_vec3, z),
+        sizeof(v3d_color), offsetof(v3d_color, r), offsetof(v3d_color, g), offsetof(v3d_color, b),
+        sizeof(v3d_vertex), offsetof(v3d_vertex, position), offsetof(v3d_vertex, normal),
+        offsetof(v3d_vertex, u), offsetof(v3d_vertex, v),
+        sizeof(v3d_triangle), offsetof(v3d_triangle, a), offsetof(v3d_triangle, b), offsetof(v3d_triangle, c),
+        sizeof(v3d_camera), offsetof(v3d_camera, position), offsetof(v3d_camera, target),
+        offsetof(v3d_camera, up), offsetof(v3d_camera, fov), offsetof(v3d_camera, near_clip),
+        offsetof(v3d_camera, far_clip), offsetof(v3d_camera, shift_y),
+        sizeof(v3d_render_options), offsetof(v3d_render_options, exposure),
+        offsetof(v3d_render_options, bloom), offsetof(v3d_render_options, shadows),
+        offsetof(v3d_render_options, depth_prepass),
+        sizeof(v3d_projection), offsetof(v3d_projection, x), offsetof(v3d_projection, y),
+        offsetof(v3d_projection, depth),
+        sizeof(v3d_hit), offsetof(v3d_hit, object_id), offsetof(v3d_hit, depth)
+    };
+    *count = sizeof(layout) / sizeof(layout[0]);
+    return layout;
+}

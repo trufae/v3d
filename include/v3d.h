@@ -1,0 +1,107 @@
+#ifndef V3D_H
+#define V3D_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct v3d__Frame v3d_frame;
+typedef struct v3d__Scene v3d_scene;
+
+typedef struct v3d_vec3 { float x, y, z; } v3d_vec3;
+typedef struct v3d_color { float r, g, b; } v3d_color; /* Linear RGB, including HDR. */
+
+typedef struct v3d_vertex {
+    v3d_vec3 position, normal;
+    float u, v;
+} v3d_vertex;
+
+typedef struct v3d_triangle {
+    v3d_vertex a, b, c;
+} v3d_triangle;
+
+typedef struct v3d_camera {
+    v3d_vec3 position, target, up;
+    float fov, near_clip, far_clip, shift_y;
+} v3d_camera;
+
+typedef struct v3d_render_options {
+    float exposure, bloom;
+    bool shadows, depth_prepass;
+} v3d_render_options;
+
+typedef struct v3d_projection {
+    float x, y, depth;
+} v3d_projection;
+
+typedef struct v3d_hit {
+    uint32_t object_id;
+    float depth;
+} v3d_hit;
+
+/* Use on the main thread. Constructors return NULL on failure. Free accepts NULL. */
+v3d_frame *v3d_frame_new(int32_t width, int32_t height);
+void v3d_frame_free(v3d_frame *frame);
+bool v3d_frame_resize(v3d_frame *frame, int32_t width, int32_t height);
+int32_t v3d_frame_width(const v3d_frame *frame);
+int32_t v3d_frame_height(const v3d_frame *frame);
+/* Borrowed RGB8 after render or finish. Rows start at the top, stride = width * 3.
+   Copy before drawing again, resizing or freeing the frame. */
+const uint8_t *v3d_frame_rgb(const v3d_frame *frame);
+
+/* Vertical FOV in degrees. Defaults to 60 degrees, clipping at 0.2 and 20000. */
+v3d_camera v3d_look_at(v3d_vec3 position, v3d_vec3 target);
+bool v3d_frame_project(const v3d_frame *frame, v3d_vec3 point, v3d_projection *out);
+bool v3d_frame_pick(const v3d_frame *frame, int32_t x, int32_t y, v3d_hit *out);
+
+v3d_scene *v3d_scene_new(void);
+void v3d_scene_free(v3d_scene *scene);
+void v3d_scene_clear(v3d_scene *scene);
+void v3d_scene_set_background(v3d_scene *scene, v3d_color color);
+void v3d_scene_set_ambient(v3d_scene *scene, v3d_color color);
+void v3d_scene_set_fog(v3d_scene *scene, v3d_color color, float density);
+void v3d_scene_clear_lights(v3d_scene *scene);
+/* Direction points toward the light source. */
+void v3d_scene_add_directional_light(v3d_scene *scene, v3d_vec3 direction,
+                                     v3d_color color, float intensity);
+void v3d_scene_add_point_light(v3d_scene *scene, v3d_vec3 position,
+                               v3d_color color, float intensity, float range);
+
+/* Object IDs must be unique and nonzero. Mesh and texture data are copied. */
+bool v3d_scene_add_box(v3d_scene *scene, uint32_t id, v3d_vec3 size, v3d_color color);
+bool v3d_scene_add_mesh(v3d_scene *scene, uint32_t id, const v3d_triangle *triangles,
+                        size_t count, v3d_color color);
+bool v3d_scene_remove(v3d_scene *scene, uint32_t id);
+/* Scale along local axes, rotate around X, Y, Z in radians, then translate. */
+bool v3d_scene_set_transform(v3d_scene *scene, uint32_t id, v3d_vec3 position,
+                             v3d_vec3 rotation, v3d_vec3 scale);
+bool v3d_scene_set_material(v3d_scene *scene, uint32_t id, v3d_color color,
+                            bool unlit, float reflection);
+bool v3d_scene_set_texture(v3d_scene *scene, uint32_t id, int32_t width, int32_t height,
+                           const uint8_t *rgb, size_t length, bool bilinear);
+bool v3d_scene_clear_texture(v3d_scene *scene, uint32_t id);
+
+/* NULL options select exposure 1, bloom 0, shadows and depth prepass off. */
+bool v3d_frame_render(v3d_frame *frame, const v3d_scene *scene,
+                      const v3d_camera *camera, const v3d_render_options *options);
+
+/* Immediate mode. Begin clears the frame. Width and radius are in pixels.
+   Additive strokes preserve the previous depth and picking ID. */
+bool v3d_frame_begin(v3d_frame *frame, const v3d_camera *camera, v3d_color background);
+void v3d_frame_draw_triangle(v3d_frame *frame, v3d_vec3 a, v3d_vec3 b, v3d_vec3 c,
+                             v3d_color color, uint32_t id);
+void v3d_frame_draw_line(v3d_frame *frame, v3d_vec3 a, v3d_vec3 b, float width,
+                         v3d_color color, uint32_t id, bool additive);
+void v3d_frame_draw_point(v3d_frame *frame, v3d_vec3 point, float radius,
+                          v3d_color color, uint32_t id, bool additive);
+void v3d_frame_finish(v3d_frame *frame, float exposure, float bloom);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

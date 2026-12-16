@@ -1,0 +1,9 @@
+prefix=${pcfiledir}/../..
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: V3D
+Description: Software 3D renderer with an RGB framebuffer
+Version: @version@
+Libs: -L${libdir} -lv3d @rpath@
+Cflags: -I${includedir}

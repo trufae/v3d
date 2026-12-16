@@ -1,0 +1,98 @@
+# V3D C API
+
+The [public header](../include/v3d.h) exposes the software renderer to C99 and
+C++ clients. The library needs no display server or windowing toolkit.
+
+## Build and test
+
+Run these commands from the checkout with V, GNU Make and a C compiler
+installed. On Windows use MinGW GCC in an MSYS2 shell.
+
+```sh
+make shared
+make test-shared
+make c-example
+```
+
+`make lib` and `make test-lib` are equivalent to the first two commands.
+The tests compare C and V record sizes and field offsets, then run a linked
+C client. The [example](../examples/c/render.c) writes `build/v3d-c.ppm`.
+
+| Platform | Output |
+| --- | --- |
+| macOS | `build/libv3d.dylib` |
+| Linux | `build/libv3d.so` |
+| Windows | `build/v3d.dll` and `build/libv3d.dll.a` |
+
+On macOS or Linux, compile a client directly against the checkout with
+
+```sh
+cc -std=c99 -Iinclude examples/c/render.c -Lbuild -lv3d \
+    -Wl,-rpath,"$PWD/build" -o build/render-c
+./build/render-c build/scene.ppm
+```
+
+On Windows, keep the DLL beside the client or on `PATH`.
+
+```sh
+gcc -std=c99 -Iinclude examples/c/render.c -Lbuild -lv3d -o build/render-c.exe
+./build/render-c.exe build/scene.ppm
+```
+
+## Install and link with pkg-config
+
+```sh
+make install PREFIX="$HOME/.local"
+export PKG_CONFIG_PATH="$HOME/.local/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+cc -std=c99 examples/c/render.c $(pkg-config --cflags --libs v3d) -o render-c
+```
+
+The default prefix is `/usr/local`. Set `DESTDIR` to stage a package. Installed
+headers go in `include`, libraries in `lib`, and the Windows DLL in `bin`.
+
+## Render a frame
+
+Call the API on the main thread. A frame owns the output buffers and a scene
+owns its objects and lights. Reuse both between renders. Pass live handles to
+the functions below and free each handle once. Both free functions accept
+`NULL`. Use V's default garbage collector for native builds so released
+storage can be reclaimed.
+
+```c
+#include <v3d.h>
+
+bool draw(void (*present)(const uint8_t *, int, int)) {
+    v3d_frame *frame = v3d_frame_new(640, 480);
+    v3d_scene *scene = v3d_scene_new();
+    v3d_camera camera = v3d_look_at((v3d_vec3){3, 2, 4}, (v3d_vec3){0, 0, 0});
+    bool ok = frame && scene &&
+        v3d_scene_add_box(scene, 1, (v3d_vec3){2, 2, 2}, (v3d_color){0.2f, 0.6f, 1}) &&
+        v3d_frame_render(frame, scene, &camera, NULL);
+    if (ok) present(v3d_frame_rgb(frame), 640, 480);
+    v3d_scene_free(scene);
+    v3d_frame_free(frame);
+    return ok;
+}
+```
+
+- Width and height must each be 1 through 4096. An invalid size returns
+  `NULL` from creation or `false` from resize and leaves an existing frame intact.
+- The RGB view is read-only, with three bytes per pixel, red first, no padding,
+  and the top row first. Copy or upload it before the next draw, resize or free.
+- Use unique nonzero object IDs. Mesh counts are in triangles. Texture lengths
+  are in bytes and must equal `width * height * 3`. Both inputs are copied.
+  Colors and RGB8 texture samples represent linear light. Material reflection
+  ranges from 0 to 1 and traces one bounce. Setting a material keeps the texture.
+- Use `v3d_scene_set_transform` each frame to animate an object. Start with
+  scale `{1, 1, 1}`. Removing an object releases its ID. Clearing a scene resets
+  objects, lights, background, ambient light and fog.
+- `v3d_look_at` sets Y up. Adjust the camera's vertical field of view in degrees,
+  clipping distances and optical shift in frame heights before rendering.
+  Pass `NULL` for default render options or set exposure to 1 as a starting point.
+- `v3d_frame_project` gives top-left-relative pixel coordinates and view depth.
+  Coordinates may lie outside the frame. `v3d_frame_pick` reports the opaque
+  surface ID and depth at a pixel. Both return `false` when no result is available.
+
+For immediate drawing, call `v3d_frame_begin`, draw world-space triangles,
+lines or points, then call `v3d_frame_finish(frame, 1, 0)`. This path needs
+only a frame and camera. Each begin clears color, depth and picking.

@@ -4,6 +4,9 @@ V3D is a software 3D engine for V. Its core depends only on the V standard libra
 
 ![V3D demo with a donut, teapot, and red-and-white Amiga Boing Ball reflected in a checkerboard floor](v3d.jpg)
 
+Run `make shared` to build the [C API](doc/c-api.md) in `build/`. Run
+`make c-example` to render a scene from C to `build/v3d-c.ppm`.
+
 ## Documentation
 
 - [Build and run the examples](doc/examples.md)

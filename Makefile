@@ -34,6 +34,7 @@ endif
 all: build/native build/demo.ppm
 
 include app/vtk.mk
+include bindings/c/shared.mk
 
 VTK_FLIGHT = build/vtk-flight$(VTK_EXE_EXT)
 VTK_FLIGHT_FLAGS = -cc "$(CC)" -enable-globals -d v3d_vtk -cflags '$(VTK_CFLAGS)' -ldflags '$(VTK_LINK)'
