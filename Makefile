@@ -62,8 +62,17 @@ clean:
 
 render: build/$(BACKEND)
 
+BENCH_FRAMES ?= 30
+.PHONY: bench
+bench: build/v3d-bench
+	./build/v3d-bench $(BENCH_FRAMES)
+
+build/v3d-bench: $(wildcard lib/v3d/*.v examples/benchmark/*.v) v3d/alias.v v.mod Makefile
+	@mkdir -p build
+	$(V) $(VFLAGS) -o $@ examples/benchmark
+
 check:
-	$(V) test tests lib/v3d/ray_cache_test.v examples/flight examples/native lib/v3d/font lib/v3d/image lib/v3d/stiv
+	$(V) test tests lib/v3d/ray_cache_test.v examples/benchmark examples/flight examples/native lib/v3d/font lib/v3d/image lib/v3d/stiv
 
 native: build/native
 	./build/native

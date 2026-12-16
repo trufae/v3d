@@ -243,3 +243,33 @@ a frame clears the previous counters. Resizing preserves the setting.
 - `frame_ns` measures wall time from clearing the frame through the latest
   finish, including intervening host work. `finish_ns` covers just that finish.
   Both use a monotonic clock and exclude overlays applied afterwards.
+
+## Rendering benchmark
+
+Run `make bench` to build the headless benchmark with the project's
+default production flags. All six workloads use a fixed camera at
+320×180. The baseline draws 40 indexed spheres and a ground plane. The
+offscreen case adds 80 invisible spheres to measure rejection cost. The
+other cases enable depth prepass, shadows, scene reflections or transparency
+one at a time.
+
+For longer runs and machine-readable output, use
+
+```sh
+make build/v3d-bench
+./build/v3d-bench 100 > build/results.csv
+```
+
+The optional frame count defaults to 30 per workload. The Make target
+accepts `BENCH_FRAMES=100`. Each case warms the frame and caches with
+three renders. A monotonic timer covers each complete render including
+RGB conversion. Setup, RGB comparisons and a separate instrumented pass
+are outside the timing interval. The CSV gives nearest-rank median and
+95th percentile in nanoseconds, work counters and a CRC32 of the RGB bytes.
+The program fails if a repeated or instrumented frame differs from the
+warmup image.
+
+Compare repeated runs on the same machine with the same compiler, build
+flags and frame count. Check the image checksum before interpreting speed
+changes. Different floating-point implementations can change the checksum
+across platforms.
