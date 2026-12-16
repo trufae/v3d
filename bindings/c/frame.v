@@ -49,7 +49,10 @@ fn (c &CCamera) camera() v3d.Camera {
 @[export: 'v3d_frame_new']
 fn frame_new(width i32, height i32) &v3d.Frame {
 	mut frame := &v3d.Frame{}
-	frame.resize(width, height) or { return unsafe { nil } }
+	frame.resize(width, height) or {
+		fail(.invalid_argument, err.msg())
+		return unsafe { nil }
+	}
 	c_frames[uint(frame)] = frame
 	return frame
 }
@@ -61,7 +64,8 @@ fn frame_free(frame &v3d.Frame) {
 
 @[export: 'v3d_frame_resize']
 fn frame_resize(mut frame v3d.Frame, width i32, height i32) bool {
-	frame.resize(width, height) or { return false }
+	if isnil(&frame) { return fail(.invalid_argument, 'missing frame') }
+	frame.resize(width, height) or { return fail(.invalid_argument, err.msg()) }
 	return true
 }
 
@@ -82,21 +86,21 @@ fn frame_rgb(frame &v3d.Frame) &u8 {
 
 @[export: 'v3d_frame_project']
 fn frame_project(frame &v3d.Frame, point v3d.Vec3, mut out v3d.Projection) bool {
-	if isnil(&out) { return false }
-	out = frame.project(point) or { return false }
+	if isnil(frame) || isnil(&out) { return fail(.invalid_argument, 'missing frame or output') }
+	out = frame.project(point) or { return fail(.not_found, 'point outside projection depth') }
 	return true
 }
 
 @[export: 'v3d_frame_pick']
 fn frame_pick(frame &v3d.Frame, x i32, y i32, mut out v3d.PixelHit) bool {
-	if isnil(&out) { return false }
-	out = frame.pick(x, y) or { return false }
+	if isnil(frame) || isnil(&out) { return fail(.invalid_argument, 'missing frame or output') }
+	out = frame.pick(x, y) or { return fail(.not_found, 'no surface at pixel') }
 	return true
 }
 
 @[export: 'v3d_frame_render']
 fn frame_render(mut frame v3d.Frame, scene &v3d.Scene, camera &CCamera, options &CRenderOptions) bool {
-	if isnil(camera) || isnil(scene) { return false }
+	if isnil(&frame) || isnil(camera) || isnil(scene) { return fail(.invalid_argument, 'missing frame, camera or scene') }
 	mut config := v3d.RenderOptions{}
 	if !isnil(options) {
 		config.shadows = options.shadows
@@ -104,14 +108,14 @@ fn frame_render(mut frame v3d.Frame, scene &v3d.Scene, camera &CCamera, options 
 		exposure := if options.exposure == 0 { default_options().exposure } else { options.exposure }
 		config.post_process = v3d.PostProcess{ exposure: exposure, bloom: options.bloom }
 	}
-	frame.render_with_options(scene, camera.camera(), config) or { return false }
+	frame.render_with_options(scene, camera.camera(), config) or { return fail(.render_error, err.msg()) }
 	return true
 }
 
 @[export: 'v3d_frame_begin']
 fn frame_begin(mut frame v3d.Frame, camera &CCamera, background v3d.Color) bool {
-	if isnil(camera) { return false }
-	frame.begin(camera.camera(), background) or { return false }
+	if isnil(&frame) || isnil(camera) { return fail(.invalid_argument, 'missing frame or camera') }
+	frame.begin(camera.camera(), background) or { return fail(.render_error, err.msg()) }
 	return true
 }
 

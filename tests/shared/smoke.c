@@ -21,6 +21,7 @@ static void test_scene(v3d_frame *frame, const v3d_camera *camera) {
     assert(!v3d_scene_add_box(scene, 0, unit, red));
     assert(v3d_scene_add_box(scene, 42, unit, red));
     assert(!v3d_scene_add_box(scene, 42, unit, green));
+    assert(v3d_last_error_code() == V3D_DUPLICATE_ID);
     assert(!v3d_frame_render(frame, scene, NULL, NULL));
     assert(v3d_frame_render(frame, scene, camera, NULL));
     assert(center(frame)[0] > 170 && !center(frame)[1] && !center(frame)[2]);
@@ -103,6 +104,10 @@ int main(void) {
     assert(v3d_abi_major() == V3D_ABI_MAJOR);
     assert(v3d_abi_minor() >= V3D_ABI_MINOR);
     assert(!v3d_frame_new(0, 48));
+    assert(v3d_last_error_code() == V3D_INVALID_ARGUMENT);
+    assert(strstr(v3d_last_error(), "dimensions"));
+    v3d_clear_error();
+    assert(v3d_last_error_code() == V3D_OK && !*v3d_last_error());
     assert(!v3d_frame_new(64, 4097));
     v3d_frame *frame = v3d_frame_new(32, 24);
     assert(frame && v3d_frame_resize(frame, 64, 48));

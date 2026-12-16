@@ -111,3 +111,11 @@ layouts fixed, including records passed by pointer. Add a new record and
 entry point for extra settings. Keep the original entry point as a wrapper
 using the old defaults. Increment the minor version for additive releases
 and the major version for incompatible changes.
+
+## Errors
+
+On a failed operation, inspect `v3d_last_error_code()` or print
+`v3d_last_error()`. Copy the string before another failure or
+`v3d_clear_error()`. Successful calls leave the last error intact.
+A query with no matching surface or object reports `V3D_NOT_FOUND`.
+All API calls including diagnostics share the main thread.

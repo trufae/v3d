@@ -16,6 +16,14 @@ extern "C" {
 uint32_t v3d_abi_major(void);
 uint32_t v3d_abi_minor(void);
 
+enum v3d_error {
+    V3D_OK, V3D_INVALID_ARGUMENT, V3D_DUPLICATE_ID, V3D_NOT_FOUND, V3D_RENDER_ERROR
+};
+/* The latest failure persists until cleared or replaced. The string is borrowed. */
+int32_t v3d_last_error_code(void);
+const char *v3d_last_error(void);
+void v3d_clear_error(void);
+
 typedef struct v3d__Frame v3d_frame;
 typedef struct v3d__Scene v3d_scene;
 

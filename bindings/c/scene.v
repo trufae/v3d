@@ -50,24 +50,36 @@ fn add_point_light(mut scene v3d.Scene, position v3d.Vec3, color v3d.Color, inte
 }
 
 fn object_index(scene &v3d.Scene, id u32) ?int {
+	if isnil(scene) {
+		fail(.invalid_argument, 'missing scene')
+		return none
+	}
 	for i, object in scene.objects {
 		if object.id == id { return i }
 	}
+	fail(.not_found, 'unknown object ID')
 	return none
+}
+
+fn can_add(scene &v3d.Scene, id u32) bool {
+	if isnil(scene) || id == 0 { return fail(.invalid_argument, 'missing scene or zero ID') }
+	if scene.objects.any(it.id == id) { return fail(.duplicate_id, 'duplicate object ID') }
+	return true
 }
 
 @[export: 'v3d_scene_add_box']
 fn add_box(mut scene v3d.Scene, id u32, size v3d.Vec3, color v3d.Color) bool {
-	if id == 0 || object_index(scene, id) != none { return false }
+	if !can_add(scene, id) { return false }
 	scene.objects << v3d.Object{ id: id, mesh: v3d.box(size), material: v3d.Material{ color: color } }
 	return true
 }
 
 @[export: 'v3d_scene_add_mesh']
 fn add_mesh(mut scene v3d.Scene, id u32, triangles &v3d.Triangle, count uint, color v3d.Color) bool {
-	if id == 0 || object_index(scene, id) != none || isnil(triangles) || count == 0
+	if !can_add(scene, id) { return false }
+	if isnil(triangles) || count == 0
 		|| count > uint(max_i32) / sizeof(v3d.Triangle) {
-		return false
+		return fail(.invalid_argument, 'invalid triangle buffer')
 	}
 	mesh := v3d.Mesh{ triangles: []v3d.Triangle{len: int(count), init: unsafe { triangles[index] }} }
 	scene.objects << v3d.Object{ id: id, mesh: mesh, material: v3d.Material{ color: color } }
@@ -102,10 +114,10 @@ fn set_material(mut scene v3d.Scene, id u32, color v3d.Color, unlit bool, reflec
 
 @[export: 'v3d_scene_set_texture']
 fn set_texture(mut scene v3d.Scene, id u32, width i32, height i32, rgb &u8, length uint, bilinear bool) bool {
-	if isnil(rgb) || length > max_i32 { return false }
+	if isnil(rgb) || length > max_i32 { return fail(.invalid_argument, 'invalid texture data') }
 	i := object_index(scene, id) or { return false }
 	data := unsafe { rgb.vbytes(int(length)) }
-	texture := v3d.texture(width, height, data) or { return false }
+	texture := v3d.texture(width, height, data) or { return fail(.invalid_argument, err.msg()) }
 	scene.objects[i].material = v3d.Material{
 		...scene.objects[i].material
 		texture: texture
