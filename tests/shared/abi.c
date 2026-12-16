@@ -2,6 +2,14 @@
 
 const size_t *v3d_test_layout(size_t *count) {
     static const size_t layout[] = {
+        sizeof(v3d_limits),
+        offsetof(v3d_limits, max_dimension),
+        offsetof(v3d_limits, max_point_radius),
+        offsetof(v3d_limits, max_line_radius),
+        offsetof(v3d_limits, max_subdivisions),
+        offsetof(v3d_limits, max_grid_cells),
+        offsetof(v3d_limits, max_capsule_rings),
+        offsetof(v3d_limits, min_ray_distance),
         sizeof(v3d_material_desc),
         offsetof(v3d_material_desc, color),
         offsetof(v3d_material_desc, texture),

@@ -449,7 +449,17 @@ static void test_contexts(void) {
     assert(v3d_context_free(NULL) && v3d_last_error_code() == V3D_OK);
 }
 
+static void test_limits(void) {
+    v3d_limits limits = v3d_get_limits();
+    assert(limits.max_dimension == 4096 && limits.max_point_radius == 8);
+    assert(limits.max_line_radius == 5 && limits.min_ray_distance > 0);
+    assert(!v3d_frame_new(1, limits.max_dimension + 1));
+    assert(!v3d_mesh_grid(1, 1, limits.max_subdivisions + 1, 1));
+    assert(!v3d_mesh_capsule(1, 1, 4, limits.max_capsule_rings + 1));
+}
+
 int main(void) {
+    test_limits();
     test_contexts();
     test_scale();
     test_material_descriptor();

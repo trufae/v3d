@@ -16,7 +16,8 @@ fn positive_size(n f32) bool {
 }
 
 fn check_grid(columns int, rows int) ! {
-	if columns < 1 || rows < 1 || columns > 4096 || rows > 4096 || columns * rows > 1048576 {
+	if columns < 1 || rows < 1 || columns > max_subdivisions || rows > max_subdivisions
+		|| columns * rows > max_grid_cells {
 		return error('invalid subdivision count')
 	}
 }
@@ -65,7 +66,7 @@ pub fn sphere(radius f32, segments int, stacks int) !Mesh {
 
 // height is the straight section between the hemisphere centers.
 pub fn capsule(radius f32, height f32, segments int, rings int) !Mesh {
-	if !positive_size(radius) || !positive_size(height) || rings < 1 || rings > 2047 {
+	if !positive_size(radius) || !positive_size(height) || rings < 1 || rings > max_capsule_rings {
 		return error('invalid capsule')
 	}
 	h := height * 0.5

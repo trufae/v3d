@@ -10,6 +10,14 @@ fn test_record_layouts_match_c_header() {
 	mut count := uint(0)
 	header := C.v3d_test_layout(&count)
 	layout := [
+		uint(sizeof(CLimits)),
+		__offsetof(CLimits, max_dimension),
+		__offsetof(CLimits, max_point_radius),
+		__offsetof(CLimits, max_line_radius),
+		__offsetof(CLimits, max_subdivisions),
+		__offsetof(CLimits, max_grid_cells),
+		__offsetof(CLimits, max_capsule_rings),
+		__offsetof(CLimits, min_ray_distance),
 		uint(sizeof(CMaterialDesc)),
 		__offsetof(CMaterialDesc, color),
 		__offsetof(CMaterialDesc, texture),

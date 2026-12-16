@@ -2,8 +2,6 @@ module v3d
 
 import math
 
-const min_ray_distance = f32(0.0001)
-
 pub struct Ray {
 pub:
 	origin    Vec3

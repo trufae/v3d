@@ -224,3 +224,9 @@ Use `v3d_scene_set_uniform_scale` for one factor or `v3d_scene_set_scale` for
 three. Both replace the existing scale and preserve position and rotation.
 `v3d_scene_get_transform` fills a `v3d_transform_update` with the current
 values, including the sampled scale of an animated object.
+
+## Limits
+
+Query `v3d_limits limits = v3d_get_limits();` before allocating a frame
+or choosing mesh subdivisions. The [renderer limits table](rendering.md#renderer-limits)
+describes which requests fail, which clamp and which draw nothing.

@@ -2,7 +2,6 @@ module v3d
 
 import math
 
-const max_dimension = 4096
 const empty_depth = math.max_f32
 
 pub struct Frame {
@@ -23,7 +22,7 @@ mut:
 	bloom         []Color
 	scratch       []Color
 	point_radius  f32 = -1
-	point_weights [81]f32
+	point_weights [point_weight_count]f32
 	mirror        &Frame = unsafe { nil }
 }
 

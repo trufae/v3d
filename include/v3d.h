@@ -16,6 +16,14 @@ extern "C" {
 uint32_t v3d_abi_major(void);
 uint32_t v3d_abi_minor(void);
 
+/* Frame and grid sizes are checked. Point and line radii clamp in pixels. */
+typedef struct v3d_limits {
+    int32_t max_dimension, max_point_radius, max_line_radius;
+    int32_t max_subdivisions, max_grid_cells, max_capsule_rings;
+    float min_ray_distance;
+} v3d_limits;
+v3d_limits v3d_get_limits(void);
+
 enum v3d_error {
     V3D_OK, V3D_INVALID_ARGUMENT, V3D_DUPLICATE_ID, V3D_NOT_FOUND, V3D_RENDER_ERROR
 };

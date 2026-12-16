@@ -203,3 +203,25 @@ worker a separate frame. Keep scene data immutable during rendering, or
 give workers independent scenes and assets. Shader callbacks that share
 mutable state need their own synchronization. For C callers see
 [contexts and worker threads](c-api.md#contexts-and-worker-threads).
+
+## Renderer limits
+
+V exports the constants below. In C, `v3d_get_limits()` returns fields with
+the same names. Radii are in screen pixels and distances are in world units.
+
+| Name | Value | Behavior |
+| --- | ---: | --- |
+| `max_dimension` | 4096 | Frame and canvas width and height must each be 1 through this value. |
+| `max_point_radius` | 8 | Larger radii clamp. Zero draws a single pixel. Negative or nonfinite radii draw nothing. |
+| `max_line_radius` | 5 | The line brush uses the smaller of this value and half the requested width rounded down. The largest brush is 11 pixels across. Nonpositive or nonfinite widths draw nothing. |
+| `max_subdivisions` | 4096 | Maximum rows or columns of the grid used by a primitive. |
+| `max_grid_cells` | 1,048,576 | Larger products of rows and columns are rejected. |
+| `max_capsule_rings` | 2047 | Each hemisphere has at least one ring. The middle adds one row. |
+| `min_ray_distance` | 0.0001 | Ray hits must be strictly beyond this distance and closer than the requested maximum. |
+
+Vertical field of view must be strictly between 0 and 180 degrees, clip
+distances must satisfy `0 < near < far`, and optical shift must lie in
+`[-0.5, 0.5]`. Pitch clamps to ±90 degrees. Negative or nonfinite bloom
+and exposure become zero during finishing. Reflection strength clamps to
+`[0, 1]` during shading. Checked material descriptors reject out-of-range
+strength, opacity and alpha thresholds before drawing.

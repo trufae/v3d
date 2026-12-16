@@ -23,7 +23,7 @@ pub fn (mut f Frame) draw_line(start Vec3, end Vec3, width f32, stroke Stroke) {
 	q := f.view.screen(clipped[1]) or { return }
 	dx, dy := q.x - p.x, q.y - p.y
 	steps := math.max(1, int(math.ceil(math.max(math.abs(dx), math.abs(dy)))))
-	radius := int(math.min(width * 0.5, 5))
+	radius := int(math.min(width * 0.5, max_line_radius))
 	for i in 0 .. steps + 1 {
 		t := f32(i) / steps
 		x := pixel_coord(p.x + dx * t, f.width)
@@ -43,7 +43,7 @@ pub fn (mut f Frame) draw_point(point Vec3, radius f32, stroke Stroke) {
 		return
 	}
 	p := f.project(point) or { return }
-	r := math.min(radius, f32(8))
+	r := math.min(radius, f32(max_point_radius))
 	if p.x < -r || p.x >= f.width + r || p.y < -r || p.y >= f.height + r {
 		return
 	}
@@ -54,19 +54,19 @@ pub fn (mut f Frame) draw_point(point Vec3, radius f32, stroke Stroke) {
 	}
 	extent := int(math.ceil(r))
 	// Particles generally share a radius. Cache one quadrant of the
-	// Gaussian footprint, including its center, up to the 8 pixel limit.
+	// Gaussian footprint, including its center, up to the point radius limit.
 	if f.point_radius != r {
 		f.point_radius = r
 		spread := math.max(f32(0.3), r * r)
 		for dy in 0 .. extent + 1 {
 			for dx in 0 .. extent + 1 {
-				f.point_weights[dy * 9 + dx] = f32(math.exp(-f64(dx * dx + dy * dy) / spread))
+				f.point_weights[dy * point_stride + dx] = f32(math.exp(-f64(dx * dx + dy * dy) / spread))
 			}
 		}
 	}
 	for dy in -extent .. extent + 1 {
 		for dx in -extent .. extent + 1 {
-			weight := f.point_weights[math.abs(dy) * 9 + math.abs(dx)]
+			weight := f.point_weights[math.abs(dy) * point_stride + math.abs(dx)]
 			f.write_pixel(x + dx, y + dy, p.depth, stroke.color.scale(weight), stroke)
 		}
 	}

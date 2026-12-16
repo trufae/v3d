@@ -157,3 +157,19 @@ fn test_render_accepts_full_options_and_legacy_post_process() ! {
 	f.render_with_options(&scene, v3d.Camera{}, options)!
 	assert f.rgb() == before
 }
+
+fn test_advertised_dimensions_and_clamped_strokes() ! {
+	mut f := v3d.new_frame(v3d.max_dimension, 1)!
+	if _ := v3d.new_frame(v3d.max_dimension + 1, 1) { assert false }
+	if _ := v3d.grid(1, 1, v3d.max_subdivisions + 1, 1) { assert false }
+	f.resize(41, 41)!
+	point := v3d.vec3(0, 0, -2)
+	f.begin(v3d.Camera{}, v3d.Color{})!
+	f.draw_point(point, 100, v3d.Stroke{})
+	assert f.pick(20 + v3d.max_point_radius, 20) != none
+	assert f.pick(21 + v3d.max_point_radius, 20) == none
+	f.begin(v3d.Camera{}, v3d.Color{})!
+	f.draw_line(point, point, 100, v3d.Stroke{})
+	assert f.pick(20, 20 + v3d.max_line_radius) != none
+	assert f.pick(20, 21 + v3d.max_line_radius) == none
+}
