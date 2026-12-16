@@ -153,7 +153,34 @@ static void test_resources(void) {
     v3d_scene_free(s);
 }
 
+static void test_cutout(void) {
+    v3d_frame *f = v3d_frame_new(16, 16);
+    v3d_camera c = v3d_look_at((v3d_vec3){0, 0, 3}, origin);
+    v3d_scene *s = v3d_scene_new();
+    v3d_mesh *mesh = v3d_mesh_box(unit);
+    uint8_t rgb[] = {255, 0, 0}, alpha = 64;
+    assert(!v3d_texture_alpha(1, 1, rgb, 3, &alpha, 0));
+    v3d_texture *tex = v3d_texture_alpha(1, 1, rgb, 3, &alpha, 1);
+    alpha = 255;
+    v3d_material *mat = v3d_material_new(white, true, 0);
+    assert(tex && v3d_material_set_texture(mat, tex, false));
+    assert(!v3d_material_set_alpha_test(mat, 2));
+    assert(v3d_material_set_alpha_test(mat, 0.5f));
+    assert(v3d_scene_add_instance(s, 1, mesh, mat));
+    v3d_hit hit;
+    assert(v3d_frame_render(f, s, &c, NULL) && !v3d_frame_pick(f, 8, 8, &hit));
+    assert(v3d_material_set_alpha_test(mat, 0.1f));
+    assert(v3d_scene_apply_material(s, 1, mat));
+    assert(v3d_frame_render(f, s, &c, NULL) && v3d_frame_pick(f, 8, 8, &hit));
+    v3d_texture_free(tex);
+    v3d_mesh_free(mesh);
+    v3d_material_free(mat);
+    v3d_scene_free(s);
+    v3d_frame_free(f);
+}
+
 int main(void) {
+    test_cutout();
     test_resources();
     assert(v3d_abi_major() == V3D_ABI_MAJOR);
     assert(v3d_abi_minor() >= V3D_ABI_MINOR);

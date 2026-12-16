@@ -149,6 +149,12 @@ bool v3d_scene_add_instance(v3d_scene *scene, uint32_t id, const v3d_mesh *mesh,
                             const v3d_material *material);
 bool v3d_scene_apply_material(v3d_scene *scene, uint32_t id, const v3d_material *material);
 
+/* Alpha is a separate, tightly packed 8-bit coverage plane. */
+v3d_texture *v3d_texture_alpha(int32_t width, int32_t height, const uint8_t *rgb,
+                               size_t length, const uint8_t *alpha, size_t alpha_length);
+/* Discard fragments below threshold in [0,1]. Zero disables cutouts. */
+bool v3d_material_set_alpha_test(v3d_material *material, float threshold);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1,6 +1,7 @@
 @[has_globals]
 module v3d_c
 
+import math
 import v3d
 
 __global (
@@ -52,6 +53,10 @@ fn texture_new(width i32, height i32, rgb &u8, length uint) &v3d.Texture {
 		fail(.invalid_argument, err.msg())
 		return unsafe { nil }
 	}
+	return retain_texture(tex)
+}
+
+fn retain_texture(tex v3d.Texture) &v3d.Texture {
 	handle := &v3d.Texture{ ...tex }
 	c_textures[uint(handle)] = handle
 	return handle
@@ -102,5 +107,28 @@ fn apply_material(mut scene CScene, id u32, material &v3d.Material) bool {
 	if isnil(material) { return fail(.invalid_argument, 'missing material') }
 	i := object_index(scene, id) or { return false }
 	scene.data.objects[i].material = *material
+	return true
+}
+
+@[export: 'v3d_texture_alpha']
+fn texture_alpha(width i32, height i32, rgb &u8, length uint, alpha &u8, alpha_length uint) &v3d.Texture {
+	if isnil(rgb) || isnil(alpha) || length > max_i32 || alpha_length == 0 || alpha_length > max_i32 {
+		fail(.invalid_argument, 'invalid color or alpha buffer')
+		return unsafe { nil }
+	}
+	tex := v3d.texture_alpha(width, height, unsafe { rgb.vbytes(int(length)) },
+		unsafe { alpha.vbytes(int(alpha_length)) }) or {
+		fail(.invalid_argument, err.msg())
+		return unsafe { nil }
+	}
+	return retain_texture(tex)
+}
+
+@[export: 'v3d_material_set_alpha_test']
+fn set_alpha_test(mut material v3d.Material, threshold f32) bool {
+	if isnil(&material) || !math.is_finite(threshold) || threshold < 0 || threshold > 1 {
+		return fail(.invalid_argument, 'expected a material and alpha threshold in [0,1]')
+	}
+	material = v3d.Material{ ...material, alpha_test: threshold }
 	return true
 }
