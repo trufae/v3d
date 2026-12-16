@@ -131,6 +131,24 @@ typedef struct v3d_transform_update {
 /* Applies in order. An unknown ID rejects the entire batch. */
 bool v3d_scene_set_transforms(v3d_scene *scene, const v3d_transform_update *updates, size_t count);
 
+/* Reusable resources. Uploads copy the input once. Free accepts NULL.
+   Instances retain the geometry and texture, and snapshot the material. */
+typedef struct v3d_mesh v3d_mesh;
+typedef struct v3d_texture v3d_texture;
+typedef struct v3d_material v3d_material;
+v3d_mesh *v3d_mesh_new(const v3d_triangle *triangles, size_t count);
+v3d_mesh *v3d_mesh_box(v3d_vec3 size);
+void v3d_mesh_free(v3d_mesh *mesh);
+v3d_texture *v3d_texture_new(int32_t width, int32_t height, const uint8_t *rgb, size_t length);
+void v3d_texture_free(v3d_texture *texture);
+v3d_material *v3d_material_new(v3d_color color, bool unlit, float reflection);
+void v3d_material_free(v3d_material *material);
+/* Pass NULL texture to detach it. */
+bool v3d_material_set_texture(v3d_material *material, const v3d_texture *texture, bool bilinear);
+bool v3d_scene_add_instance(v3d_scene *scene, uint32_t id, const v3d_mesh *mesh,
+                            const v3d_material *material);
+bool v3d_scene_apply_material(v3d_scene *scene, uint32_t id, const v3d_material *material);
+
 #ifdef __cplusplus
 }
 #endif

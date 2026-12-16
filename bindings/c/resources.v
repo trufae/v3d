@@ -1,0 +1,106 @@
+@[has_globals]
+module v3d_c
+
+import v3d
+
+__global (
+	c_meshes = map[uint]&v3d.Mesh{}
+	c_textures = map[uint]&v3d.Texture{}
+	c_materials = map[uint]&v3d.Material{}
+)
+
+fn retain_mesh(mesh v3d.Mesh) &v3d.Mesh {
+	handle := &v3d.Mesh{ ...mesh }
+	c_meshes[uint(handle)] = handle
+	return handle
+}
+
+fn copy_mesh(triangles &v3d.Triangle, count uint) !v3d.Mesh {
+	if isnil(triangles) || count == 0 || count > uint(max_i32) / sizeof(v3d.Triangle) {
+		return error('invalid triangle buffer')
+	}
+	return v3d.Mesh{ triangles: []v3d.Triangle{len: int(count), init: unsafe { triangles[index] }} }
+}
+
+@[export: 'v3d_mesh_new']
+fn mesh_new(triangles &v3d.Triangle, count uint) &v3d.Mesh {
+	mesh := copy_mesh(triangles, count) or {
+		fail(.invalid_argument, err.msg())
+		return unsafe { nil }
+	}
+	return retain_mesh(mesh)
+}
+
+@[export: 'v3d_mesh_box']
+fn mesh_box(size v3d.Vec3) &v3d.Mesh {
+	return retain_mesh(v3d.box(size))
+}
+
+@[export: 'v3d_mesh_free']
+fn mesh_free(mesh &v3d.Mesh) {
+	c_meshes.delete(uint(mesh))
+}
+
+fn copy_texture(width i32, height i32, rgb &u8, length uint) !v3d.Texture {
+	if isnil(rgb) || length > max_i32 { return error('invalid texture data') }
+	return v3d.texture(width, height, unsafe { rgb.vbytes(int(length)) })
+}
+
+@[export: 'v3d_texture_new']
+fn texture_new(width i32, height i32, rgb &u8, length uint) &v3d.Texture {
+	tex := copy_texture(width, height, rgb, length) or {
+		fail(.invalid_argument, err.msg())
+		return unsafe { nil }
+	}
+	handle := &v3d.Texture{ ...tex }
+	c_textures[uint(handle)] = handle
+	return handle
+}
+
+@[export: 'v3d_texture_free']
+fn texture_free(tex &v3d.Texture) {
+	c_textures.delete(uint(tex))
+}
+
+@[export: 'v3d_material_new']
+fn material_new(color v3d.Color, unlit bool, reflection f32) &v3d.Material {
+	handle := &v3d.Material{
+		color: color
+		unlit: unlit
+		reflection: v3d.Reflection{ mode: .scene, strength: reflection }
+	}
+	c_materials[uint(handle)] = handle
+	return handle
+}
+
+@[export: 'v3d_material_free']
+fn material_free(material &v3d.Material) {
+	c_materials.delete(uint(material))
+}
+
+@[export: 'v3d_material_set_texture']
+fn material_set_texture(mut material v3d.Material, texture &v3d.Texture, bilinear bool) bool {
+	if isnil(&material) { return fail(.invalid_argument, 'missing material') }
+	material = v3d.Material{
+		...material
+		texture: if isnil(texture) { v3d.Texture{} } else { *texture }
+		filter: if bilinear { v3d.TextureFilter.linear } else { .nearest }
+	}
+	return true
+}
+
+@[export: 'v3d_scene_add_instance']
+fn add_instance(mut scene CScene, id u32, mesh &v3d.Mesh, material &v3d.Material) bool {
+	if !can_add(scene, id) { return false }
+	if isnil(mesh) || isnil(material) { return fail(.invalid_argument, 'missing mesh or material') }
+	scene.add(v3d.Object{ id: id, mesh: *mesh, material: *material })
+	return true
+}
+
+@[export: 'v3d_scene_apply_material']
+fn apply_material(mut scene CScene, id u32, material &v3d.Material) bool {
+	if isnil(material) { return fail(.invalid_argument, 'missing material') }
+	i := object_index(scene, id) or { return false }
+	scene.data.objects[i].material = *material
+	return true
+}

@@ -87,11 +87,7 @@ fn add_box(mut scene CScene, id u32, size v3d.Vec3, color v3d.Color) bool {
 @[export: 'v3d_scene_add_mesh']
 fn add_mesh(mut scene CScene, id u32, triangles &v3d.Triangle, count uint, color v3d.Color) bool {
 	if !can_add(scene, id) { return false }
-	if isnil(triangles) || count == 0
-		|| count > uint(max_i32) / sizeof(v3d.Triangle) {
-		return fail(.invalid_argument, 'invalid triangle buffer')
-	}
-	mesh := v3d.Mesh{ triangles: []v3d.Triangle{len: int(count), init: unsafe { triangles[index] }} }
+	mesh := copy_mesh(triangles, count) or { return fail(.invalid_argument, err.msg()) }
 	scene.add(v3d.Object{ id: id, mesh: mesh, material: v3d.Material{ color: color } })
 	return true
 }
@@ -129,10 +125,8 @@ fn set_material(mut scene CScene, id u32, color v3d.Color, unlit bool, reflectio
 
 @[export: 'v3d_scene_set_texture']
 fn set_texture(mut scene CScene, id u32, width i32, height i32, rgb &u8, length uint, bilinear bool) bool {
-	if isnil(rgb) || length > max_i32 { return fail(.invalid_argument, 'invalid texture data') }
 	i := object_index(scene, id) or { return false }
-	data := unsafe { rgb.vbytes(int(length)) }
-	texture := v3d.texture(width, height, data) or { return fail(.invalid_argument, err.msg()) }
+	texture := copy_texture(width, height, rgb, length) or { return fail(.invalid_argument, err.msg()) }
 	scene.data.objects[i].material = v3d.Material{
 		...scene.data.objects[i].material
 		texture: texture

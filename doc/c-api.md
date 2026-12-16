@@ -119,3 +119,14 @@ On a failed operation, inspect `v3d_last_error_code()` or print
 `v3d_clear_error()`. Successful calls leave the last error intact.
 A query with no matching surface or object reports `V3D_NOT_FOUND`.
 All API calls including diagnostics share the main thread.
+
+## Sharing assets
+
+Create a mesh with `v3d_mesh_new` or `v3d_mesh_box` and a material with
+`v3d_material_new`. Attach an optional `v3d_texture_new` with
+`v3d_material_set_texture`. Call `v3d_scene_add_instance` with a different
+ID for each placement, even across scenes. Instances share immutable buffers
+and take a snapshot of material settings. Use `v3d_scene_apply_material` to
+replace a snapshot. Release each handle once using the matching `_free` call
+as soon as the caller is done with it. Existing instances keep their buffers.
+See `test_resources` in [the C tests](../tests/shared/smoke.c).
