@@ -101,6 +101,11 @@ fn frame_pick(frame &v3d.Frame, x i32, y i32, mut out v3d.PixelHit) bool {
 @[export: 'v3d_frame_render']
 fn frame_render(mut frame v3d.Frame, scene &v3d.Scene, camera &CCamera, options &CRenderOptions) bool {
 	if isnil(&frame) || isnil(camera) || isnil(scene) { return fail(.invalid_argument, 'missing frame, camera or scene') }
+	frame.render_with_options(scene, camera.camera(), render_config(options)) or { return fail(.render_error, err.msg()) }
+	return true
+}
+
+fn render_config(options &CRenderOptions) v3d.RenderOptions {
 	mut config := v3d.RenderOptions{}
 	if !isnil(options) {
 		config.shadows = options.shadows
@@ -108,7 +113,13 @@ fn frame_render(mut frame v3d.Frame, scene &v3d.Scene, camera &CCamera, options 
 		exposure := if options.exposure == 0 { default_options().exposure } else { options.exposure }
 		config.post_process = v3d.PostProcess{ exposure: exposure, bloom: options.bloom }
 	}
-	frame.render_with_options(scene, camera.camera(), config) or { return fail(.render_error, err.msg()) }
+	return config
+}
+
+@[export: 'v3d_frame_draw_scene']
+fn draw_scene(mut frame v3d.Frame, scene &v3d.Scene, options &CRenderOptions) bool {
+	if isnil(&frame) || isnil(scene) { return fail(.invalid_argument, 'missing frame or scene') }
+	frame.draw_scene(scene, render_config(options)) or { return fail(.render_error, err.msg()) }
 	return true
 }
 

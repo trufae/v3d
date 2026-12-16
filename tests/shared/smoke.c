@@ -44,6 +44,14 @@ static void test_scene(v3d_frame *frame, const v3d_camera *camera) {
     assert(!v3d_frame_pick(frame, 0, 0, &hit));
     assert(!v3d_frame_pick(frame, 32, 24, NULL));
 
+    assert(v3d_frame_begin(frame, camera, black));
+    v3d_frame_draw_point(frame, (v3d_vec3){0, 0, 1}, 0, green, 23, false);
+    const v3d_render_options prepass = {.depth_prepass = true};
+    assert(v3d_frame_draw_scene(frame, scene, &prepass));
+    v3d_frame_finish(frame, 1, 0);
+    assert(v3d_frame_pick(frame, 32, 24, &hit) && hit.object_id == 23);
+    assert(v3d_frame_pick(frame, 33, 24, &hit) && hit.object_id == 42);
+    assert(!v3d_frame_rgb(frame)[2]);
     v3d_scene_clear_lights(scene);
     v3d_scene_add_point_light(scene, camera->position, white, 2, 10);
     v3d_scene_set_fog(scene, blue, 0.02f);

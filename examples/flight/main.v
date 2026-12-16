@@ -271,11 +271,12 @@ fn (mut flight Flight) render(width int, height int) ! {
 	camera := flight.plane.chase_camera(&flight.terrain)
 	flight.frame.resize(width, height)!
 	options := flight.settings.options
-	flight.frame.render_with_options(&flight.scene, camera, options)!
+	flight.frame.begin(camera, flight.scene.background)!
+	flight.frame.draw_scene(&flight.scene, options)!
 	if flight.combat.tracers.len > 0 {
 		flight.draw_tracers()
-		flight.frame.finish(options.post_process)
 	}
+	flight.frame.finish(options.post_process)
 	if flight.pixels.len != width * height * 3 {
 		flight.pixels = []u8{len: width * height * 3}
 	}

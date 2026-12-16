@@ -111,6 +111,10 @@ bool v3d_frame_render(v3d_frame *frame, const v3d_scene *scene,
 /* Immediate mode. Begin clears the frame. Width and radius are in pixels.
    Additive strokes preserve the previous depth and picking ID. */
 bool v3d_frame_begin(v3d_frame *frame, const v3d_camera *camera, v3d_color background);
+/* Draw without clearing or finishing. Exposure and bloom come from finish. */
+bool v3d_frame_draw_scene(v3d_frame *frame, const v3d_scene *scene,
+                          const v3d_render_options *options);
+
 void v3d_frame_draw_triangle(v3d_frame *frame, v3d_vec3 a, v3d_vec3 b, v3d_vec3 c,
                              v3d_color color, uint32_t id);
 void v3d_frame_draw_line(v3d_frame *frame, v3d_vec3 a, v3d_vec3 b, float width,

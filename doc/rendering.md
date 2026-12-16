@@ -123,3 +123,13 @@ color buffer only. For artwork already authored in display colors, end with
 `finish_linear(v3d.Grade{})` to clamp directly to RGB8. Grade can also add
 grain, a vignette, a flash color and red/blue separation. The usual `finish`
 path still handles HDR lighting and tone mapping.
+
+## Combining a scene with immediate drawing
+
+Use `frame.begin(camera, scene.background)!`, then
+`frame.draw_scene(&scene, options)!`, issue more drawing commands, and
+call `frame.finish(options.post_process)` once. The C equivalent is
+`v3d_frame_begin`, `v3d_frame_draw_scene`, drawing calls, and
+`v3d_frame_finish`. Draws share depth and picking. Scene lights and
+reflection geometry belong to that scene. Volume fog affects the accumulated
+frame, so draw HUDs afterwards.

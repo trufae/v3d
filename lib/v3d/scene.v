@@ -44,6 +44,14 @@ pub fn (mut f Frame) render(scene &Scene, camera Camera, options PostProcess) ! 
 // render_with_options selects render features for this frame without changing the scene.
 pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options RenderOptions) ! {
 	f.begin(camera, scene.background)!
+	f.draw_scene(scene, options)!
+	f.finish(options.post_process)
+}
+
+// draw_scene draws into the current frame without clearing or converting to RGB.
+// The caller supplies the camera and background to begin and post-processing to finish.
+pub fn (mut f Frame) draw_scene(scene &Scene, options RenderOptions) ! {
+	if f.width == 0 { return error('create a frame before drawing') }
 	if options.track_triangles {
 		if f.triangles.len != f.colors.len { f.triangles = []int{len: f.colors.len} }
 	} else if f.triangles.len > 0 {
@@ -63,18 +71,17 @@ pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options Re
 		if f.depth_prepass.len != f.depths.len {
 			f.depth_prepass = []f32{len: f.depths.len}
 		}
+		// Keep the incoming depth buffer intact for the color pass.
+		copy(mut f.depth_prepass, f.depths)
+		f.depth_prepass, f.depths = f.depths, f.depth_prepass
 		context.depth_only = true
 		f.draw_objects(scene, &context, options)
 		f.depth_prepass, f.depths = f.depths, f.depth_prepass
-		for i in 0 .. f.depths.len {
-			f.depths[i] = empty_depth
-		}
 		context.depth_only = false
 		context.visible_depths = f.depth_prepass
 	}
 	f.draw_objects(scene, &context, options)
 	if options.fog && scene.fog_volumes.len > 0 { f.apply_fog_volumes(scene.fog_volumes) }
-	f.finish(options.post_process)
 }
 
 fn (s &Scene) render_context(view View, options RenderOptions) RenderContext {
