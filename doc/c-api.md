@@ -358,3 +358,11 @@ writing, preserve padding and release the pointer on return.
 Use `v3d_frame_render_ortho` or `v3d_frame_begin_ortho` with a positive
 vertical span in world units. Pass the same span to `v3d_camera_ray_ortho`
 and `v3d_frustum_new_ortho`. Frame project and unproject use the active view.
+
+## Render targets and viewports
+
+Use `v3d_frame_draw_view` between begin and finish. Pass zero for
+perspective or the vertical span for orthographic projection. An optional
+scissor clips writes in frame coordinates. Call `v3d_frame_to_texture`
+after finish for a snapshot owned by the caller. Release it with
+`v3d_texture_free`.

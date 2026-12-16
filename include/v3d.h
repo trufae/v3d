@@ -456,6 +456,14 @@ bool v3d_frame_visualize_ids(v3d_frame *frame);
    internal frame must fit the normal dimension limit. Picks use nearest depth. */
 bool v3d_frame_set_supersampling(v3d_frame *frame, int32_t factor);
 
+/* Take an owned snapshot of finished RGB8, including overlays. */
+v3d_texture *v3d_frame_to_texture(const v3d_frame *frame);
+/* Before finish. Span zero selects perspective. NULL scissor selects the whole
+   viewport. Both rectangles are in destination pixels. */
+bool v3d_frame_draw_view(v3d_frame *frame, const v3d_scene *scene, const v3d_camera *camera,
+                         float ortho_span, const v3d_render_options_v2 *options,
+                         v3d_pixel_rect viewport, const v3d_pixel_rect *scissor);
+
 #ifdef __cplusplus
 }
 #endif

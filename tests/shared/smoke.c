@@ -800,7 +800,23 @@ static void test_supersampling(void) {
     v3d_frame_free(f); v3d_scene_free(s);
 }
 
+static void test_targets(void) {
+    v3d_frame *f = v3d_frame_new(32,32);
+    v3d_scene *s = v3d_scene_new();
+    v3d_scene_set_background(s, red);
+    v3d_camera c = v3d_look_at(unit, origin);
+    v3d_pixel_rect vp = {0,0,32,32}, clip = {12,0,10,32};
+    assert(v3d_frame_begin(f, &c, black));
+    assert(v3d_frame_draw_view(f, s, &c, 0, NULL, vp, &clip));
+    v3d_frame_finish(f, 1, 0);
+    assert(!v3d_frame_rgb(f)[0] && center(f)[0] > 170);
+    v3d_texture *t = v3d_frame_to_texture(f);
+    assert(t);
+    v3d_frame_free(f); v3d_scene_free(s); v3d_texture_free(t);
+}
+
 int main(int argc, char **argv) {
+    test_targets();
     test_supersampling();
     test_debug_views();
     test_orthographic();

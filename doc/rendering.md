@@ -335,3 +335,17 @@ per axis. One is the default. The enlarged dimensions must fit the frame
 limit. Color is averaged in linear space before post-processing. The nearest
 sample supplies depth and picking. Manual begin/draw/finish stays at the
 requested resolution.
+
+## Render targets and viewports
+
+Use a frame as an offscreen target. After render or finish,
+`frame.to_texture()!` snapshots the RGB image, including overlays.
+The texture survives subsequent renders and resizes.
+
+For split screens, call begin once, then
+`frame.draw_view(&scene, camera, options, viewport, scissor)!` per camera,
+and finish once. The viewport determines aspect ratio. An optional scissor
+in destination coordinates restricts the copy of linear color, depth and
+picking, including the view's background. Later views replace overlaps.
+The original frame camera stays active. Use viewport-local coordinates
+with the corresponding camera for picking rays.
