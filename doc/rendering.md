@@ -40,6 +40,11 @@ compositing. `camera.frustum(width, height)` can test world-space object bounds
 before scene submission. `Lens.shift_y` moves the optical center vertically,
 which lets a HUD reserve space without changing the camera angle.
 
+Scene draws cache mesh bounds and skip objects outside each camera's frustum
+before submitting triangles. These objects still cast shadows and appear in
+reflections. The object and submission counters exclude skipped geometry.
+The renderer ignores collision boxes when testing visibility.
+
 With `RenderOptions.shadows` enabled, cutouts cast shadows using their alpha
 coverage. `Scene.shadow_objects` supplies additional casters outside the draw
 list, and `Material.no_shadow` prevents a surface from blocking a light.

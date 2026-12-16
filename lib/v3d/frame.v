@@ -13,6 +13,7 @@ mut:
 	stats         RenderStats
 	started_ns    u64
 	rays          RayScene
+	bounds        []BoundsEntry
 	view          View
 	planes        [6]Plane
 	background    Color

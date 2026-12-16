@@ -35,7 +35,7 @@ fn benchmark_scene(name string) !v3d.Scene {
 		})!
 	}
 	if name == 'offscreen' {
-		// Keep the visible result unchanged while adding 13,440 rejected triangles.
+		// Keep the visible result unchanged while adding 13,440 offscreen triangles.
 		for i in 0 .. 80 {
 			scene.add_object(v3d.Object{
 				id: u32(42 + i)

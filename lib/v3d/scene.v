@@ -127,6 +127,10 @@ struct BlendedTriangle {
 
 fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options RenderOptions) {
 	mut blended := []BlendedTriangle{}
+	ray_objects := context.ray_scene.objects
+	if ray_objects.len == 0 && f.bounds.len != scene.objects.len {
+		f.bounds = []BoundsEntry{len: scene.objects.len}
+	}
 	for object_index, obj in scene.objects {
 		material := options.material(obj.material)
 		mut surface := new_surface(material, obj.id)
@@ -134,10 +138,20 @@ fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options Rend
 			continue
 		}
 		if material.blended() && (context.depth_only || material.opacity <= 0) { continue }
+		// Ray passes already transformed this geometry. Offscreen objects
+		// stay in the ray trees, even when skipped by this particular view.
+		cached := object_index < ray_objects.len && ray_objects[object_index].triangles.len > 0
+		if cached {
+			if f.outside_view(ray_objects[object_index].bounds) { continue }
+		} else if ray_objects.len == 0 {
+			if bounds := f.object_bounds(object_index, &obj) {
+				if f.outside_view(bounds) { continue }
+			}
+		}
 		if f.collect_stats { f.stats.object_draws++ }
-		pose := obj.transform.pose()
+		pose := if cached { Pose{} } else { obj.transform.pose() }
 		for i in 0 .. obj.mesh.triangle_count() {
-			triangle := pose.triangle(obj.mesh.triangle(i))
+			triangle := if cached { ray_objects[object_index].triangles[i] } else { pose.triangle(obj.mesh.triangle(i)) }
 			if material.blended() {
 				center := (triangle.a.position + triangle.b.position + triangle.c.position).scale(1.0 / 3)
 				blended << BlendedTriangle{f.view.transform(center).z, object_index, i, triangle}
