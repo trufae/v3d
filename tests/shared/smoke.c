@@ -468,7 +468,36 @@ static void test_colors(void) {
     assert(!v3d_color_to_rgb8(red, NULL));
 }
 
+static void test_reflections(void) {
+    v3d_scene *s = v3d_scene_new();
+    v3d_frame *f = v3d_frame_new(17, 17);
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    v3d_mesh *box = v3d_mesh_box(unit);
+    v3d_material *m = v3d_material_new(red, true, 0);
+    v3d_texture *t = v3d_texture_new(1, 1, (uint8_t[]){0,0,255}, 3);
+    assert(v3d_scene_set_environment(s, t));
+    v3d_texture_free(t);
+    assert(v3d_material_set_reflection(m, V3D_REFLECTION_ENVIRONMENT, 1));
+    assert(v3d_scene_add_instance(s, 1, box, m));
+    assert(v3d_frame_render(f, s, &c, NULL) && center(f)[2] > 170);
+    v3d_mirror_plane p = {{0,0,0.5f},{0,0,1}};
+    assert(v3d_scene_set_mirror(s, &p));
+    p.normal = origin;
+    assert(!v3d_scene_set_mirror(s, &p));
+    v3d_scene_set_background(s, green);
+    assert(v3d_material_set_reflection(m, V3D_REFLECTION_PLANAR, 1));
+    assert(!v3d_material_set_reflection(m, 99, 1));
+    assert(v3d_scene_apply_material(s, 1, m));
+    assert(v3d_frame_render(f, s, &c, NULL) && center(f)[1] > 170);
+    assert(v3d_scene_set_mirror(s, NULL) && v3d_scene_set_environment(s, NULL));
+    v3d_material_free(m);
+    v3d_mesh_free(box);
+    v3d_scene_free(s);
+    v3d_frame_free(f);
+}
+
 int main(void) {
+    test_reflections();
     test_colors();
     test_limits();
     test_contexts();

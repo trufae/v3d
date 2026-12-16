@@ -12,7 +12,7 @@ extern "C" {
 /* Records are fixed within an ABI major. New options use new entry points.
    A runtime supports a client with the same major and an equal or older minor. */
 #define V3D_ABI_MAJOR 1u
-#define V3D_ABI_MINOR 2u
+#define V3D_ABI_MINOR 3u
 uint32_t v3d_abi_major(void);
 uint32_t v3d_abi_minor(void);
 
@@ -287,6 +287,15 @@ v3d_mesh *v3d_mesh_load_obj(const char *path);
 v3d_mesh *v3d_mesh_parse_obj(const char *text);
 v3d_mesh *v3d_mesh_load_gltf(const char *path, int32_t mesh, int32_t primitive);
 v3d_mesh *v3d_mesh_parse_gltf(const uint8_t *data, size_t length, int32_t mesh, int32_t primitive);
+
+enum v3d_reflection_mode {
+    V3D_REFLECTION_ENVIRONMENT, V3D_REFLECTION_SCENE, V3D_REFLECTION_PLANAR
+};
+typedef struct v3d_mirror_plane { v3d_vec3 point, normal; } v3d_mirror_plane;
+/* NULL clears the map or plane. The scene retains the texture data. */
+bool v3d_scene_set_environment(v3d_scene *scene, const v3d_texture *texture);
+bool v3d_scene_set_mirror(v3d_scene *scene, const v3d_mirror_plane *plane);
+bool v3d_material_set_reflection(v3d_material *material, int32_t mode, float strength);
 
 #ifdef __cplusplus
 }

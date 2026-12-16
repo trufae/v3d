@@ -236,3 +236,11 @@ describes which requests fail, which clamp and which draw nothing.
 Use `v3d_color_rgb8(255, 128, 0)` or `v3d_color_rgb24(0xff8000)` for the
 same linear color. See the [conversion table](materials.md#linear-rgb-conversions)
 for packing order, rounding and HDR behavior.
+
+## Reflections
+
+Set an equirectangular texture with `v3d_scene_set_environment` and a world
+plane with `v3d_scene_set_mirror`. Pass `NULL` to clear either setting.
+Use `v3d_material_set_reflection` before instancing or reapplying a material.
+Choose `V3D_REFLECTION_ENVIRONMENT`, `V3D_REFLECTION_SCENE` (one bounce)
+or `V3D_REFLECTION_PLANAR` (the shared mirror plane), with strength in [0, 1].

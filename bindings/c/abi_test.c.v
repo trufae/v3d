@@ -10,6 +10,9 @@ fn test_record_layouts_match_c_header() {
 	mut count := uint(0)
 	header := C.v3d_test_layout(&count)
 	layout := [
+		uint(sizeof(v3d.MirrorPlane)),
+		__offsetof(v3d.MirrorPlane, point),
+		__offsetof(v3d.MirrorPlane, normal),
 		uint(sizeof(CLimits)),
 		__offsetof(CLimits, max_dimension),
 		__offsetof(CLimits, max_point_radius),

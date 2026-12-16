@@ -2,6 +2,9 @@
 
 const size_t *v3d_test_layout(size_t *count) {
     static const size_t layout[] = {
+        sizeof(v3d_mirror_plane),
+        offsetof(v3d_mirror_plane, point),
+        offsetof(v3d_mirror_plane, normal),
         sizeof(v3d_limits),
         offsetof(v3d_limits, max_dimension),
         offsetof(v3d_limits, max_point_radius),
