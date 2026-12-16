@@ -51,3 +51,12 @@ Byte output clamps each finite channel to [0, 1], rounds to the nearest
 byte and maps nonfinite channels to zero. Packed input ignores the high
 byte. The C output buffer must hold at least three bytes. Use the finished
 frame for display pixels with tone mapping.
+
+## Reflection queries
+
+The first draw with scene reflections builds a bounding volume hierarchy
+over world-space triangles. A frame reuses it across camera and material
+changes and rebuilds it after geometry or transform edits. Offscreen objects
+remain visible to rays. Shadow-only objects are excluded. Equal-distance
+hits use object order, then triangle order. A standalone `scene.raycast`
+uses a direct scan to avoid building an index for a single query.

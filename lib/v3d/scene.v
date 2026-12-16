@@ -55,6 +55,10 @@ pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options Re
 	f.render(scene, camera, options)!
 }
 
+fn (s &Scene) has_scene_reflection() bool {
+	return s.objects.any(it.material.reflection.mode == .scene && it.material.reflection.amount() > 0)
+}
+
 // draw_scene draws into the current frame without clearing or converting to RGB.
 // The caller supplies the camera and background to begin and post-processing to finish.
 pub fn (mut f Frame) draw_scene(scene &Scene, options RenderOptions) ! {
@@ -66,8 +70,7 @@ pub fn (mut f Frame) draw_scene(scene &Scene, options RenderOptions) ! {
 		f.triangles = []int{}
 	}
 	mut context := scene.render_context(f.view, options)
-	if options.shadows || (options.reflections && scene.objects.any(it.material.reflection.mode == .scene
-		&& it.material.reflection.amount() > 0)) {
+	if options.shadows || (options.reflections && scene.has_scene_reflection()) {
 		f.rays.update(scene, options, context.lights)
 		context.ray_scene = f.rays
 	} else {

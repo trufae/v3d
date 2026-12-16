@@ -8,18 +8,13 @@ pub:
 	direction Vec3
 }
 
-struct RaySlab {
-	min   f32
-	max   f32
-	start f32
-	delta f32
-}
-
 struct RayScene {
 mut:
 	objects      []RayMesh
 	lights       []Light
 	shadows_ready bool
+	reflections_ready bool
+	reflections  RayTree
 	shadows      RayTree
 	shadow_roots [][2]int
 }
@@ -44,12 +39,10 @@ fn (m &RayMesh) cutout(t &Triangle, weights Vec3) bool {
 }
 
 struct RayHit {
-	triangle Triangle
-	material Material
+	object   int
+	index    int
 	weights  Vec3
 	distance f32
-	id       u32
-	index    int
 }
 
 fn ray_mesh(obj &Object, options RenderOptions, shadow_only bool) RayMesh {
@@ -79,6 +72,7 @@ fn (m &Mesh) same_geometry(other &Mesh) bool {
 fn (mut s RayScene) update(scene &Scene, options RenderOptions, lights []Light) {
 	count := scene.objects.len + if options.shadows { scene.shadow_objects.len } else { 0 }
 	if count != s.objects.len {
+		s.reflections_ready = false
 		s.shadows_ready = false
 		if count < s.objects.len {
 			s.objects.trim(count)
@@ -89,6 +83,7 @@ fn (mut s RayScene) update(scene &Scene, options RenderOptions, lights []Light) 
 		obj := if shadow_only { &scene.shadow_objects[i - scene.objects.len] } else { &scene.objects[i] }
 		if i < s.objects.len {
 			old := &s.objects[i]
+			if old.shadow_only != shadow_only { s.reflections_ready = false }
 			if old.transform == obj.transform && old.source.same_geometry(&obj.mesh) && old.triangles.len > 0 {
 				if old.material.no_shadow != obj.material.no_shadow { s.shadows_ready = false }
 				s.objects[i] = RayMesh{
@@ -101,6 +96,7 @@ fn (mut s RayScene) update(scene &Scene, options RenderOptions, lights []Light) 
 			}
 		}
 		s.shadows_ready = false
+		if !shadow_only { s.reflections_ready = false }
 		fresh := ray_mesh(obj, options, shadow_only)
 		slot := RayMesh{
 			...fresh
@@ -111,6 +107,9 @@ fn (mut s RayScene) update(scene &Scene, options RenderOptions, lights []Light) 
 		} else {
 			s.objects[i] = slot
 		}
+	}
+	if !s.reflections_ready && options.reflections && scene.has_scene_reflection() {
+		s.prepare_reflections()
 	}
 	if options.shadows && (!s.shadows_ready || !same_light_ranges(s.lights, lights)) {
 		s.prepare_shadows(lights)
@@ -131,44 +130,68 @@ fn (c &RenderContext) light_blocked(index int, light Light, point Vec3) bool {
 	return c.ray_scene.occluded(index, Ray{point + direction.scale(bias), direction}, distance - bias)
 }
 
-fn (s &RayScene) trace(ray Ray, max_distance f32) ?RayHit {
+fn (mut s RayScene) prepare_reflections() {
+	s.reflections.items.clear()
+	s.reflections.nodes.clear()
+	for i, obj in s.objects {
+		if obj.shadow_only { continue }
+		for j, t in obj.triangles {
+			s.reflections.items << RayItem{triangle_bounds(&t), j, i}
+		}
+	}
+	if s.reflections.items.len > 0 {
+		s.reflections.build(0, s.reflections.items.len, 0)
+	}
+	s.reflections_ready = true
+}
+
+// Keep one-off scene queries linear so they never pay for building a tree.
+fn (s &RayScene) trace_linear(ray Ray, max_distance f32) ?RayHit {
 	mut closest := max_distance
 	mut hit := ?RayHit(none)
-	for obj in s.objects {
-		if obj.shadow_only || !ray.crosses(obj.bounds, closest) {
-			continue
-		}
+	segment := ray.segment()
+	for object_index, obj in s.objects {
+		if obj.shadow_only || !segment.crosses(obj.bounds, closest) { continue }
 		for i, t in obj.triangles {
 			weights, distance := ray.intersect(t, closest) or { continue }
-			if obj.cutout(t, weights) {
-				continue
-			}
+			if obj.cutout(t, weights) { continue }
 			closest = distance
-			hit = RayHit{t, obj.material, weights, distance, obj.id, i}
+			hit = RayHit{object_index, i, weights, distance}
 		}
 	}
 	return hit
 }
 
-fn (r Ray) crosses(bounds Aabb, limit f32) bool {
-	mut near, mut far := min_ray_distance, limit
-	for axis in [RaySlab{bounds.min.x, bounds.max.x, r.origin.x, r.direction.x},
-		RaySlab{bounds.min.y, bounds.max.y, r.origin.y, r.direction.y},
-		RaySlab{bounds.min.z, bounds.max.z, r.origin.z, r.direction.z}]! {
-		if axis.delta == 0 {
-			if axis.start < axis.min || axis.start > axis.max {
-				return false
-			}
+// Traversal order differs from draw order. Resolve equal distances by the
+// original object and triangle indices, just as a linear scan does.
+@[direct_array_access]
+fn (s &RayScene) trace(ray Ray, max_distance f32) ?RayHit {
+	segment := ray.segment()
+	mut best := RayHit{object: -1, distance: max_distance}
+	mut i := 0
+	for i < s.reflections.nodes.len {
+		node := &s.reflections.nodes[i]
+		// The f32 triangle test can round a shared vertex a few ulps nearer
+		// than the f64 slab test. Only prune beyond that rounding margin.
+		if !segment.crosses(node.bounds, best.distance * f32(1.000002)) {
+			i = node.next
 			continue
 		}
-		a, b := (axis.min - axis.start) / axis.delta, (axis.max - axis.start) / axis.delta
-		near = math.max(near, math.min(a, b))
-		far = math.min(far, math.max(a, b))
-		if near > far {
-			return false
+		for j in node.start .. node.end {
+			item := &s.reflections.items[j]
+			obj := &s.objects[item.object]
+			t := &obj.triangles[item.triangle]
+			weights, distance := ray.intersect(t, max_distance) or { continue }
+			if distance > best.distance { continue }
+			if distance == best.distance && (item.object > best.object
+				|| (item.object == best.object && item.triangle >= best.index)) { continue }
+			if obj.cutout(t, weights) { continue }
+			best = RayHit{item.object, item.triangle, weights, distance}
 		}
+		i++
 	}
-	return true
+	if best.object < 0 { return none }
+	return best
 }
 
 @[inline]
@@ -214,8 +237,9 @@ pub fn (s &Scene) raycast(ray Ray, max_distance f32) ?RaycastHit {
 	if !ray.origin.finite() || dir == (Vec3{}) || !math.is_finite(max_distance)
 		|| max_distance <= min_ray_distance { return none }
 	rays := RayScene{ objects: s.objects.map(ray_mesh(&it, RenderOptions{}, false)) }
-	hit := rays.trace(Ray{ray.origin, dir}, max_distance) or { return none }
-	t := hit.triangle
-	f := fragment_at(t.a, t.b, t.c, hit.weights, hit.distance, hit.id)
-	return RaycastHit{hit.id, u32(hit.index), hit.distance, f.position, f.normal, f.u, f.v}
+	hit := rays.trace_linear(Ray{ray.origin, dir}, max_distance) or { return none }
+	obj := &rays.objects[hit.object]
+	t := obj.triangles[hit.index]
+	f := fragment_at(t.a, t.b, t.c, hit.weights, hit.distance, obj.id)
+	return RaycastHit{obj.id, u32(hit.index), hit.distance, f.position, f.normal, f.u, f.v}
 }

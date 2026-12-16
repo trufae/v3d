@@ -56,3 +56,42 @@ fn test_shared_directional_tree_matches_all_blockers() ! {
 	assert same_light_ranges([lights[0]], [lights[1]])
 	assert !same_light_ranges([lights[0]], [lights[2]])
 }
+
+fn test_reflection_tree_matches_linear_scan_and_tracks_changes() ! {
+	mesh := sphere(1, 12, 8)!
+	reflector := Material{reflection: Reflection{mode: .scene, strength: 1}}
+	mut scene := Scene{
+		objects: [
+			Object{id: 3, mesh: mesh, material: reflector},
+			Object{id: 1, mesh: mesh},
+			Object{id: 5, mesh: box(vec3(1, 1, 1)), transform: Transform{position: vec3(1, 0, 0)}},
+		]
+		shadow_objects: [Object{mesh: box(vec3(4, 4, 4))}]
+	}
+	mut rays := RayScene{}
+	options := RenderOptions{shadows: true}
+	rays.update(&scene, options, [])
+	assert rays.reflections.items.len == 348
+	for x in -18 .. 19 {
+		for y in -12 .. 13 {
+			ray := Ray{vec3(f32(x) / 10, f32(y) / 10, 4), vec3(0, 0, -1)}
+			if expected := rays.trace_linear(ray, 12) {
+				hit := rays.trace(ray, 12) or { return error('tree missed a visible triangle') }
+				assert hit == expected
+			} else {
+				assert rays.trace(ray, 12) == none
+			}
+		}
+	}
+	center := Ray{vec3(0, 0, 4), vec3(0, 0, -1)}
+	first := rays.trace(center, 12)?
+	assert first.object == 0
+	assert rays.trace(center, first.distance) == none
+	mask := texture_alpha(1, 1, [u8(1), 2, 3], [u8(0)])!
+	scene.objects[0].material = Material{...reflector, alpha_test: 0.5, texture: mask}
+	rays.update(&scene, options, [])
+	assert rays.trace(center, 12)?.object == 1
+	scene.objects[1].transform.position = vec3(5, 0, 0)
+	rays.update(&scene, options, [])
+	assert rays.trace(center, 12) == none
+}

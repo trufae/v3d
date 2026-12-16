@@ -21,9 +21,10 @@ fn (r Reflection) amount() f32 {
 fn (c &RenderContext) reflect(ray Ray, mode ReflectionMode) Color {
 	if mode == .scene {
 		if hit := c.ray_scene.trace(ray, c.far) {
-			t := hit.triangle
-			material := &hit.material
-			fragment := fragment_at(t.a, t.b, t.c, hit.weights, hit.distance, hit.id)
+			obj := &c.ray_scene.objects[hit.object]
+			t := obj.triangles[hit.index]
+			material := &obj.material
+			fragment := fragment_at(t.a, t.b, t.c, hit.weights, hit.distance, obj.id)
 			f := material.bump_fragment(fragment, t.bump_frame(&material.bump))
 			return c.fog.apply(c.shade_local(material, f), hit.distance)
 		}
