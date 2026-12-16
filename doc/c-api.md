@@ -156,3 +156,11 @@ with `v3d_scene_set_animation`. Use strictly increasing times starting at
 zero and scale `{1,1,1}` for normal size. Call `v3d_scene_animate` with
 absolute seconds before rendering or querying the scene. Detaching a track
 keeps the most recently sampled transform.
+
+## Inspecting a scene
+
+Use `v3d_scene_has_object` for indexed membership tests. Enumerate visible IDs
+with `v3d_scene_object_id(scene, i)` for indices below
+`v3d_scene_object_count(scene)`. Store IDs across edits because removing an
+object shifts the following indices. The [V helpers](rendering.md#managing-scene-objects)
+use the same ID and ordering rules.

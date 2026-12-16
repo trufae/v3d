@@ -184,3 +184,12 @@ textures separately. They do not import scene graphs, skeletons or animations.
 The C equivalents are `v3d_mesh_load_obj`, `v3d_mesh_parse_obj`,
 `v3d_mesh_load_gltf` and `v3d_mesh_parse_gltf`. Release results with
 `v3d_mesh_free`.
+
+## Managing scene objects
+
+Use `scene.add_object(obj)!` with a unique, nonzero ID. Read a snapshot with
+`scene.object(id)?`, replace its transform or material with `set_transform`
+or `set_material`, and call `scene.remove_object(id)!` to release the ID.
+`scene.clear()` restores all defaults. These methods operate on visible objects.
+`scene.object_index(id)?` scans in insertion order so changes made directly to
+`scene.objects` are visible. Keep IDs unique when editing that array directly.

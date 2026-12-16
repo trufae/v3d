@@ -336,7 +336,22 @@ static void test_models(void) {
     v3d_mesh_free(m);
 }
 
+static void test_object_ids(void) {
+    v3d_scene *s = v3d_scene_new();
+    assert(v3d_scene_add_box(s, 7, unit, red));
+    assert(v3d_scene_add_box(s, 4, unit, green));
+    assert(v3d_scene_add_box(s, 3, unit, blue));
+    assert(v3d_scene_object_count(s) == 3 && v3d_scene_object_id(s, 1) == 4);
+    assert(v3d_scene_remove(s, 4));
+    assert(!v3d_scene_has_object(s, 4) && v3d_scene_has_object(s, 3));
+    assert(v3d_scene_object_id(s, 1) == 3 && !v3d_scene_object_id(s, 2));
+    v3d_scene_clear(s);
+    assert(!v3d_scene_object_count(s) && !v3d_scene_has_object(s, 3));
+    v3d_scene_free(s);
+}
+
 int main(void) {
+    test_object_ids();
     test_models();
     test_shapes();
     test_indexed();

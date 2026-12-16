@@ -12,7 +12,7 @@ extern "C" {
 /* Records are fixed within an ABI major. New options use new entry points.
    A runtime supports a client with the same major and an equal or older minor. */
 #define V3D_ABI_MAJOR 1u
-#define V3D_ABI_MINOR 1u
+#define V3D_ABI_MINOR 2u
 uint32_t v3d_abi_major(void);
 uint32_t v3d_abi_minor(void);
 
@@ -83,6 +83,11 @@ bool v3d_frame_pick(const v3d_frame *frame, int32_t x, int32_t y, v3d_hit *out);
 v3d_scene *v3d_scene_new(void);
 void v3d_scene_free(v3d_scene *scene);
 void v3d_scene_clear(v3d_scene *scene);
+/* Visible objects in insertion order. Indices start at zero and shift on removal.
+   object_id returns zero on error. A negative membership test is not an error. */
+size_t v3d_scene_object_count(const v3d_scene *scene);
+uint32_t v3d_scene_object_id(const v3d_scene *scene, size_t index);
+bool v3d_scene_has_object(const v3d_scene *scene, uint32_t id);
 void v3d_scene_set_background(v3d_scene *scene, v3d_color color);
 void v3d_scene_set_ambient(v3d_scene *scene, v3d_color color);
 void v3d_scene_set_fog(v3d_scene *scene, v3d_color color, float density);

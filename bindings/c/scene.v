@@ -170,3 +170,27 @@ fn set_transforms(mut scene CScene, updates &CTransformUpdate, count uint) bool 
 	}
 	return true
 }
+
+@[export: 'v3d_scene_object_count']
+fn object_count(scene &CScene) uint {
+	if isnil(scene) {
+		fail(.invalid_argument, 'missing scene')
+		return 0
+	}
+	return uint(scene.data.objects.len)
+}
+
+@[export: 'v3d_scene_object_id']
+fn object_id(scene &CScene, index uint) u32 {
+	if isnil(scene) || index >= uint(scene.data.objects.len) {
+		fail(.invalid_argument, 'invalid object index')
+		return 0
+	}
+	return scene.data.objects[int(index)].id
+}
+
+@[export: 'v3d_scene_has_object']
+fn has_object(scene &CScene, id u32) bool {
+	if isnil(scene) { return fail(.invalid_argument, 'missing scene') }
+	return id in scene.indices
+}
