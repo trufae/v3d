@@ -151,3 +151,14 @@ Capsule height excludes its rounded ends and rings are per hemisphere.
 Torus radii measure center-to-tube and tube thickness (radius), respectively.
 Use positive sizes, at least three radial segments and at least two sphere
 stacks. Invalid or excessive subdivisions return an error.
+
+## World-space picking
+
+`frame.unproject(projection)` reverses projection using camera-space depth.
+For a pixel hit use its depth and add 0.5 to both integer coordinates.
+For geometry queries without rendering, use `camera.ray(width, height, x, y)!`
+and `scene.raycast(ray, max_distance)`. The nearest hit includes the object ID,
+zero-based mesh triangle, world-space position and interpolated normal, UVs,
+and distance along the normalized ray. Distances must exceed 0.0001 and be
+below the limit. The C equivalents are `v3d_frame_unproject`,
+`v3d_camera_ray` and `v3d_scene_raycast`.

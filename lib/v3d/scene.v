@@ -59,7 +59,7 @@ pub fn (mut f Frame) draw_scene(scene &Scene, options RenderOptions) ! {
 	}
 	mut context := scene.render_context(f.view, options)
 	if options.shadows || options.reflections {
-		context.ray_scene = build_ray_scene(scene, options)
+		context.ray_scene = build_ray_scene(scene, options, false)
 	}
 	if options.shadows {
 		context.ray_scene.prepare_shadows(context.lights)

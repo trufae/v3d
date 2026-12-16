@@ -157,3 +157,24 @@ pub fn (mut c Camera) bank(radians f32) {
 		c.roll = f32(math.fmod(f64(c.roll) + radians, 2 * math.pi))
 	}
 }
+
+fn (v View) screen_direction(x f32, y f32) Vec3 {
+	return v.forward + v.right.scale((x - v.center_x) / v.focal) + v.up.scale((v.center_y - y) / v.focal)
+}
+
+// ray starts at the eye. Use x + 0.5 and y + 0.5 to target a pixel center.
+pub fn (c Camera) ray(width int, height int, x f32, y f32) !Ray {
+	if width <= 0 || height <= 0 { return error('invalid viewport') }
+	view := make_view(c, width, height)!
+	direction := view.screen_direction(x, y).normalized()
+	if direction == (Vec3{}) { return error('invalid screen coordinates') }
+	return Ray{c.position, direction}
+}
+
+// unproject reverses project using view depth, not radial distance.
+pub fn (f &Frame) unproject(p Projection) ?Vec3 {
+	if f.width == 0 || p.depth < f.view.near || p.depth > f.view.far { return none }
+	point := f.view.eye + f.view.screen_direction(p.x, p.y).scale(p.depth)
+	if !point.finite() { return none }
+	return point
+}

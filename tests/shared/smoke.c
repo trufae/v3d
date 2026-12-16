@@ -36,6 +36,15 @@ static void test_scene(v3d_frame *frame, const v3d_camera *camera) {
     v3d_projection p;
     assert(v3d_frame_project(frame, origin, &p));
     assert(p.x == 32 && p.y == 24 && p.depth == 4);
+    v3d_vec3 world;
+    assert(v3d_frame_unproject(frame, p, &world) && world.z == 0);
+    v3d_ray ray;
+    v3d_raycast_hit surface;
+    assert(v3d_camera_ray(camera, 64, 48, 32, 24, &ray));
+    assert(!v3d_scene_raycast(scene, &ray, 3, &surface));
+    assert(v3d_scene_raycast(scene, &ray, 10, &surface));
+    assert(surface.object_id == 42 && surface.distance == 3.5f);
+    assert(surface.position.z == 0.5f && surface.normal.z == 1 && surface.u == 0.5f);
     assert(!v3d_frame_project(frame, (v3d_vec3){0, 0, 5}, &p));
     assert(!v3d_frame_project(frame, origin, NULL));
     assert(v3d_frame_pick(frame, 32, 24, &hit));

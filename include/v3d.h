@@ -199,6 +199,20 @@ v3d_mesh *v3d_mesh_torus(float major, float minor, int32_t segments, int32_t sid
 v3d_mesh *v3d_mesh_plane(float width, float depth);
 v3d_mesh *v3d_mesh_grid(float width, float depth, int32_t columns, int32_t rows);
 
+typedef struct v3d_ray { v3d_vec3 origin, direction; } v3d_ray;
+typedef struct v3d_raycast_hit {
+    uint32_t object_id, triangle_index;
+    float distance;
+    v3d_vec3 position, normal;
+    float u, v;
+} v3d_raycast_hit;
+
+bool v3d_frame_unproject(const v3d_frame *frame, v3d_projection point, v3d_vec3 *out);
+bool v3d_camera_ray(const v3d_camera *camera, int32_t width, int32_t height,
+                     float x, float y, v3d_ray *out);
+bool v3d_scene_raycast(const v3d_scene *scene, const v3d_ray *ray, float max_distance,
+                        v3d_raycast_hit *out);
+
 #ifdef __cplusplus
 }
 #endif

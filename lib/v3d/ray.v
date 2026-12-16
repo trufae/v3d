@@ -4,7 +4,8 @@ import math
 
 const min_ray_distance = f32(0.0001)
 
-struct Ray {
+pub struct Ray {
+pub:
 	origin    Vec3
 	direction Vec3
 }
@@ -49,10 +50,11 @@ struct RayHit {
 	weights  Vec3
 	distance f32
 	id       u32
+	index    int
 }
 
-fn build_ray_scene(scene &Scene, options RenderOptions) RayScene {
-	mut trace_geometry := options.shadows
+fn build_ray_scene(scene &Scene, options RenderOptions, query bool) RayScene {
+	mut trace_geometry := query || options.shadows
 	for obj in scene.objects {
 		if obj.material.reflection.mode == .scene && obj.material.reflection.amount() > 0 {
 			trace_geometry = true
@@ -116,7 +118,7 @@ fn (s &RayScene) trace(ray Ray, max_distance f32) ?RayHit {
 				continue
 			}
 			closest = distance
-			hit = RayHit{t, obj.material, weights, distance, obj.id}
+			hit = RayHit{t, obj.material, weights, distance, obj.id, i - obj.start}
 		}
 	}
 	return hit
@@ -165,4 +167,28 @@ fn (r Ray) intersect(t Triangle, limit f32) ?(Vec3, f32) {
 		return vec3(1 - u - v, u, v), distance
 	}
 	return none
+}
+
+pub struct RaycastHit {
+pub:
+	object_id u32
+	triangle_index u32
+	distance f32
+	position Vec3
+	normal Vec3
+	u f32
+	v f32
+}
+
+// raycast queries visible geometry, including off-screen meshes, in world units.
+// Alpha cutouts are skipped. The range is exclusive at both ends.
+pub fn (s &Scene) raycast(ray Ray, max_distance f32) ?RaycastHit {
+	dir := ray.direction.normalized()
+	if !ray.origin.finite() || dir == (Vec3{}) || !math.is_finite(max_distance)
+		|| max_distance <= min_ray_distance { return none }
+	rays := build_ray_scene(s, RenderOptions{}, true)
+	hit := rays.trace(Ray{ray.origin, dir}, max_distance) or { return none }
+	t := hit.triangle
+	f := fragment_at(t.a, t.b, t.c, hit.weights, hit.distance, hit.id)
+	return RaycastHit{hit.id, u32(hit.index), hit.distance, f.position, f.normal, f.u, f.v}
 }
