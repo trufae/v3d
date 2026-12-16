@@ -160,6 +160,23 @@ bool v3d_camera_move_local(v3d_camera *camera, v3d_vec3 delta);
 bool v3d_camera_turn(v3d_camera *camera, float yaw, float pitch);
 bool v3d_camera_bank(v3d_camera *camera, float roll);
 
+typedef struct v3d_aabb { v3d_vec3 min, max; } v3d_aabb;
+typedef struct v3d_collision {
+    uint32_t object_id;
+    float fraction;
+    v3d_vec3 normal;
+    bool started_inside;
+} v3d_collision;
+
+/* Colliders are opt-in. Pass local bounds or NULL to remove. Query returns world bounds. */
+bool v3d_scene_set_collider(v3d_scene *scene, uint32_t id, const v3d_aabb *bounds);
+bool v3d_scene_collision_bounds(const v3d_scene *scene, uint32_t id, v3d_aabb *out);
+bool v3d_scene_sweep(const v3d_scene *scene, v3d_vec3 start, v3d_vec3 displacement,
+                     v3d_vec3 half_extents, v3d_collision *out);
+/* Returns true on contact. A clear path moves the camera and reports V3D_NOT_FOUND. */
+bool v3d_scene_move_camera(const v3d_scene *scene, v3d_camera *camera, v3d_vec3 local_delta,
+                           v3d_vec3 half_extents, v3d_collision *out);
+
 #ifdef __cplusplus
 }
 #endif

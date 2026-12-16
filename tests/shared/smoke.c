@@ -191,7 +191,27 @@ static void test_camera(void) {
     assert(camera.position.z < 2.01f);
 }
 
+static void test_collision(void) {
+    v3d_scene *s = v3d_scene_new();
+    v3d_aabb box = {{-1,-1,-1}, {1,1,1}}, bounds;
+    v3d_collision hit;
+    assert(v3d_scene_add_box(s, 22, (v3d_vec3){2,2,2}, red));
+    assert(v3d_scene_set_collider(s, 22, &box));
+    assert(v3d_scene_set_transform(s, 22, origin, origin, (v3d_vec3){3,1,1}));
+    assert(v3d_scene_collision_bounds(s, 22, &bounds) && bounds.max.x == 3);
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    assert(v3d_scene_sweep(s, c.position, (v3d_vec3){0,0,-4}, origin, &hit));
+    assert(hit.object_id == 22 && hit.fraction == 0.5f && hit.normal.z == 1);
+    assert(v3d_scene_move_camera(s, &c, (v3d_vec3){0,0,4}, origin, &hit));
+    assert(c.position.z > 1 && c.position.z < 1.01f);
+    assert(v3d_scene_set_collider(s, 22, NULL));
+    assert(!v3d_scene_move_camera(s, &c, (v3d_vec3){0,0,4}, origin, &hit));
+    assert(c.position.z < -2.9f && v3d_last_error_code() == V3D_NOT_FOUND);
+    v3d_scene_free(s);
+}
+
 int main(void) {
+    test_collision();
     test_camera();
     test_cutout();
     test_resources();
