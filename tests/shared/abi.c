@@ -8,6 +8,8 @@ const size_t *v3d_test_layout(size_t *count) {
         sizeof(v3d_aabb), offsetof(v3d_aabb, min), offsetof(v3d_aabb, max),
         sizeof(v3d_collision), offsetof(v3d_collision, object_id), offsetof(v3d_collision, fraction),
         offsetof(v3d_collision, normal), offsetof(v3d_collision, started_inside),
+        sizeof(v3d_keyframe), offsetof(v3d_keyframe, time), offsetof(v3d_keyframe, position),
+        offsetof(v3d_keyframe, rotation), offsetof(v3d_keyframe, scale),
         sizeof(v3d_vec3), offsetof(v3d_vec3, x), offsetof(v3d_vec3, y), offsetof(v3d_vec3, z),
         sizeof(v3d_color), offsetof(v3d_color, r), offsetof(v3d_color, g), offsetof(v3d_color, b),
         sizeof(v3d_vertex), offsetof(v3d_vertex, position), offsetof(v3d_vertex, normal),

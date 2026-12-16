@@ -16,6 +16,8 @@ fn test_record_layouts_match_c_header() {
 		uint(sizeof(v3d.Aabb)), __offsetof(v3d.Aabb, min), __offsetof(v3d.Aabb, max),
 		uint(sizeof(v3d.Collision)), __offsetof(v3d.Collision, object_id), __offsetof(v3d.Collision, fraction),
 		__offsetof(v3d.Collision, normal), __offsetof(v3d.Collision, started_inside),
+		uint(sizeof(CKeyframe)), __offsetof(CKeyframe, time), __offsetof(CKeyframe, position),
+		__offsetof(CKeyframe, rotation), __offsetof(CKeyframe, scale),
 		uint(sizeof(v3d.Vec3)), __offsetof(v3d.Vec3, x), __offsetof(v3d.Vec3, y), __offsetof(v3d.Vec3, z),
 		uint(sizeof(v3d.Color)), __offsetof(v3d.Color, r), __offsetof(v3d.Color, g), __offsetof(v3d.Color, b),
 		uint(sizeof(v3d.Vertex)), __offsetof(v3d.Vertex, position), __offsetof(v3d.Vertex, normal),

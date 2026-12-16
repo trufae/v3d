@@ -177,6 +177,16 @@ bool v3d_scene_sweep(const v3d_scene *scene, v3d_vec3 start, v3d_vec3 displaceme
 bool v3d_scene_move_camera(const v3d_scene *scene, v3d_camera *camera, v3d_vec3 local_delta,
                            v3d_vec3 half_extents, v3d_collision *out);
 
+typedef struct v3d_keyframe {
+    double time;
+    v3d_vec3 position, rotation, scale;
+} v3d_keyframe;
+
+/* Times in seconds, starting at zero. Pass NULL and 0 to detach a track. */
+bool v3d_scene_set_animation(v3d_scene *scene, uint32_t id, const v3d_keyframe *keys,
+                             size_t count, bool loop);
+bool v3d_scene_animate(v3d_scene *scene, double seconds);
+
 #ifdef __cplusplus
 }
 #endif

@@ -210,7 +210,25 @@ static void test_collision(void) {
     v3d_scene_free(s);
 }
 
+static void test_animation(void) {
+    v3d_scene *s = v3d_scene_new();
+    v3d_keyframe keys[] = {{0, origin, origin, unit}, {2, {4,0,0}, origin, unit}};
+    v3d_aabb box = {{-1,-1,-1}, {1,1,1}}, bounds;
+    assert(v3d_scene_add_box(s, 1, unit, red));
+    assert(v3d_scene_set_collider(s, 1, &box));
+    assert(v3d_scene_set_animation(s, 1, keys, 2, true));
+    keys[1].time = 0;
+    assert(!v3d_scene_set_animation(s, 1, keys, 2, true));
+    assert(v3d_scene_animate(s, 3));
+    assert(v3d_scene_collision_bounds(s, 1, &bounds) && bounds.min.x == 1);
+    assert(v3d_scene_set_animation(s, 1, NULL, 0, false));
+    assert(v3d_scene_animate(s, 0));
+    assert(v3d_scene_collision_bounds(s, 1, &bounds) && bounds.min.x == 1);
+    v3d_scene_free(s);
+}
+
 int main(void) {
+    test_animation();
     test_collision();
     test_camera();
     test_cutout();

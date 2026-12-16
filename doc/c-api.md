@@ -130,3 +130,18 @@ and take a snapshot of material settings. Use `v3d_scene_apply_material` to
 replace a snapshot. Release each handle once using the matching `_free` call
 as soon as the caller is done with it. Existing instances keep their buffers.
 See `test_resources` in [the C tests](../tests/shared/smoke.c).
+
+## Movement and animation
+
+`v3d_camera_turn` and `v3d_camera_bank` take relative angles in radians.
+Use `v3d_camera_move_local` for free movement or `v3d_scene_move_camera`
+for sliding against colliders. Both move the eye and target together.
+The latter returns whether contact occurred, including initial overlap.
+A clear path still applies the full movement.
+
+Attach a local AABB with `v3d_scene_set_collider`. To animate a mesh and
+its collider together, attach a copied array of `v3d_keyframe` values
+with `v3d_scene_set_animation`. Use strictly increasing times starting at
+zero and scale `{1,1,1}` for normal size. Call `v3d_scene_animate` with
+absolute seconds before rendering or querying the scene. Detaching a track
+keeps the most recently sampled transform.
