@@ -617,7 +617,34 @@ static void test_paths(void) {
     v3d_frame_free(f);
 }
 
+static v3d_color shade_green(const v3d_fragment *frag, v3d_color base, void *userdata) {
+    assert(frag && frag->object_id == 42 && frag->depth > 0 && base.r == 1);
+    ++*(int *)userdata;
+    return green;
+}
+
+static void test_shader(void) {
+    int calls = 0;
+    v3d_material *m = v3d_material_new(red, true, 0);
+    v3d_mesh *mesh = v3d_mesh_box(unit);
+    v3d_scene *s = v3d_scene_new();
+    v3d_frame *f = v3d_frame_new(16, 16);
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    assert(v3d_material_set_shader(m, shade_green, &calls));
+    assert(v3d_scene_add_instance(s, 42, mesh, m));
+    assert(v3d_material_set_shader(m, NULL, NULL));
+    assert(v3d_frame_render(f, s, &c, NULL) && calls > 0 && center(f)[1] > 170);
+    calls = 0;
+    assert(v3d_scene_apply_material(s, 42, m));
+    assert(v3d_frame_render(f, s, &c, NULL) && calls == 0 && center(f)[0] > 170);
+    v3d_scene_free(s);
+    v3d_material_free(m);
+    v3d_mesh_free(mesh);
+    v3d_frame_free(f);
+}
+
 int main(void) {
+    test_shader();
     test_paths();
     test_grade();
     test_composite();

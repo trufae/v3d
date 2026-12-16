@@ -372,6 +372,17 @@ float v3d_polyline_length(const v3d_polyline *path);
 bool v3d_frame_draw_polyline(v3d_frame *frame, const v3d_polyline *path, float fraction,
                              float width, v3d_color color, uint32_t id, bool additive);
 
+typedef struct v3d_fragment {
+    v3d_vec3 position, normal;
+    float u, v, depth;
+    uint32_t object_id;
+} v3d_fragment;
+/* Synchronous. Fragment is borrowed for this call only. Return linear RGB.
+   Do not reenter the renderer. Keep userdata live for all instances of this shader. */
+typedef v3d_color (*v3d_shader)(const v3d_fragment *fragment, v3d_color base, void *userdata);
+/* NULL clears the callback on this material. Reapply to update existing instances. */
+bool v3d_material_set_shader(v3d_material *material, v3d_shader shader, void *userdata);
+
 #ifdef __cplusplus
 }
 #endif

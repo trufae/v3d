@@ -292,3 +292,13 @@ strictly increasing times. `v3d_polyline_new` copies vertices and skips
 repeated corners. Sample splines by time and polylines by fraction of total
 length. Use the same fraction in `v3d_frame_draw_polyline` to draw through
 the sampled point. Free paths with their respective `_free` functions.
+
+## Fragment shaders
+
+Use `v3d_material_set_shader` to replace the linear base color after sampling
+the texture and before lighting, reflections and fog. A callback runs on
+the rendering thread and may also run on reflected surfaces. Read the
+fragment only during the call. Avoid calling the renderer from a callback.
+The caller owns userdata and must keep it and the callback alive for every
+material snapshot in use. Pass a null callback to detach and reapply the
+material to update existing instances.

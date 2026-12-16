@@ -10,6 +10,13 @@ fn test_record_layouts_match_c_header() {
 	mut count := uint(0)
 	header := C.v3d_test_layout(&count)
 	layout := [
+		uint(sizeof(v3d.Fragment)),
+		__offsetof(v3d.Fragment, position),
+		__offsetof(v3d.Fragment, normal),
+		__offsetof(v3d.Fragment, u),
+		__offsetof(v3d.Fragment, v),
+		__offsetof(v3d.Fragment, depth),
+		__offsetof(v3d.Fragment, object_id),
 		uint(sizeof(v3d.Waypoint)),
 		__offsetof(v3d.Waypoint, time),
 		__offsetof(v3d.Waypoint, point),

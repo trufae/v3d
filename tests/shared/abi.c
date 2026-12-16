@@ -2,6 +2,13 @@
 
 const size_t *v3d_test_layout(size_t *count) {
     static const size_t layout[] = {
+        sizeof(v3d_fragment),
+        offsetof(v3d_fragment, position),
+        offsetof(v3d_fragment, normal),
+        offsetof(v3d_fragment, u),
+        offsetof(v3d_fragment, v),
+        offsetof(v3d_fragment, depth),
+        offsetof(v3d_fragment, object_id),
         sizeof(v3d_waypoint),
         offsetof(v3d_waypoint, time),
         offsetof(v3d_waypoint, point),
