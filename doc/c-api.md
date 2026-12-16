@@ -244,3 +244,10 @@ plane with `v3d_scene_set_mirror`. Pass `NULL` to clear either setting.
 Use `v3d_material_set_reflection` before instancing or reapplying a material.
 Choose `V3D_REFLECTION_ENVIRONMENT`, `V3D_REFLECTION_SCENE` (one bounce)
 or `V3D_REFLECTION_PLANAR` (the shared mirror plane), with strength in [0, 1].
+
+## Frustum queries
+
+Create a `v3d_frustum_new` snapshot for each camera and viewport change.
+Use `v3d_frustum_intersects` to conservatively test world-space bounds,
+including flat panels. A miss leaves the previous error unchanged.
+Release the snapshot with `v3d_frustum_free`.

@@ -19,6 +19,7 @@ mut:
 	meshes map[uint]&v3d.Mesh
 	textures map[uint]&v3d.Texture
 	materials map[uint]&v3d.Material
+	frustums map[uint]&v3d.Frustum
 	code ErrorCode
 	message string
 }
@@ -115,4 +116,9 @@ fn owns_texture(p &v3d.Texture) bool {
 fn owns_material(p &v3d.Material) bool {
 	if uint(p) in current_context().materials { return true }
 	return fail(.invalid_argument, 'expected a live material in the current context')
+}
+
+fn owns_frustum(p &v3d.Frustum) bool {
+	if uint(p) in current_context().frustums { return true }
+	return fail(.invalid_argument, 'expected a live frustum in the current context')
 }

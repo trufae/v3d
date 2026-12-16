@@ -297,6 +297,12 @@ bool v3d_scene_set_environment(v3d_scene *scene, const v3d_texture *texture);
 bool v3d_scene_set_mirror(v3d_scene *scene, const v3d_mirror_plane *plane);
 bool v3d_material_set_reflection(v3d_material *material, int32_t mode, float strength);
 
+typedef struct v3d_frustum v3d_frustum;
+/* Snapshot the camera and viewport. Flat boxes are valid. A miss leaves diagnostics unchanged. */
+v3d_frustum *v3d_frustum_new(const v3d_camera *camera, int32_t width, int32_t height);
+bool v3d_frustum_intersects(const v3d_frustum *frustum, const v3d_aabb *bounds);
+void v3d_frustum_free(v3d_frustum *frustum);
+
 #ifdef __cplusplus
 }
 #endif

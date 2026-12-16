@@ -496,7 +496,23 @@ static void test_reflections(void) {
     v3d_frame_free(f);
 }
 
+static void test_frustum(void) {
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    assert(!v3d_frustum_new(&c, 0, 20));
+    v3d_frustum *f = v3d_frustum_new(&c, 40, 20);
+    v3d_aabb b = {{-1,-1,0},{1,1,0}};
+    c.position = origin;
+    assert(f && v3d_frustum_intersects(f, &b));
+    v3d_clear_error();
+    b.min.z = b.max.z = 5;
+    assert(!v3d_frustum_intersects(f, &b) && v3d_last_error_code() == V3D_OK);
+    b.max.z = 4;
+    assert(!v3d_frustum_intersects(f, &b) && v3d_last_error_code() == V3D_INVALID_ARGUMENT);
+    v3d_frustum_free(f);
+}
+
 int main(void) {
+    test_frustum();
     test_reflections();
     test_colors();
     test_limits();
