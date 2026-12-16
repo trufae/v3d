@@ -303,6 +303,27 @@ v3d_frustum *v3d_frustum_new(const v3d_camera *camera, int32_t width, int32_t he
 bool v3d_frustum_intersects(const v3d_frustum *frustum, const v3d_aabb *bounds);
 void v3d_frustum_free(v3d_frustum *frustum);
 
+typedef struct v3d_pixel_rect { int32_t x, y, width, height; } v3d_pixel_rect;
+typedef struct v3d_panel {
+    v3d_vec3 center;
+    float width, height;
+    v3d_vec3 right, up;
+} v3d_panel;
+typedef struct v3d_blend {
+    v3d_color tint;
+    float opacity;
+    bool additive, ignore_depth;
+} v3d_blend;
+v3d_blend v3d_blend_default(void);
+/* Before finish. NULL blend selects white at full opacity. Neither draw writes depth. */
+bool v3d_frame_draw_panel(v3d_frame *frame, const v3d_texture *texture,
+                          const v3d_panel *panel, const v3d_blend *blend);
+bool v3d_frame_draw_sprite(v3d_frame *frame, const v3d_texture *texture, float x, float y,
+                           float width, float height, float tilt, const v3d_blend *blend);
+/* After finish. Destination origin is top left. */
+bool v3d_frame_overlay(v3d_frame *frame, const v3d_texture *texture,
+                       v3d_pixel_rect dst, bool flip_x, v3d_color tint);
+
 #ifdef __cplusplus
 }
 #endif

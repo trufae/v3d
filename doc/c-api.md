@@ -251,3 +251,12 @@ Create a `v3d_frustum_new` snapshot for each camera and viewport change.
 Use `v3d_frustum_intersects` to conservatively test world-space bounds,
 including flat panels. A miss leaves the previous error unchanged.
 Release the snapshot with `v3d_frustum_free`.
+
+## Panels, sprites and overlays
+
+Draw world-space panels with a center, size and right/up axes. Draw sprites
+with a pixel center and size, plus a horizontal tilt in radians. Call both
+before finish. Panels test depth by default and sprites ignore it. Neither
+changes picking. Start with `v3d_blend_default()` or pass `NULL`.
+After finish, use `v3d_frame_overlay` for a clipped, nearest-filtered HUD.
+Use a white tint to preserve the texture colors.

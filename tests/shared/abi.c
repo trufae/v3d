@@ -2,6 +2,22 @@
 
 const size_t *v3d_test_layout(size_t *count) {
     static const size_t layout[] = {
+        sizeof(v3d_blend),
+        offsetof(v3d_blend, tint),
+        offsetof(v3d_blend, opacity),
+        offsetof(v3d_blend, additive),
+        offsetof(v3d_blend, ignore_depth),
+        sizeof(v3d_panel),
+        offsetof(v3d_panel, center),
+        offsetof(v3d_panel, width),
+        offsetof(v3d_panel, height),
+        offsetof(v3d_panel, right),
+        offsetof(v3d_panel, up),
+        sizeof(v3d_pixel_rect),
+        offsetof(v3d_pixel_rect, x),
+        offsetof(v3d_pixel_rect, y),
+        offsetof(v3d_pixel_rect, width),
+        offsetof(v3d_pixel_rect, height),
         sizeof(v3d_mirror_plane),
         offsetof(v3d_mirror_plane, point),
         offsetof(v3d_mirror_plane, normal),

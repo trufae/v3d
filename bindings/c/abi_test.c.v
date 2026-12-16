@@ -10,6 +10,22 @@ fn test_record_layouts_match_c_header() {
 	mut count := uint(0)
 	header := C.v3d_test_layout(&count)
 	layout := [
+		uint(sizeof(v3d.Blend)),
+		__offsetof(v3d.Blend, tint),
+		__offsetof(v3d.Blend, opacity),
+		__offsetof(v3d.Blend, additive),
+		__offsetof(v3d.Blend, ignore_depth),
+		uint(sizeof(v3d.Panel)),
+		__offsetof(v3d.Panel, center),
+		__offsetof(v3d.Panel, width),
+		__offsetof(v3d.Panel, height),
+		__offsetof(v3d.Panel, right),
+		__offsetof(v3d.Panel, up),
+		uint(sizeof(CRect)),
+		__offsetof(CRect, x),
+		__offsetof(CRect, y),
+		__offsetof(CRect, width),
+		__offsetof(CRect, height),
 		uint(sizeof(v3d.MirrorPlane)),
 		__offsetof(v3d.MirrorPlane, point),
 		__offsetof(v3d.MirrorPlane, normal),

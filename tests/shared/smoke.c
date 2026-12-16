@@ -511,7 +511,31 @@ static void test_frustum(void) {
     v3d_frustum_free(f);
 }
 
+static void test_panels(void) {
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    v3d_frame *f = v3d_frame_new(16, 16);
+    v3d_texture *t = v3d_texture_new(1, 1, (uint8_t[]){255,255,255}, 3);
+    v3d_panel p = {origin, 2, 2, {1,0,0}, {0,1,0}};
+    v3d_blend b = v3d_blend_default();
+    assert(b.opacity == 1 && b.tint.g == 1 && !b.additive && !b.ignore_depth);
+    b.tint = red;
+    assert(v3d_frame_begin(f, &c, black));
+    assert(v3d_frame_draw_panel(f, t, &p, &b));
+    v3d_frame_finish(f, 1, 0);
+    assert(center(f)[0] > 170 && !center(f)[1]);
+    assert(v3d_frame_draw_sprite(f, t, 8, 8, 4, 4, 0, NULL));
+    v3d_frame_finish(f, 1, 0);
+    assert(center(f)[1] > 170);
+    assert(v3d_frame_overlay(f, t, (v3d_pixel_rect){-1,-1,12,12}, true, blue));
+    assert(center(f)[2] == 255 && !center(f)[0]);
+    b.opacity = NAN;
+    assert(!v3d_frame_draw_panel(f, t, &p, &b));
+    v3d_frame_free(f);
+    v3d_texture_free(t);
+}
+
 int main(void) {
+    test_panels();
     test_frustum();
     test_reflections();
     test_colors();
