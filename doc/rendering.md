@@ -284,3 +284,13 @@ Compare repeated runs on the same machine with the same compiler, build
 flags and frame count. Check the image checksum before interpreting speed
 changes. Different floating-point implementations can change the checksum
 across platforms.
+
+## Caller-owned pixels
+
+Use `frame.finish_into(options, mut bytes, stride, .bgra8)!` after drawing
+to tone map straight to an external buffer. This leaves `frame.rgb()` intact.
+To include overlays, finish normally and call
+`frame.copy_pixels(mut bytes, stride, .rgba8)!` after compositing.
+Both support `.rgb8`, `.rgba8` and `.bgra8`, with opaque alpha, top row
+first. Stride is measured in bytes. Use zero for tightly packed rows.
+Padding is preserved. Neither method retains the destination.

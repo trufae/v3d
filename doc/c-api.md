@@ -332,3 +332,17 @@ for what the counts include.
 rejection (on by default) and backface rejection for all triangle draws
 (off by default). Counterclockwise faces viewed from the camera are front
 faces. Settings persist across resize.
+
+## Caller-owned pixels
+
+After begin and draw, use `v3d_frame_finish_into(frame, exposure, bloom, dst,
+length, stride, format)` to tone map straight to your display buffer. The
+previous `v3d_frame_rgb` image remains unchanged. To include overlays or
+linear grading, finish normally, apply overlays, then call
+`v3d_frame_copy_pixels(frame, dst, length, stride, format)`.
+
+Use `V3D_RGB8`, `V3D_RGBA8` or `V3D_BGRA8`. Alpha is 255. Stride is the
+byte distance between row starts (zero means tightly packed). Allocate at
+least `(height - 1) * stride + row_bytes` bytes for a padded image. Both
+sizes must fit in INT32_MAX. Both functions validate the layout before
+writing, preserve padding and release the pointer on return.

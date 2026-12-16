@@ -10,6 +10,10 @@ pub:
 
 // finish applies optional bloom, hue-preserving tone mapping and RGB8 conversion.
 pub fn (mut f Frame) finish(options PostProcess) {
+	f.convert_pixels(options, mut f.pixels, f.width * 3, .rgb8)
+}
+
+fn (mut f Frame) convert_pixels(options PostProcess, mut dst []u8, stride int, format PixelFormat) {
 	start := f.finish_start()
 	defer { f.finish_stats(start) }
 	strength := positive(options.bloom)
@@ -26,14 +30,18 @@ pub fn (mut f Frame) finish(options PostProcess) {
 		blur(f.scratch, mut f.bloom, f.width, f.height, true)
 	}
 	exposure := f64(positive(options.exposure))
-	for i, pixel in f.colors {
-		c := if strength > 0 { pixel + f.bloom[i].scale(strength) } else { pixel }
-		peak := f64(positive(c.peak()))
-		// Scaling all channels by the same factor preserves hue in bright colors.
-		scale := exposure / (1 + peak * exposure)
-		f.pixels[3 * i] = channel(c.r, scale)
-		f.pixels[3 * i + 1] = channel(c.g, scale)
-		f.pixels[3 * i + 2] = channel(c.b, scale)
+	channels := format.channels()
+	for y in 0 .. f.height {
+		for x in 0 .. f.width {
+			i := y * f.width + x
+			pixel := f.colors[i]
+			c := if strength > 0 { pixel + f.bloom[i].scale(strength) } else { pixel }
+			peak := f64(positive(c.peak()))
+			// Scaling all channels by the same factor preserves hue in bright colors.
+			scale := exposure / (1 + peak * exposure)
+			format.store(mut dst, y * stride + x * channels, channel(c.r, scale), channel(c.g, scale),
+				channel(c.b, scale))
+		}
 	}
 }
 

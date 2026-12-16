@@ -718,7 +718,31 @@ static void test_culling(void) {
     v3d_frame_free(f);
 }
 
+static void test_pixels(void) {
+    v3d_frame *f = v3d_frame_new(2, 2);
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    uint8_t out[18];
+    memset(out, 42, sizeof(out));
+    assert(v3d_frame_begin(f, &c, red));
+    assert(!v3d_frame_finish_into(f, 1, 0, out, 17, 10, V3D_BGRA8));
+    assert(!v3d_frame_copy_pixels(f, out, sizeof(out), 7, V3D_RGBA8));
+    assert(!v3d_frame_copy_pixels(f, out, SIZE_MAX, 0, V3D_RGB8));
+    assert(!v3d_frame_copy_pixels(f, out, sizeof(out), SIZE_MAX, V3D_RGB8));
+    assert(!v3d_frame_copy_pixels(f, out, sizeof(out), 0, 100));
+    assert(!v3d_frame_copy_pixels(f, NULL, sizeof(out), 0, V3D_RGB8));
+    for (size_t i = 0; i < sizeof(out); i++) assert(out[i] == 42);
+    assert(v3d_frame_finish_into(f, 1, 0, out, sizeof(out), 10, V3D_BGRA8));
+    assert(!out[0] && !out[1] && out[2] > 170 && out[3] == 255);
+    assert(out[8] == 42 && out[9] == 42 && !memcmp(out, out + 10, 8));
+    assert(v3d_frame_rgb(f)[0] == 0);
+    v3d_frame_finish(f, 1, 0);
+    assert(v3d_frame_copy_pixels(f, out, sizeof(out), 0, V3D_RGBA8));
+    assert(out[0] == v3d_frame_rgb(f)[0] && !out[2] && out[15] == 255);
+    v3d_frame_free(f);
+}
+
 int main(int argc, char **argv) {
+    test_pixels();
     test_culling();
     test_stats();
     test_terminal();

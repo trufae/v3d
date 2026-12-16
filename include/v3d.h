@@ -101,6 +101,15 @@ int32_t v3d_frame_height(const v3d_frame *frame);
    Copy before drawing again, resizing or freeing the frame. */
 const uint8_t *v3d_frame_rgb(const v3d_frame *frame);
 
+enum v3d_pixel_format { V3D_RGB8 = 0, V3D_RGBA8 = 1, V3D_BGRA8 = 2 };
+/* Caller-owned destination, top row first, opaque alpha. Length and stride
+   are in bytes up to INT32_MAX. Zero stride packs rows. Padding is untouched.
+   Copy includes overlays. Finish writes directly and leaves frame_rgb unchanged. */
+bool v3d_frame_copy_pixels(const v3d_frame *frame, uint8_t *dst, size_t length,
+                           size_t stride, int32_t format);
+bool v3d_frame_finish_into(v3d_frame *frame, float exposure, float bloom, uint8_t *dst,
+                           size_t length, size_t stride, int32_t format);
+
 /* Vertical FOV in degrees. Defaults to 60 degrees, clipping at 0.2 and 20000. */
 v3d_camera v3d_look_at(v3d_vec3 position, v3d_vec3 target);
 /* Finite, distinct eye and target, nonzero up independent of the view direction.
