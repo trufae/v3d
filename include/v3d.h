@@ -12,7 +12,7 @@ extern "C" {
 /* Records are fixed within an ABI major. New options use new entry points.
    A runtime supports a client with the same major and an equal or older minor. */
 #define V3D_ABI_MAJOR 1u
-#define V3D_ABI_MINOR 4u
+#define V3D_ABI_MINOR 5u
 uint32_t v3d_abi_major(void);
 uint32_t v3d_abi_minor(void);
 
@@ -425,6 +425,16 @@ typedef struct v3d_render_stats {
 } v3d_render_stats;
 bool v3d_frame_enable_stats(v3d_frame *frame, bool enabled);
 bool v3d_frame_get_stats(const v3d_frame *frame, v3d_render_stats *out);
+
+/* Operations return independent handles. Smooth normals use area-weighted
+   faces at equal positions. Reversing winding also negates normals. */
+v3d_mesh *v3d_mesh_with_normals(const v3d_mesh *mesh, bool smooth);
+v3d_mesh *v3d_mesh_reversed_winding(const v3d_mesh *mesh);
+v3d_mesh *v3d_mesh_merge(const v3d_mesh *a, const v3d_mesh *b);
+v3d_mesh *v3d_mesh_transformed(const v3d_mesh *mesh, v3d_vec3 position, v3d_vec3 rotation, v3d_vec3 scale);
+bool v3d_mesh_bounds(const v3d_mesh *mesh, v3d_aabb *out);
+size_t v3d_mesh_triangle_count(const v3d_mesh *mesh);
+bool v3d_mesh_triangle_at(const v3d_mesh *mesh, size_t index, v3d_triangle *out);
 
 #ifdef __cplusplus
 }

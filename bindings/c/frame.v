@@ -183,7 +183,7 @@ fn abi_major() u32 {
 
 @[export: 'v3d_abi_minor']
 fn abi_minor() u32 {
-	return 4
+	return 5
 }
 
 @[export: 'v3d_frame_set_culling']

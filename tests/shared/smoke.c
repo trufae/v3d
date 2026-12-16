@@ -747,7 +747,21 @@ static void test_pixels(void) {
     v3d_frame_free(f);
 }
 
+static void test_mesh_ops(void) {
+    v3d_mesh *a = v3d_mesh_box(unit), *b = v3d_mesh_with_normals(a, true);
+    v3d_mesh *c = v3d_mesh_reversed_winding(b), *d = v3d_mesh_transformed(c, unit, origin, unit);
+    v3d_mesh *m = v3d_mesh_merge(a, d);
+    v3d_triangle tri;
+    v3d_aabb bounds;
+    v3d_mesh_free(a); v3d_mesh_free(b); v3d_mesh_free(c); v3d_mesh_free(d);
+    assert(v3d_mesh_triangle_count(m) == 24 && v3d_mesh_triangle_at(m, 23, &tri));
+    assert(!v3d_mesh_triangle_at(m, SIZE_MAX, &tri));
+    assert(v3d_mesh_bounds(m, &bounds) && bounds.min.x == -0.5f && bounds.max.y == 1.5f);
+    v3d_mesh_free(m);
+}
+
 int main(int argc, char **argv) {
+    test_mesh_ops();
     test_pixels();
     test_culling();
     test_stats();

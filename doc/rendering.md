@@ -301,3 +301,12 @@ To include overlays, finish normally and call
 Both support `.rgb8`, `.rgba8` and `.bgra8`, with opaque alpha, top row
 first. Stride is measured in bytes. Use zero for tightly packed rows.
 Padding is preserved. Neither method retains the destination.
+
+## Mesh editing
+
+Use `mesh.with_normals(false)` for flat faces or pass true to average
+area-weighted normals at identical positions, including UV seams.
+`reversed_winding()` flips faces and normals. `merge_meshes([a, b])`
+preserves triangle order. These operations produce direct triangles from
+either storage format. Use `transformed(t)` to bake a transform and
+`bounds()` to recalculate the local box. Inputs stay unchanged.
