@@ -458,7 +458,18 @@ static void test_limits(void) {
     assert(!v3d_mesh_capsule(1, 1, 4, limits.max_capsule_rings + 1));
 }
 
+static void test_colors(void) {
+    uint8_t bytes[3];
+    assert(v3d_color_to_rgb8(v3d_color_rgb24(0xff123456), bytes));
+    assert(bytes[0] == 0x12 && bytes[1] == 0x34 && bytes[2] == 0x56);
+    assert(v3d_color_to_rgb24(v3d_color_rgb8(255, 128, 1)) == 0xff8001);
+    assert(v3d_color_to_rgb24(v3d_color_rgb(2, 0.5f, -1)) == 0xff8000);
+    assert(v3d_color_to_rgb24(v3d_color_rgb(NAN, INFINITY, 0)) == 0);
+    assert(!v3d_color_to_rgb8(red, NULL));
+}
+
 int main(void) {
+    test_colors();
     test_limits();
     test_contexts();
     test_scale();

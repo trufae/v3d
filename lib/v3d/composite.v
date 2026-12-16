@@ -226,8 +226,3 @@ pub fn (mut f Frame) finish_linear(g Grade) {
 		}
 	}
 }
-
-@[inline]
-fn linear_byte(c f32) u8 {
-	return u8(255 * math.min(f32(1), positive(c)) + 0.5)
-}

@@ -230,3 +230,9 @@ values, including the sampled scale of an animated object.
 Query `v3d_limits limits = v3d_get_limits();` before allocating a frame
 or choosing mesh subdivisions. The [renderer limits table](rendering.md#renderer-limits)
 describes which requests fail, which clamp and which draw nothing.
+
+## Linear RGB conversions
+
+Use `v3d_color_rgb8(255, 128, 0)` or `v3d_color_rgb24(0xff8000)` for the
+same linear color. See the [conversion table](materials.md#linear-rgb-conversions)
+for packing order, rounding and HDR behavior.

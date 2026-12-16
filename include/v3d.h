@@ -38,6 +38,14 @@ typedef struct v3d__Scene v3d_scene;
 typedef struct v3d_vec3 { float x, y, z; } v3d_vec3;
 typedef struct v3d_color { float r, g, b; } v3d_color; /* Linear RGB, including HDR. */
 
+/* Linear RGB. Packed values use 0xRRGGBB. Byte output clamps and rounds
+   each channel, mapping nonfinite inputs to zero. No tone or gamma mapping. */
+v3d_color v3d_color_rgb(float r, float g, float b);
+v3d_color v3d_color_rgb8(uint8_t r, uint8_t g, uint8_t b);
+v3d_color v3d_color_rgb24(uint32_t packed);
+bool v3d_color_to_rgb8(v3d_color color, uint8_t out[3]);
+uint32_t v3d_color_to_rgb24(v3d_color color);
+
 typedef struct v3d_vertex {
     v3d_vec3 position, normal;
     float u, v;

@@ -34,3 +34,19 @@ Each scene draw sorts blended triangles by centroid depth after opaque
 geometry. Intersecting triangles may need to be split for correct ordering.
 Submit immediate triangles manually from back to front. Shadow and reflection
 rays still treat nonzero coverage as solid after the alpha test.
+
+## Linear RGB conversions
+
+| Input | V | C |
+| --- | --- | --- |
+| Linear floats, including HDR | `v3d.color(r, g, b)` | `v3d_color_rgb(r, g, b)` |
+| Three linear bytes | `v3d.rgb8(r, g, b)` | `v3d_color_rgb8(r, g, b)` |
+| Packed `0xRRGGBB` | `v3d.rgb24(value)` | `v3d_color_rgb24(value)` |
+| Color to three bytes | `c.rgb8()` | `v3d_color_to_rgb8(c, bytes)` |
+| Color to packed integer | `c.rgb24()` | `v3d_color_to_rgb24(c)` |
+
+These conversions preserve linear light. For example, 128 becomes 128/255.
+Byte output clamps each finite channel to [0, 1], rounds to the nearest
+byte and maps nonfinite channels to zero. Packed input ignores the high
+byte. The C output buffer must hold at least three bytes. Use the finished
+frame for display pixels with tone mapping.

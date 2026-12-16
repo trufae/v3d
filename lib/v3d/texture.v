@@ -100,7 +100,7 @@ fn texel_span(uv f64, size int, clamp_edge bool) (int, int, f32) {
 
 fn (t &Texture) texel(x int, y int) Color {
 	at := (y * t.width + x) * 3
-	return color(f32(t.rgb[at]) / 255, f32(t.rgb[at + 1]) / 255, f32(t.rgb[at + 2]) / 255)
+	return rgb8(t.rgb[at], t.rgb[at + 1], t.rgb[at + 2])
 }
 
 // height_gradient differentiates the same bilinear surface used by sample_linear.
