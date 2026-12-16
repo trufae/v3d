@@ -114,8 +114,11 @@ struct ScreenVertex {
 	inv_z  f32
 }
 
+// Use the sample as a common origin. Products of two f32 deltas are exact in
+// f64, so reversing a shared edge negates the result even with fused math.
+@[inline]
 fn edge(a Projection, b Projection, x f32, y f32) f32 {
-	return (x - a.x) * (b.y - a.y) - (y - a.y) * (b.x - a.x)
+	return f32(f64(x - a.x) * (b.y - y) - f64(y - a.y) * (b.x - x))
 }
 
 // Give a shared edge to exactly one blended face, independent of winding.

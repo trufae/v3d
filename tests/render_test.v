@@ -173,3 +173,16 @@ fn test_advertised_dimensions_and_clamped_strokes() ! {
 	assert f.pick(20, 20 + v3d.max_line_radius) != none
 	assert f.pick(20, 21 + v3d.max_line_radius) == none
 }
+
+fn test_box_shared_diagonal_has_no_hole() ! {
+	scene := v3d.Scene{objects: [v3d.Object{id: 1, mesh: v3d.box(v3d.vec3(1, 1, 1))}]}
+	mut frame := v3d.new_frame(17, 17)!
+	camera := v3d.look_at(v3d.vec3(0, 0, 3), v3d.Vec3{}, v3d.Lens{})
+	frame.render(&scene, camera, v3d.RenderOptions{})!
+	for y in 6 .. 11 {
+		for x in 6 .. 11 {
+			hit := frame.pick(x, y) or { return error('hole at ${x},${y}') }
+			assert hit.object_id == 1 && math.abs(hit.depth - 2.5) < 0.0001
+		}
+	}
+}
