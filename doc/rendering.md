@@ -45,6 +45,12 @@ before submitting triangles. These objects still cast shadows and appear in
 reflections. The object and submission counters exclude skipped geometry.
 The renderer ignores collision boxes when testing visibility.
 
+`frame.set_culling(frustum, backfaces)` defaults to `(true, false)` and
+survives resize. Enable backface culling on consistently wound meshes.
+Counterclockwise faces as seen by the camera are front-facing. A negative
+scale on one axis flips winding. This affects immediate triangles and scene
+draws, including mirror views. Ray queries remain two-sided.
+
 With `RenderOptions.shadows` enabled, cutouts cast shadows using their alpha
 coverage. `Scene.shadow_objects` supplies additional casters outside the draw
 list, and `Material.no_shadow` prevents a surface from blocking a light.

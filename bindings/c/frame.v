@@ -183,5 +183,12 @@ fn abi_major() u32 {
 
 @[export: 'v3d_abi_minor']
 fn abi_minor() u32 {
-	return 3
+	return 4
+}
+
+@[export: 'v3d_frame_set_culling']
+fn frame_set_culling(mut frame v3d.Frame, frustum bool, backfaces bool) bool {
+	if !owns_frame(frame) { return false }
+	frame.set_culling(frustum, backfaces)
+	return true
 }

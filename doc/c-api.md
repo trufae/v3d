@@ -325,3 +325,10 @@ Call `v3d_frame_enable_stats(frame, true)` before begin or render, then
 `v3d_frame_get_stats(frame, &stats)` after finishing. Counters reset on
 each successful begin. See [frame statistics](rendering.md#frame-statistics)
 for what the counts include.
+
+## Culling
+
+`v3d_frame_set_culling(frame, frustum, backfaces)` controls scene frustum
+rejection (on by default) and backface rejection for all triangle draws
+(off by default). Counterclockwise faces viewed from the camera are front
+faces. Settings persist across resize.

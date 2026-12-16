@@ -702,7 +702,24 @@ static void test_stats(void) {
     v3d_scene_free(s);
 }
 
+static void test_culling(void) {
+    v3d_frame *f = v3d_frame_new(16, 16);
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    v3d_hit hit;
+    assert(!v3d_frame_set_culling(NULL, true, true));
+    assert(v3d_frame_set_culling(f, true, true));
+    assert(v3d_frame_resize(f, 32, 32));
+    assert(v3d_frame_begin(f, &c, black));
+    v3d_frame_draw_triangle(f, (v3d_vec3){1,-1,0}, (v3d_vec3){-1,-1,0}, (v3d_vec3){0,1,0}, red, 1);
+    assert(!v3d_frame_pick(f, 16, 16, &hit));
+    assert(v3d_frame_set_culling(f, true, false));
+    v3d_frame_draw_triangle(f, (v3d_vec3){1,-1,0}, (v3d_vec3){-1,-1,0}, (v3d_vec3){0,1,0}, red, 1);
+    assert(v3d_frame_pick(f, 16, 16, &hit) && hit.object_id == 1);
+    v3d_frame_free(f);
+}
+
 int main(int argc, char **argv) {
+    test_culling();
     test_stats();
     test_terminal();
     if (argc > 1) test_images(argv[1]);

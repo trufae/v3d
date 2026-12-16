@@ -145,6 +145,8 @@ fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex,
 	if math.abs(area) < 1e-6 {
 		return
 	}
+	// The reflected view reverses handedness. Test after near-plane clipping.
+	if f.backface_culling && (area < 0) != (context.clip != none) { return }
 	if f.collect_stats { f.stats.rasterized_triangles++ }
 	left := math.max(0, int(math.floor(math.min(pa.x, math.min(pb.x, pc.x)))))
 	right := math.min(f.width, int(math.ceil(math.max(pa.x, math.max(pb.x, pc.x)))))

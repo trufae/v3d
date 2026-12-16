@@ -12,7 +12,7 @@ extern "C" {
 /* Records are fixed within an ABI major. New options use new entry points.
    A runtime supports a client with the same major and an equal or older minor. */
 #define V3D_ABI_MAJOR 1u
-#define V3D_ABI_MINOR 3u
+#define V3D_ABI_MINOR 4u
 uint32_t v3d_abi_major(void);
 uint32_t v3d_abi_minor(void);
 
@@ -91,6 +91,9 @@ bool v3d_context_free(v3d_context *context);
 /* Handle constructors return NULL on failure. Free accepts NULL. */
 v3d_frame *v3d_frame_new(int32_t width, int32_t height);
 void v3d_frame_free(v3d_frame *frame);
+/* Defaults to frustum on, backfaces off. Counterclockwise faces are front-facing. */
+bool v3d_frame_set_culling(v3d_frame *frame, bool frustum, bool backfaces);
+
 bool v3d_frame_resize(v3d_frame *frame, int32_t width, int32_t height);
 int32_t v3d_frame_width(const v3d_frame *frame);
 int32_t v3d_frame_height(const v3d_frame *frame);

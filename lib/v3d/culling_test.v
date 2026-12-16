@@ -43,3 +43,29 @@ fn test_culling_keeps_near_plane_and_offscreen_ray_geometry() ! {
 		}
 	}
 }
+
+fn test_winding_after_clipping_and_frustum_opt_out() ! {
+	mut f := new_frame(8, 8)!
+	front := face(vec3(-2, -1, -2), vec3(2, -1, -2), vec3(0, 1, -0.1))
+	back := Triangle{front.b, front.a, front.c}
+	f.draw_triangle(back, Material{}, 3)
+	assert f.pick(4, 4)?.object_id == 3
+	f.set_culling(false, true)
+	f.resize(64, 64)!
+	f.enable_stats(true)
+	f.begin(Camera{}, Color{})!
+	f.draw_triangle(back, Material{}, 3)
+	assert f.pick(32, 32) == none
+	f.draw_triangle(front, Material{}, 4)
+	assert f.pick(32, 32)?.object_id == 4
+	mut scene := Scene{ objects: [Object{ id: 7, mesh: Mesh{ triangles: [front] }, transform: Transform{ position: vec3(40, 0, 0) } }] }
+	options := RenderOptions{ depth_prepass: true }
+	f.render(&scene, Camera{}, options)!
+	assert f.render_stats().submitted_triangles == 2
+	scene.objects[0].transform = Transform{ scale_xyz: vec3(-1, 1, 1) }
+	f.render(&scene, Camera{}, options)!
+	assert f.pick(32, 32) == none
+	f.set_culling(true, false)
+	f.render(&scene, Camera{}, options)!
+	assert f.pick(32, 32)?.object_id == 7
+}

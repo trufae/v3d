@@ -40,3 +40,10 @@ fn (f &Frame) outside_view(bounds Aabb) bool {
 	frustum := Frustum{f.view, f.planes}
 	return !frustum.intersects(expanded)
 }
+
+// set_culling controls object frustum tests (default on) and rejection of
+// clockwise faces as seen by the camera (default off). Survives resize.
+pub fn (mut f Frame) set_culling(frustum bool, backfaces bool) {
+	f.frustum_culling = frustum
+	f.backface_culling = backfaces
+}

@@ -128,7 +128,7 @@ struct BlendedTriangle {
 fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options RenderOptions) {
 	mut blended := []BlendedTriangle{}
 	ray_objects := context.ray_scene.objects
-	if ray_objects.len == 0 && f.bounds.len != scene.objects.len {
+	if f.frustum_culling && ray_objects.len == 0 && f.bounds.len != scene.objects.len {
 		f.bounds = []BoundsEntry{len: scene.objects.len}
 	}
 	for object_index, obj in scene.objects {
@@ -141,9 +141,9 @@ fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options Rend
 		// Ray passes already transformed this geometry. Offscreen objects
 		// stay in the ray trees, even when skipped by this particular view.
 		cached := object_index < ray_objects.len && ray_objects[object_index].triangles.len > 0
-		if cached {
+		if f.frustum_culling && cached {
 			if f.outside_view(ray_objects[object_index].bounds) { continue }
-		} else if ray_objects.len == 0 {
+		} else if f.frustum_culling && ray_objects.len == 0 {
 			if bounds := f.object_bounds(object_index, &obj) {
 				if f.outside_view(bounds) { continue }
 			}

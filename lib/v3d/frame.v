@@ -14,6 +14,8 @@ mut:
 	started_ns    u64
 	rays          RayScene
 	bounds        []BoundsEntry
+	frustum_culling bool = true
+	backface_culling bool
 	view          View
 	planes        [6]Plane
 	background    Color
@@ -60,8 +62,10 @@ pub fn new_frame(width int, height int) !Frame {
 pub fn (mut f Frame) resize(width int, height int) ! {
 	if width != f.width || height != f.height || f.width == 0 {
 		enabled := f.collect_stats
+		frustum, backfaces := f.frustum_culling, f.backface_culling
 		f = new_frame(width, height)!
 		f.enable_stats(enabled)
+		f.set_culling(frustum, backfaces)
 	}
 }
 
