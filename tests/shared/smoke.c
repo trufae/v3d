@@ -1,6 +1,7 @@
 #include "v3d.h"
 
 #include <assert.h>
+#include <math.h>
 #include <string.h>
 
 static const v3d_vec3 origin = {0, 0, 0}, unit = {1, 1, 1};
@@ -205,6 +206,49 @@ static void test_camera(void) {
     assert(camera.position.z < 2.01f);
 }
 
+static void test_camera_validation(v3d_frame *frame) {
+    v3d_scene *scene = v3d_scene_new();
+    v3d_ray ray = {unit, unit};
+    v3d_collision hit;
+    v3d_camera c = v3d_look_at((v3d_vec3){0, 0, 3}, origin);
+    assert(v3d_camera_validate(&c));
+    c.target.x = NAN;
+    v3d_clear_error();
+    assert(!v3d_frame_render(frame, scene, &c, NULL));
+    assert(v3d_last_error_code() == V3D_INVALID_ARGUMENT);
+    assert(!v3d_frame_begin(frame, &c, black));
+    assert(!v3d_camera_ray(&c, 8, 8, 4, 4, &ray));
+    assert(ray.origin.z == 1 && ray.direction.x == 1);
+    assert(!v3d_camera_turn(&c, 1, 0));
+    assert(!v3d_camera_bank(&c, 1));
+    assert(!v3d_camera_move_local(&c, unit));
+    assert(!v3d_scene_move_camera(scene, &c, unit, origin, &hit));
+    assert(v3d_last_error_code() == V3D_INVALID_ARGUMENT);
+    assert(isnan(c.target.x) && c.position.z == 3 && c.up.y == 1);
+
+    c = v3d_look_at(origin, origin);
+    assert(!v3d_camera_validate(&c));
+    c.target.z = -1;
+    c.up = origin;
+    assert(!v3d_camera_validate(&c));
+    c.up.z = 1;
+    assert(!v3d_camera_validate(&c));
+    c.up.y = INFINITY;
+    assert(!v3d_camera_validate(&c));
+    c.up = (v3d_vec3){0, 1, 0};
+    assert(!v3d_camera_move_local(&c, (v3d_vec3){0, 0, 1e30f}));
+    assert(c.position.z == 0 && c.target.z == -1);
+    c.near_clip = c.far_clip;
+    assert(!v3d_camera_validate(&c));
+
+    for (int sign = -1; sign <= 1; sign += 2) {
+        c = v3d_look_at(origin, (v3d_vec3){0, sign, 0});
+        assert(v3d_camera_ray(&c, 8, 8, 4, 4, &ray));
+        assert(ray.direction.y * sign > 0.999f);
+    }
+    v3d_scene_free(scene);
+}
+
 static void test_collision(void) {
     v3d_scene *s = v3d_scene_new();
     v3d_aabb box = {{-1,-1,-1}, {1,1,1}}, bounds;
@@ -314,6 +358,7 @@ int main(void) {
     assert(!v3d_frame_resize(frame, -1, 48));
     assert(v3d_frame_width(frame) == 64 && v3d_frame_height(frame) == 48);
     v3d_camera camera = v3d_look_at((v3d_vec3){0, 0, 4}, origin);
+    test_camera_validation(frame);
     test_batch(frame, &camera);
     test_scene(frame, &camera);
     test_immediate(frame, camera);

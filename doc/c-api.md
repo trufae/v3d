@@ -86,9 +86,15 @@ bool draw(void (*present)(const uint8_t *, int, int)) {
 - Use `v3d_scene_set_transform` each frame to animate an object. Start with
   scale `{1, 1, 1}`. Removing an object releases its ID. Clearing a scene resets
   objects, lights, background, ambient light and fog.
-- `v3d_look_at` sets Y up. Adjust the camera's vertical field of view in degrees,
+- `v3d_look_at` uses Y up and chooses a perpendicular up vector for vertical
+  or nearly vertical views. Adjust the vertical field of view in degrees,
   clipping distances and optical shift in frame heights before rendering.
-  Pass `NULL` or start with `v3d_render_options_default()`. Zero exposure in
+  Call `v3d_camera_validate(&camera)` to check a camera before use. The eye and
+  target must define a finite, nonzero direction. An explicit up vector must be
+  finite, nonzero and neither parallel nor nearly parallel to that direction.
+  Rendering, rays and movement reject invalid cameras with `V3D_INVALID_ARGUMENT`
+  and leave the camera unchanged.
+- For render options, pass `NULL` or start with `v3d_render_options_default()`. Zero exposure in
   this record selects 1 so designated initializers work. For a fade to black,
   `v3d_frame_finish` accepts literal zero exposure.
 - `v3d_frame_project` gives top-left-relative pixel coordinates and view depth.

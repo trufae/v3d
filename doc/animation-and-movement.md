@@ -6,6 +6,13 @@ Create an `Animation` with `v3d.animation(keys, loop)!` and assign it to `Object
 
 ## Move the camera and query collisions
 
+Use `v3d.look_at_checked(eye, target, lens)!` or
+`v3d.look_at_with_up_checked(eye, target, up, lens)!` to catch invalid inputs
+before moving the camera. The eye and target must define a finite, nonzero
+direction. A vertical view works with the default roll. An explicit up vector
+must be finite, nonzero and independent of the viewing direction. The original
+`look_at` and `look_at_with_up` defer errors to frame setup, rays or frustum creation.
+
 `Camera.turn` takes yaw and pitch deltas in radians. `Camera.move_local` takes right, up, and forward distances. For movement with collisions, use `scene.move_camera(mut camera, movement, half_extents)`. It sweeps a world-aligned body, combines simultaneous contacts from separate colliders, and slides along the free axes. It returns the first hit if one occurred. For a query without movement, call `scene.sweep(start, displacement, half_extents)` with a world-space displacement. Zero half extents sweep a point. Starting inside a collider returns `started_inside` so the caller can reposition before moving again.
 
 Colliders are optional local AABBs with positive volume. Rotated colliders use the enclosing world-space AABB, so collision can occur before the visible surface of a rotated mesh. Use `object.collision_bounds()` and `Aabb.overlaps` to check two objects independently of rendering.

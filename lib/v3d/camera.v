@@ -18,27 +18,54 @@ mut:
 	yaw   f32 // Radians. Zero looks down -Z. Positive yaw turns right.
 	pitch f32 // Radians. Positive pitch looks up.
 	roll  f32
+	invalid_orientation bool
 }
 
+// look_at uses zero roll, including for vertical views. Invalid inputs fail at view creation.
 pub fn look_at(position Vec3, target Vec3, lens Lens) Camera {
 	delta := target - position
 	horizontal := math.sqrt(f64(delta.x) * delta.x + f64(delta.z) * delta.z)
 	mut camera := Camera{ position: position, lens: lens }
-	if delta.finite() && (horizontal > 0 || delta.y != 0) {
-		yaw := if horizontal > 0 { f32(math.atan2(delta.x, -delta.z)) } else { f32(0) }
-		camera.turn(yaw, f32(math.atan2(delta.y, horizontal)))
+	if !delta.finite() || (horizontal == 0 && delta.y == 0) {
+		camera.invalid_orientation = true
+		return camera
 	}
+	yaw := if horizontal > 0 { f32(math.atan2(delta.x, -delta.z)) } else { f32(0) }
+	camera.turn(yaw, f32(math.atan2(delta.y, horizontal)))
+	return camera
+}
+
+// look_at_checked reports invalid geometry or lens settings immediately.
+pub fn look_at_checked(position Vec3, target Vec3, lens Lens) !Camera {
+	camera := look_at(position, target, lens)
+	camera.perspective_scale(1)!
 	return camera
 }
 
 // look_at_with_up keeps the view aligned to the supplied up direction.
 pub fn look_at_with_up(position Vec3, target Vec3, up Vec3, lens Lens) Camera {
 	mut camera := look_at(position, target, lens)
-	right, upright, _ := camera.basis()
-	x, y := -up.dot(right), up.dot(upright)
-	if up.finite() && x * x + y * y > 1e-12 {
-		camera.roll = f32(math.atan2(x, y))
+	// Scale before projecting so the parallelism test is independent of up's magnitude.
+	size := math.max(math.abs(up.x), math.max(math.abs(up.y), math.abs(up.z)))
+	if camera.invalid_orientation || !up.finite() || size == 0 {
+		camera.invalid_orientation = true
+		return camera
 	}
+	scaled := vec3(up.x / size, up.y / size, up.z / size)
+	right, upright, _ := camera.basis()
+	x, y := -scaled.dot(right), scaled.dot(upright)
+	if x * x + y * y <= 1e-12 * scaled.dot(scaled) {
+		camera.invalid_orientation = true
+		return camera
+	}
+	camera.roll = f32(math.atan2(x, y))
+	return camera
+}
+
+// look_at_with_up_checked also rejects zero, nonfinite or parallel up vectors.
+pub fn look_at_with_up_checked(position Vec3, target Vec3, up Vec3, lens Lens) !Camera {
+	camera := look_at_with_up(position, target, up, lens)
+	camera.perspective_scale(1)!
 	return camera
 }
 
@@ -103,18 +130,27 @@ struct View {
 	half_height f32
 }
 
-fn make_view(camera Camera, width int, height int) !View {
+fn (camera Camera) perspective_scale(half_height f32) !f32 {
+	if camera.invalid_orientation {
+		return error('invalid camera direction or up vector')
+	}
 	lens := camera.lens
 	if !camera.position.finite() || !math.is_finite(lens.fov) || lens.fov <= 0 || lens.fov >= 180
 		|| !math.is_finite(lens.near) || !math.is_finite(lens.far) || lens.near <= 0 || lens.far <= lens.near
 		|| !math.is_finite(lens.shift_y) || math.abs(lens.shift_y) > 0.5 {
 		return error('invalid camera or perspective lens')
 	}
-	half_height := f32(height) * 0.5
 	scale := half_height / math.tanf(lens.fov * f32(math.pi / 360))
 	if !math.is_finite(scale) || scale <= 0 || !math.is_finite(f32(1) / lens.near) {
 		return error('invalid perspective scale')
 	}
+	return scale
+}
+
+fn make_view(camera Camera, width int, height int) !View {
+	half_height := f32(height) * 0.5
+	scale := camera.perspective_scale(half_height)!
+	lens := camera.lens
 	right, up, forward := camera.basis()
 	return View{
 		eye:         camera.position

@@ -1,6 +1,7 @@
 @[has_globals]
 module v3d_c
 
+import math
 import v3d
 
 // A C caller can keep handles in memory that V's collector does not scan.
@@ -35,11 +36,18 @@ fn default_options() CRenderOptions {
 @[export: 'v3d_look_at']
 fn look_at(position v3d.Vec3, target v3d.Vec3) CCamera {
 	lens := v3d.Lens{}
-	return CCamera{position, target, v3d.vec3(0, 1, 0), lens.fov, lens.near, lens.far, lens.shift_y}
+	// At the poles world Y cannot determine roll. Use the native zero-roll basis.
+	delta := target - position
+	up := if math.max(math.abs(delta.x), math.abs(delta.z)) <= 2e-6 * math.abs(delta.y) {
+		v3d.look_at(position, target, lens).up()
+	} else {
+		v3d.vec3(0, 1, 0)
+	}
+	return CCamera{position, target, up, lens.fov, lens.near, lens.far, lens.shift_y}
 }
 
-fn (c &CCamera) camera() v3d.Camera {
-	return v3d.look_at_with_up(c.position, c.target, c.up, v3d.Lens{
+fn (c &CCamera) camera() !v3d.Camera {
+	return v3d.look_at_with_up_checked(c.position, c.target, c.up, v3d.Lens{
 		fov:     c.fov
 		near:    c.near_clip
 		far:     c.far_clip
@@ -102,7 +110,8 @@ fn frame_pick(frame &v3d.Frame, x i32, y i32, mut out v3d.PixelHit) bool {
 @[export: 'v3d_frame_render']
 fn frame_render(mut frame v3d.Frame, scene &CScene, camera &CCamera, options &CRenderOptions) bool {
 	if isnil(&frame) || isnil(camera) || isnil(scene) { return fail(.invalid_argument, 'missing frame, camera or scene') }
-	frame.render_with_options(&scene.data, camera.camera(), render_config(options)) or { return fail(.render_error, err.msg()) }
+	view := camera.camera() or { return fail(.invalid_argument, err.msg()) }
+	frame.render_with_options(&scene.data, view, render_config(options)) or { return fail(.render_error, err.msg()) }
 	return true
 }
 
@@ -127,7 +136,8 @@ fn draw_scene(mut frame v3d.Frame, scene &CScene, options &CRenderOptions) bool 
 @[export: 'v3d_frame_begin']
 fn frame_begin(mut frame v3d.Frame, camera &CCamera, background v3d.Color) bool {
 	if isnil(&frame) || isnil(camera) { return fail(.invalid_argument, 'missing frame or camera') }
-	frame.begin(camera.camera(), background) or { return fail(.render_error, err.msg()) }
+	view := camera.camera() or { return fail(.invalid_argument, err.msg()) }
+	frame.begin(view, background) or { return fail(.render_error, err.msg()) }
 	return true
 }
 

@@ -41,9 +41,9 @@ fn move_camera(scene &CScene, mut c CCamera, delta v3d.Vec3, half v3d.Vec3, mut 
 	if isnil(scene) || isnil(&c) || isnil(&out) || !valid_sweep(c.position, delta, half) {
 		return fail(.invalid_argument, 'invalid camera sweep')
 	}
-	mut view := c.camera()
+	mut view := c.camera() or { return fail(.invalid_argument, err.msg()) }
 	hit := scene.data.move_camera(mut view, delta, half)
-	c.translate(view.position - c.position)
+	if !c.translate(view.position - c.position) { return false }
 	out = hit or { return fail(.not_found, 'no collision') }
 	return true
 }

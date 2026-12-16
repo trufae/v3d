@@ -74,6 +74,9 @@ const uint8_t *v3d_frame_rgb(const v3d_frame *frame);
 
 /* Vertical FOV in degrees. Defaults to 60 degrees, clipping at 0.2 and 20000. */
 v3d_camera v3d_look_at(v3d_vec3 position, v3d_vec3 target);
+/* Finite, distinct eye and target, nonzero up independent of the view direction.
+   Camera operations reject invalid input with V3D_INVALID_ARGUMENT. */
+bool v3d_camera_validate(const v3d_camera *camera);
 bool v3d_frame_project(const v3d_frame *frame, v3d_vec3 point, v3d_projection *out);
 bool v3d_frame_pick(const v3d_frame *frame, int32_t x, int32_t y, v3d_hit *out);
 
