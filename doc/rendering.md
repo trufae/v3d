@@ -162,3 +162,25 @@ zero-based mesh triangle, world-space position and interpolated normal, UVs,
 and distance along the normalized ray. Distances must exceed 0.0001 and be
 below the limit. The C equivalents are `v3d_frame_unproject`,
 `v3d_camera_ray` and `v3d_scene_raycast`.
+
+## Loading geometry
+
+Import `v3d.obj` and use `obj.load(path)!` or `obj.parse(text)!` for Wavefront
+OBJ. Positions, normals, texture coordinates, relative indices and convex
+polygon faces are supported. V texture coordinates are flipped vertically
+from OBJ convention. Groups are combined and missing normals are generated
+per triangle.
+
+Import `v3d.gltf` for `gltf.load(path, mesh_index, primitive_index)!` or
+`gltf.parse(bytes, mesh_index, primitive_index)!`. Select a triangle primitive
+in a glTF 2.0 or GLB file by its zero-based indices. Positions, normals and
+the first UV set support float32 data, including interleaved buffers. Indices
+may be unsigned 8, 16 or 32 bit or omitted. File loading supports relative
+local buffers. Memory loading supports GLB binary chunks and embedded base64.
+Sparse and compressed attributes are unsupported.
+
+These loaders extract local geometry only. Supply transforms, materials and
+textures separately. They do not import scene graphs, skeletons or animations.
+The C equivalents are `v3d_mesh_load_obj`, `v3d_mesh_parse_obj`,
+`v3d_mesh_load_gltf` and `v3d_mesh_parse_gltf`. Release results with
+`v3d_mesh_free`.

@@ -278,7 +278,22 @@ static void test_shapes(void) {
     assert(!v3d_mesh_sphere(1, 2, 8));
 }
 
+static void test_models(void) {
+    v3d_mesh *m = v3d_mesh_parse_obj("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
+    assert(m);
+    v3d_mesh_free(m);
+    assert(!v3d_mesh_parse_obj("f 1 2 3"));
+    assert(!v3d_mesh_parse_gltf((const uint8_t *)"glTF", 4, 0, 0));
+    m = v3d_mesh_load_obj("tests/data/quad.obj");
+    assert(m);
+    v3d_mesh_free(m);
+    m = v3d_mesh_load_gltf("tests/data/triangle.gltf", 0, 0);
+    assert(m);
+    v3d_mesh_free(m);
+}
+
 int main(void) {
+    test_models();
     test_shapes();
     test_indexed();
     test_animation();

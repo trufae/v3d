@@ -41,14 +41,15 @@ V3D_EXAMPLE = $(BUILD_DIR)/v3d-c-render$(V3D_EXE_EXT)
 .PHONY: lib shared test-lib test-shared c-example install
 lib shared: $(V3D_LIBRARY)
 
-# Only expose the C entry points, keeping the V runtime private to the library.
+# Restrict the public API to the binding functions. V may additionally mark
+# its interface table for export on macOS and Windows.
 $(V3D_EXPORTS): $(V3D_BINDINGS) bindings/c/dll.h bindings/c/shared.mk
 	@mkdir -p "$(@D)"
 	@{ printf '$(V3D_EXPORT_BEGIN)\n'; \
 	   sed -n "s/^@\[export: '\(v3d_[a-z0-9_]*\)']/$(V3D_EXPORT_PREFIX)\1$(V3D_EXPORT_SUFFIX)/p" $(V3D_BINDINGS); \
 	   printf '$(V3D_EXPORT_END)\n'; } > "$@"
 
-$(V3D_LIBRARY): $(V3D_EXPORTS) $(V3D_LIB_INPUTS) $(wildcard lib/v3d/*.v) v3d/alias.v v.mod Makefile
+$(V3D_LIBRARY): $(V3D_EXPORTS) $(V3D_LIB_INPUTS) $(wildcard lib/v3d/*.v lib/v3d/obj/*.v lib/v3d/gltf/*.v) obj/alias.v gltf/alias.v v3d/alias.v v.mod Makefile
 	$(V) $(VFLAGS) -cc "$(CC)" -d no_segfault_handler -ldflags $(V3D_LIB_FLAGS) -shared -o "$@" bindings/c
 
 $(V3D_SMOKE): tests/shared/smoke.c

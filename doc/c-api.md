@@ -105,6 +105,9 @@ Compare `v3d_abi_major()` with `V3D_ABI_MAJOR` and require
 `v3d_abi_minor() >= V3D_ABI_MINOR` before using the API. A loader that
 cannot resolve the version functions is using the original 1.0 API.
 These numbers describe the C interface independently of the package version.
+Only the `v3d_*` entries declared in the header are public. V also exports an
+internal `_v_interface_exports` table on some platforms when the model loaders
+use standard-library interfaces. Clients should ignore it.
 
 Within a major release, keep all published function signatures and record
 layouts fixed, including records passed by pointer. Add a new record and
@@ -119,6 +122,8 @@ On a failed operation, inspect `v3d_last_error_code()` or print
 `v3d_clear_error()`. Successful calls leave the last error intact.
 A query with no matching surface or object reports `V3D_NOT_FOUND`.
 All API calls including diagnostics share the main thread.
+
+See [Loading geometry](rendering.md#loading-geometry) for OBJ, glTF and GLB.
 
 ## Sharing assets
 

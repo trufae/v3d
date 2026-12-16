@@ -216,6 +216,13 @@ bool v3d_scene_raycast(const v3d_scene *scene, const v3d_ray *ray, float max_dis
 /* Enable texture alpha and source-over blending. Depth writes also update picking. */
 bool v3d_material_set_blend(v3d_material *material, float opacity, bool write_depth);
 
+/* Load geometry in local coordinates. glTF mesh and primitive indices are zero-based.
+   Memory inputs are copied and must be self-contained. */
+v3d_mesh *v3d_mesh_load_obj(const char *path);
+v3d_mesh *v3d_mesh_parse_obj(const char *text);
+v3d_mesh *v3d_mesh_load_gltf(const char *path, int32_t mesh, int32_t primitive);
+v3d_mesh *v3d_mesh_parse_gltf(const uint8_t *data, size_t length, int32_t mesh, int32_t primitive);
+
 #ifdef __cplusplus
 }
 #endif
