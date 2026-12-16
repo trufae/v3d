@@ -1,5 +1,7 @@
 module v3d
 
+import math
+
 pub struct Fragment {
 pub:
 	position  Vec3
@@ -29,6 +31,19 @@ pub:
 	alpha_blend bool // Apply texture coverage even at full opacity.
 	opacity f32 = 1
 	blend_write_depth bool // Also update picking when blending.
+}
+
+// validate checks a material descriptor before applying it to an object.
+pub fn (m &Material) validate() ! {
+	if !math.is_finite(m.color.r) || !math.is_finite(m.color.g) || !math.is_finite(m.color.b)
+		|| !math.is_finite(m.bump.strength) {
+		return error('expected finite color and bump strength')
+	}
+	for value in [m.reflection.strength, m.alpha_test, m.opacity] {
+		if !math.is_finite(value) || value < 0 || value > 1 {
+			return error('expected reflection, alpha threshold and opacity in [0,1]')
+		}
+	}
 }
 
 fn (m &Material) blended() bool {

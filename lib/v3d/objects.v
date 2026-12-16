@@ -32,6 +32,7 @@ pub fn (mut s Scene) set_transform(id u32, transform Transform) ! {
 
 pub fn (mut s Scene) set_material(id u32, material Material) ! {
 	i := s.object_index(id) or { return error('unknown object ID') }
+	material.validate()!
 	s.objects[i].material = material
 }
 

@@ -174,3 +174,20 @@ and fog are enabled. Shadows, depth prepass and triangle tracking are disabled.
 Set `track_triangles` to query a zero-based mesh index with `v3d_frame_triangle_at`.
 Exposure defaults to one. Zero gives black in a full render. When drawing
 between begin and finish, finish supplies exposure and bloom.
+
+## Material descriptors
+
+```c
+v3d_material_desc d = v3d_material_desc_default();
+d.color = (v3d_color){0.2f, 0.6f, 1};
+d.reflection = 0.25f;
+v3d_material *material = v3d_material_create(&d);
+```
+
+The [material defaults](materials.md) match V. Initialize the descriptor
+before setting fields because zero opacity means invisible. Reflection traces
+one scene bounce. Supply optional color and height textures through `texture`
+and `bump_texture`. The library retains their data when it copies the descriptor.
+To replace all settings on an existing instance use
+`v3d_scene_set_material_desc(scene, id, &d)`. Invalid values leave it unchanged.
+Release a created handle with `v3d_material_free`.

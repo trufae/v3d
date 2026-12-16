@@ -69,11 +69,15 @@ fn texture_free(tex &v3d.Texture) {
 
 @[export: 'v3d_material_new']
 fn material_new(color v3d.Color, unlit bool, reflection f32) &v3d.Material {
-	handle := &v3d.Material{
+	return retain_material(v3d.Material{
 		color: color
 		unlit: unlit
 		reflection: v3d.Reflection{ mode: .scene, strength: reflection }
-	}
+	})
+}
+
+fn retain_material(value v3d.Material) &v3d.Material {
+	handle := &v3d.Material{ ...value }
 	c_materials[uint(handle)] = handle
 	return handle
 }

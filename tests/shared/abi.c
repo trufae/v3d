@@ -2,6 +2,19 @@
 
 const size_t *v3d_test_layout(size_t *count) {
     static const size_t layout[] = {
+        sizeof(v3d_material_desc),
+        offsetof(v3d_material_desc, color),
+        offsetof(v3d_material_desc, texture),
+        offsetof(v3d_material_desc, bump_texture),
+        offsetof(v3d_material_desc, reflection),
+        offsetof(v3d_material_desc, alpha_test),
+        offsetof(v3d_material_desc, opacity),
+        offsetof(v3d_material_desc, bump_strength),
+        offsetof(v3d_material_desc, unlit),
+        offsetof(v3d_material_desc, bilinear),
+        offsetof(v3d_material_desc, no_shadow),
+        offsetof(v3d_material_desc, alpha_blend),
+        offsetof(v3d_material_desc, blend_write_depth),
         sizeof(v3d_render_options_v2),
         offsetof(v3d_render_options_v2, exposure),
         offsetof(v3d_render_options_v2, bloom),

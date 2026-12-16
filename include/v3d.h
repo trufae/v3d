@@ -159,6 +159,18 @@ bool v3d_scene_set_transforms(v3d_scene *scene, const v3d_transform_update *upda
 typedef struct v3d_mesh v3d_mesh;
 typedef struct v3d_texture v3d_texture;
 typedef struct v3d_material v3d_material;
+/* Start with the default descriptor. Textures are borrowed during the call.
+   Applying a descriptor replaces all previous settings on the object. */
+typedef struct v3d_material_desc {
+    v3d_color color;
+    const v3d_texture *texture, *bump_texture;
+    float reflection, alpha_test, opacity, bump_strength;
+    bool unlit, bilinear, no_shadow, alpha_blend, blend_write_depth;
+} v3d_material_desc;
+v3d_material_desc v3d_material_desc_default(void);
+v3d_material *v3d_material_create(const v3d_material_desc *desc);
+bool v3d_scene_set_material_desc(v3d_scene *scene, uint32_t id, const v3d_material_desc *desc);
+
 v3d_mesh *v3d_mesh_new(const v3d_triangle *triangles, size_t count);
 v3d_mesh *v3d_mesh_box(v3d_vec3 size);
 void v3d_mesh_free(v3d_mesh *mesh);

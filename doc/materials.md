@@ -1,5 +1,11 @@
 # Materials and reflections
 
+In V, `Material{}` describes an opaque white surface with lighting, shadow
+casting and nearest filtering. Textures, cutouts, reflections and blending
+are off. Opacity and bump strength default to one. Use `material.validate()!`
+for input from an editor or file. `scene.set_material(id, material)!` validates
+before replacing the existing material.
+
 A `Material.shader` is a V function `fn (v3d.Fragment, v3d.Color) v3d.Color`. It receives perspective-correct world position, normal, UV, view depth, and object ID, plus the base color after texture sampling. Return linear RGB. Scene lighting, reflections, and fog follow the shader. `Material.unlit` skips lighting. Colors above 1 can contribute to bloom.
 
 Use `v3d.texture(width, height, rgb)!` to create a texture from packed linear RGB8 pixels. UVs repeat. `Material.filter` defaults to `.nearest` and accepts `.linear` for bilinear filtering. Set `Material.bump` to a `BumpMap{texture: heights, strength: 0.02}` to derive normals from the height texture's red channel. The altered normal reaches the shader, lighting, and reflection. Bump mapping leaves mesh geometry, picking, and collision bounds intact.

@@ -373,7 +373,37 @@ static void test_render_options(void) {
     v3d_scene_free(s);
 }
 
+static void test_material_descriptor(void) {
+    v3d_material_desc d = v3d_material_desc_default();
+    assert(d.color.r == 1 && d.color.g == 1 && d.color.b == 1 && d.opacity == 1);
+    assert(!d.texture && !d.bump_texture && d.bump_strength == 1 && !d.unlit && !d.no_shadow);
+    assert(!d.alpha_blend && !d.blend_write_depth && !d.alpha_test && !d.reflection);
+    v3d_scene *s = v3d_scene_new();
+    v3d_frame *f = v3d_frame_new(16, 16);
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    v3d_mesh *mesh = v3d_mesh_box(unit);
+    v3d_texture *tex = v3d_texture_new(1, 1, (uint8_t[]){0,255,0}, 3);
+    d.texture = tex;
+    d.unlit = true;
+    v3d_material *m = v3d_material_create(&d);
+    assert(m && v3d_scene_add_instance(s, 1, mesh, m));
+    v3d_texture_free(tex);
+    v3d_material_free(m);
+    v3d_mesh_free(mesh);
+    assert(v3d_frame_render(f, s, &c, NULL) && center(f)[1] > 170);
+    d.texture = NULL;
+    d.color = red;
+    assert(v3d_scene_set_material_desc(s, 1, &d));
+    d.opacity = NAN;
+    assert(!v3d_scene_set_material_desc(s, 1, &d));
+    assert(!v3d_material_create(&d) && !v3d_material_create(NULL));
+    assert(v3d_frame_render(f, s, &c, NULL) && center(f)[0] > 170 && !center(f)[1]);
+    v3d_frame_free(f);
+    v3d_scene_free(s);
+}
+
 int main(void) {
+    test_material_descriptor();
     test_render_options();
     test_object_ids();
     test_models();

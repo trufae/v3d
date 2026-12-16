@@ -23,3 +23,16 @@ fn test_scene_object_lifecycle() ! {
 	assert scene.object(3) == none && scene.objects.len == 0
 	scene.add_object(obj)!
 }
+
+fn test_material_defaults_and_validation() ! {
+	m := v3d.Material{}
+	m.validate()!
+	assert m.color == v3d.color(1, 1, 1) && m.opacity == 1 && !m.unlit
+	mut scene := v3d.Scene{}
+	scene.add_object(v3d.Object{id: 1})!
+	scene.set_material(1, v3d.Material{opacity: 2}) or {
+		assert scene.object(1)?.material.opacity == 1
+		return
+	}
+	assert false
+}
