@@ -631,6 +631,8 @@ static void test_shader(void) {
     v3d_scene *s = v3d_scene_new();
     v3d_frame *f = v3d_frame_new(16, 16);
     v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    assert(v3d_frame_resize(f, 65, 65));
+    assert(v3d_frame_set_workers(f, 4));
     assert(v3d_material_set_shader(m, shade_green, &calls));
     assert(v3d_scene_add_instance(s, 42, mesh, m));
     assert(v3d_material_set_shader(m, NULL, NULL));
@@ -706,6 +708,10 @@ static void test_culling(void) {
     v3d_frame *f = v3d_frame_new(16, 16);
     v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
     v3d_hit hit;
+    assert(!v3d_frame_set_workers(NULL, 4));
+    assert(!v3d_frame_set_workers(f, 0));
+    assert(!v3d_frame_set_workers(f, 65));
+    assert(v3d_frame_set_workers(f, 3));
     assert(!v3d_frame_set_culling(NULL, true, true));
     assert(v3d_frame_set_culling(f, true, true));
     assert(v3d_frame_resize(f, 32, 32));

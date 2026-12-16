@@ -18,7 +18,8 @@ static void *render_worker(void *foreign) {
     assert(v3d_scene_add_box(s, 1, (v3d_vec3){1,1,1}, (v3d_color){1,0,0}));
     for (int i = 0; i < 80; ++i) {
         v3d_frame *f = v3d_frame_new(64, 64);
-        assert(f && v3d_frame_render(f, s, &c, NULL));
+        assert(f && v3d_frame_set_workers(f, 2));
+        assert(v3d_frame_render(f, s, &c, NULL));
         assert(v3d_frame_rgb(f)[3 * (32 * 64 + 32)] > 0);
         v3d_frame_free(f);
     }

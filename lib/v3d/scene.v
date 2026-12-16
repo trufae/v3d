@@ -126,6 +126,9 @@ struct BlendedTriangle {
 }
 
 fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options RenderOptions) {
+	if f.workers > 1 && !scene.objects.any(it.material.shader != none) {
+		f.start_tiles(scene.objects.len)
+	}
 	mut blended := []BlendedTriangle{}
 	ray_objects := context.ray_scene.objects
 	if f.frustum_culling && ray_objects.len == 0 && f.bounds.len != scene.objects.len {
@@ -149,6 +152,10 @@ fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options Rend
 			}
 		}
 		if f.collect_stats { f.stats.object_draws++ }
+		if f.tiles.enabled {
+			f.tiles.surfaces[object_index] = surface
+			f.tiles.object = object_index
+		}
 		pose := if cached { Pose{} } else { obj.transform.pose() }
 		for i in 0 .. obj.mesh.triangle_count() {
 			triangle := if cached { ray_objects[object_index].triangles[i] } else { pose.triangle(obj.mesh.triangle(i)) }
@@ -166,6 +173,12 @@ fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options Rend
 		obj := &scene.objects[item.object_index]
 		mut surface := new_surface(options.material(obj.material), obj.id)
 		surface.triangle_index = item.triangle_index + 1
+		if f.tiles.enabled { f.tiles.object = item.object_index }
 		f.draw_surface(item.triangle, &surface, context)
+	}
+	if f.tiles.enabled {
+		f.flush_tiles(context)
+		f.tiles.enabled = false
+		f.tiles.surfaces = []Surface{}
 	}
 }

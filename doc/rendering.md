@@ -209,6 +209,13 @@ or `set_material`, and call `scene.remove_object(id)!` to release the ID.
 
 ## Rendering on worker threads
 
+Use `frame.set_workers(4)!` to rasterize a scene in 32×32 pixel tiles.
+The count includes the caller and ranges from 1 (default, serial) to 64.
+The setting survives resize. Each tile preserves triangle order. The draw
+returns after all workers join. Small frames and simple scenes may be faster
+with a single worker. Immediate draws, scenes with shader callbacks and
+the Emscripten build use one thread.
+
 Each V `Frame` owns its buffers, camera view and render caches. Give each
 worker a separate frame. Keep scene data immutable during rendering, or
 give workers independent scenes and assets. Shader callbacks that share
@@ -248,7 +255,7 @@ a frame clears the previous counters. Resizing preserves the setting.
 - `object_draws` counts mesh submissions per pass. Triangle counters include
   immediate triangles, mirror geometry and depth prepasses. Rejected triangles
   are discarded before rasterization. Clipped triangles survive partial clipping.
-  Rasterized triangles count nondegenerate faces after triangulating clipped polygons.
+  Rasterized triangles count nondegenerate faces that pass the winding test after clipping.
 - `shaded_pixels` counts triangle fragment shading operations, including
   overdraw and translucent contributions. Depth-only tests are excluded.
 - `frame_ns` measures wall time from clearing the frame through the latest
@@ -272,7 +279,7 @@ make build/v3d-bench
 ```
 
 The optional frame count defaults to 30 per workload. The Make target
-accepts `BENCH_FRAMES=100`. Each case warms the frame and caches with
+accepts `BENCH_FRAMES=100`. To measure tiled rendering, use `make bench BENCH_WORKERS=4` or `./build/v3d-bench 100 4`. Each case warms the frame and caches with
 three renders. A monotonic timer covers each complete render including
 RGB conversion. Setup, RGB comparisons and a separate instrumented pass
 are outside the timing interval. The CSV gives nearest-rank median and

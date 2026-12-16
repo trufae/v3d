@@ -52,11 +52,12 @@ fn percentile(sorted []u64, percent int) u64 {
 	return sorted[(sorted.len * percent + 99) / 100 - 1]
 }
 
-fn run_case(name string, frames int) ! {
+fn run_case(name string, frames int, workers int) ! {
 	scene := benchmark_scene(name)!
 	camera := v3d.look_at_checked(v3d.vec3(4, 4, 7), v3d.vec3(0, 0.5, 0), v3d.Lens{})!
 	options := v3d.RenderOptions{shadows: name == 'shadows', depth_prepass: name == 'prepass'}
 	mut frame := v3d.new_frame(320, 180)!
+	frame.set_workers(workers)!
 	for _ in 0 .. warmups {
 		frame.render(&scene, camera, options)!
 	}
@@ -79,13 +80,14 @@ fn run_case(name string, frames int) ! {
 
 fn main() {
 	frames := if os.args.len > 1 { os.args[1].int() } else { 30 }
-	if frames < 1 || frames > 10000 || os.args.len > 2 {
-		eprintln('usage: v3d-bench [frames per workload, 1..10000]')
+	workers := if os.args.len > 2 { os.args[2].int() } else { 1 }
+	if frames < 1 || frames > 10000 || os.args.len > 3 || workers < 1 || workers > 64 {
+		eprintln('usage: v3d-bench [frames per workload, 1..10000] [workers, 1..64]')
 		exit(1)
 	}
 	println('workload,width,height,frames,median_ns,p95_ns,object_draws,submitted_triangles,rejected_triangles,shaded_pixels,rgb_crc32')
 	for name in workloads {
-		run_case(name, frames) or {
+		run_case(name, frames, workers) or {
 			eprintln(err)
 			exit(1)
 		}

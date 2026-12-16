@@ -131,6 +131,12 @@ Each context has its own diagnostic state.
 
 ## Contexts and worker threads
 
+To parallelize one scene, call `v3d_frame_set_workers(frame, 4)`.
+The limit includes the caller (1–64, default 1) and survives resize.
+The call to render or draw remains synchronous. Internal workers need
+no additional contexts. Scenes with shader callbacks and immediate
+draws always execute on the calling thread.
+
 A single-threaded client can use the implicit main-thread context. To isolate
 assets and diagnostics or render concurrently, call `v3d_context_new()` on
 each worker before calling any other V3D function. Check for `NULL` and

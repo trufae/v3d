@@ -91,6 +91,10 @@ bool v3d_context_free(v3d_context *context);
 /* Handle constructors return NULL on failure. Free accepts NULL. */
 v3d_frame *v3d_frame_new(int32_t width, int32_t height);
 void v3d_frame_free(v3d_frame *frame);
+/* Worker count includes the caller (1..64, default 1). Synchronous.
+   Immediate draws and scenes with shader callbacks stay on the caller. */
+bool v3d_frame_set_workers(v3d_frame *frame, int32_t count);
+
 /* Defaults to frustum on, backfaces off. Counterclockwise faces are front-facing. */
 bool v3d_frame_set_culling(v3d_frame *frame, bool frustum, bool backfaces);
 

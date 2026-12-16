@@ -63,9 +63,10 @@ clean:
 render: build/$(BACKEND)
 
 BENCH_FRAMES ?= 30
+BENCH_WORKERS ?= 1
 .PHONY: bench
 bench: build/v3d-bench
-	./build/v3d-bench $(BENCH_FRAMES)
+	./build/v3d-bench $(BENCH_FRAMES) $(BENCH_WORKERS)
 
 build/v3d-bench: $(wildcard lib/v3d/*.v examples/benchmark/*.v) v3d/alias.v v.mod Makefile
 	@mkdir -p build

@@ -45,6 +45,7 @@ fn (mut f Frame) render_mirror(scene &Scene, main_context RenderContext, options
 	}
 	mirror.view = view
 	mirror.planes = f.planes
+	mirror.workers = f.workers
 	mirror.set_culling(f.frustum_culling, f.backface_culling)
 	mirror.clear(scene.background)
 	mirror.collect_stats = f.collect_stats

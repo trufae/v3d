@@ -16,6 +16,8 @@ mut:
 	bounds        []BoundsEntry
 	frustum_culling bool = true
 	backface_culling bool
+	workers       int = 1
+	tiles         TileBatch
 	view          View
 	planes        [6]Plane
 	background    Color
@@ -61,10 +63,11 @@ pub fn new_frame(width int, height int) !Frame {
 
 pub fn (mut f Frame) resize(width int, height int) ! {
 	if width != f.width || height != f.height || f.width == 0 {
-		enabled := f.collect_stats
+		enabled, workers := f.collect_stats, f.workers
 		frustum, backfaces := f.frustum_culling, f.backface_culling
 		f = new_frame(width, height)!
 		f.enable_stats(enabled)
+		f.workers = workers
 		f.set_culling(frustum, backfaces)
 	}
 }

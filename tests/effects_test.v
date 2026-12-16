@@ -135,6 +135,25 @@ fn test_planar_reflection_clips_behind_the_mirror_and_reuses_its_frame() {
 	assert center_rgb(&frame) == [u8(180), 0, 0]!
 }
 
+fn test_tiled_mirror_reverses_culling_winding() ! {
+	mirror := flat_object(1, -5, v3d.Material{reflection: v3d.Reflection{strength: 1, mode: .planar}})
+	mut front := flat_object(2, 2, v3d.Material{color: v3d.color(1, 0, 0), unlit: true})
+	front.transform.scale_xyz = v3d.vec3(-1, 1, 1)
+	mut scene := v3d.Scene{
+		mirror: v3d.MirrorPlane{point: v3d.vec3(0, 0, -5), normal: v3d.vec3(0, 0, 1)}
+		background: v3d.color(0, 0, 1)
+		objects: [front, mirror]
+	}
+	mut f := v3d.new_frame(65,65)!
+	f.set_culling(true, true)
+	f.set_workers(3)!
+	f.render(&scene, v3d.Camera{}, v3d.RenderOptions{depth_prepass: true})!
+	assert center_rgb(&f) == [u8(180), 0, 0]!
+	scene.objects[0].transform.scale_xyz = v3d.vec3(1, 1, 1)
+	f.render(&scene, v3d.Camera{}, v3d.RenderOptions{})!
+	assert center_rgb(&f) == [u8(0), 0, 180]!
+}
+
 fn test_soft_fog_fades_and_stops_at_opaque_geometry() {
 	mut scene := v3d.Scene{
 		fog_volumes: [v3d.FogVolume{ position: v3d.vec3(0, 0, -4), density: 1 }]

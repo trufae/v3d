@@ -152,6 +152,20 @@ fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex,
 	right := math.min(f.width, int(math.ceil(math.max(pa.x, math.max(pb.x, pc.x)))))
 	top := math.max(0, int(math.floor(math.min(pa.y, math.min(pb.y, pc.y)))))
 	bottom := math.min(f.height, int(math.ceil(math.max(pa.y, math.max(pb.y, pc.y)))))
+	if left >= right || top >= bottom { return }
+	if f.tiles.enabled {
+		f.queue_triangle(RasterJob{a, b, c, area, tangents, f.tiles.object, surface.triangle_index,
+			left, right, top, bottom}, context)
+		return
+	}
+	f.raster_region(a, b, c, area, surface, tangents, context, surface.triangle_index, left, right, top, bottom)
+}
+
+// Raster bounds are clipped to the frame, and each optional buffer is
+// either empty or sized to the same pixel count as depths.
+@[direct_array_access]
+fn (mut f Frame) raster_region(a ScreenVertex, b ScreenVertex, c ScreenVertex, area f32, surface &Surface, tangents TangentFrame, context &RenderContext, triangle_index int, left int, right int, top int, bottom int) {
+	pa, pb, pc := a.point, b.point, c.point
 	inv_area := 1 / area
 	blend := surface.material.blended()
 	for y in top .. bottom {
@@ -201,7 +215,7 @@ fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex,
 			}
 			f.depths[at] = depth
 			f.ids[at] = surface.id
-			if f.triangles.len > 0 { f.triangles[at] = surface.triangle_index }
+			if f.triangles.len > 0 { f.triangles[at] = triangle_index }
 		}
 	}
 }

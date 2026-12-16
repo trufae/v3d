@@ -192,3 +192,10 @@ fn frame_set_culling(mut frame v3d.Frame, frustum bool, backfaces bool) bool {
 	frame.set_culling(frustum, backfaces)
 	return true
 }
+
+@[export: 'v3d_frame_set_workers']
+fn frame_set_workers(mut frame v3d.Frame, count i32) bool {
+	if !owns_frame(frame) { return false }
+	frame.set_workers(count) or { return fail(.invalid_argument, err.msg()) }
+	return true
+}
