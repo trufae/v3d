@@ -36,16 +36,23 @@ pub mut:
 	post_process      PostProcess
 }
 
-// render builds one complete frame with the selected camera.
-pub fn (mut f Frame) render(scene &Scene, camera Camera, options PostProcess) ! {
-	f.render_with_options(scene, camera, RenderOptions{ post_process: options })!
-}
+// RenderConfig accepts PostProcess for compatibility with earlier render calls.
+pub type RenderConfig = PostProcess | RenderOptions
 
-// render_with_options selects render features for this frame without changing the scene.
-pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options RenderOptions) ! {
+// render builds a complete frame. Use RenderOptions for new code.
+pub fn (mut f Frame) render(scene &Scene, camera Camera, config RenderConfig) ! {
+	options := match config {
+		RenderOptions { config }
+		PostProcess { RenderOptions{post_process: config} }
+	}
 	f.begin(camera, scene.background)!
 	f.draw_scene(scene, options)!
 	f.finish(options.post_process)
+}
+
+// render_with_options is the original typed entry point.
+pub fn (mut f Frame) render_with_options(scene &Scene, camera Camera, options RenderOptions) ! {
+	f.render(scene, camera, options)!
 }
 
 // draw_scene draws into the current frame without clearing or converting to RGB.

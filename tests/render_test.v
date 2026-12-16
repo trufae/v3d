@@ -144,3 +144,16 @@ fn test_compile_time_presenter() {
 	frame.present(mut presenter)!
 	assert presenter.pixels == 6
 }
+
+fn test_render_accepts_full_options_and_legacy_post_process() ! {
+	mut f := v3d.new_frame(8, 8)!
+	scene := v3d.Scene{background: v3d.color(1, 0, 0)}
+	post := v3d.PostProcess{exposure: 2}
+	f.render(&scene, v3d.Camera{}, post)!
+	before := f.rgb().clone()
+	options := v3d.RenderOptions{post_process: post}
+	f.render(&scene, v3d.Camera{}, options)!
+	assert f.rgb() == before
+	f.render_with_options(&scene, v3d.Camera{}, options)!
+	assert f.rgb() == before
+}

@@ -10,6 +10,16 @@ fn test_record_layouts_match_c_header() {
 	mut count := uint(0)
 	header := C.v3d_test_layout(&count)
 	layout := [
+		uint(sizeof(CRenderOptionsV2)),
+		__offsetof(CRenderOptionsV2, exposure),
+		__offsetof(CRenderOptionsV2, bloom),
+		__offsetof(CRenderOptionsV2, reflections),
+		__offsetof(CRenderOptionsV2, bump_mapping),
+		__offsetof(CRenderOptionsV2, bilinear_textures),
+		__offsetof(CRenderOptionsV2, fog),
+		__offsetof(CRenderOptionsV2, shadows),
+		__offsetof(CRenderOptionsV2, depth_prepass),
+		__offsetof(CRenderOptionsV2, track_triangles),
 		uint(sizeof(CTransformUpdate)), __offsetof(CTransformUpdate, id),
 		__offsetof(CTransformUpdate, position), __offsetof(CTransformUpdate, rotation),
 		__offsetof(CTransformUpdate, scale),

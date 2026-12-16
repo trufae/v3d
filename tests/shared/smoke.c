@@ -350,7 +350,31 @@ static void test_object_ids(void) {
     v3d_scene_free(s);
 }
 
+static void test_render_options(void) {
+    v3d_frame *f = v3d_frame_new(16, 16);
+    v3d_scene *s = v3d_scene_new();
+    v3d_camera c = v3d_look_at((v3d_vec3){0,0,3}, origin);
+    assert(v3d_scene_add_box(s, 1, unit, red));
+    v3d_render_options_v2 o = v3d_render_options_v2_default();
+    assert(o.exposure == 1 && o.bloom == 0 && o.reflections && o.bump_mapping);
+    assert(o.bilinear_textures && o.fog && !o.shadows && !o.depth_prepass && !o.track_triangles);
+    uint32_t triangle;
+    assert(v3d_frame_render_v2(f, s, &c, NULL) && center(f)[0] > 0);
+    assert(!v3d_frame_triangle_at(f, 8, 8, &triangle));
+    o.track_triangles = true;
+    o.exposure = 0;
+    assert(v3d_frame_render_v2(f, s, &c, &o) && center(f)[0] == 0);
+    assert(v3d_frame_triangle_at(f, 8, 8, &triangle) && triangle < 12);
+    assert(v3d_frame_begin(f, &c, black));
+    assert(v3d_frame_draw_scene_v2(f, s, &o));
+    v3d_frame_finish(f, 1, 0);
+    assert(center(f)[0] > 0 && v3d_frame_triangle_at(f, 8, 8, &triangle));
+    v3d_frame_free(f);
+    v3d_scene_free(s);
+}
+
 int main(void) {
+    test_render_options();
     test_object_ids();
     test_models();
     test_shapes();

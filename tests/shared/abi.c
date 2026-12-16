@@ -2,6 +2,16 @@
 
 const size_t *v3d_test_layout(size_t *count) {
     static const size_t layout[] = {
+        sizeof(v3d_render_options_v2),
+        offsetof(v3d_render_options_v2, exposure),
+        offsetof(v3d_render_options_v2, bloom),
+        offsetof(v3d_render_options_v2, reflections),
+        offsetof(v3d_render_options_v2, bump_mapping),
+        offsetof(v3d_render_options_v2, bilinear_textures),
+        offsetof(v3d_render_options_v2, fog),
+        offsetof(v3d_render_options_v2, shadows),
+        offsetof(v3d_render_options_v2, depth_prepass),
+        offsetof(v3d_render_options_v2, track_triangles),
         sizeof(v3d_transform_update), offsetof(v3d_transform_update, id),
         offsetof(v3d_transform_update, position), offsetof(v3d_transform_update, rotation),
         offsetof(v3d_transform_update, scale),

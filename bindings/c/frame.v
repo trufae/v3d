@@ -109,9 +109,13 @@ fn frame_pick(frame &v3d.Frame, x i32, y i32, mut out v3d.PixelHit) bool {
 
 @[export: 'v3d_frame_render']
 fn frame_render(mut frame v3d.Frame, scene &CScene, camera &CCamera, options &CRenderOptions) bool {
+	return render_frame(mut frame, scene, camera, render_config(options))
+}
+
+fn render_frame(mut frame v3d.Frame, scene &CScene, camera &CCamera, options v3d.RenderOptions) bool {
 	if isnil(&frame) || isnil(camera) || isnil(scene) { return fail(.invalid_argument, 'missing frame, camera or scene') }
 	view := camera.camera() or { return fail(.invalid_argument, err.msg()) }
-	frame.render_with_options(&scene.data, view, render_config(options)) or { return fail(.render_error, err.msg()) }
+	frame.render(&scene.data, view, options) or { return fail(.render_error, err.msg()) }
 	return true
 }
 
@@ -128,8 +132,12 @@ fn render_config(options &CRenderOptions) v3d.RenderOptions {
 
 @[export: 'v3d_frame_draw_scene']
 fn draw_scene(mut frame v3d.Frame, scene &CScene, options &CRenderOptions) bool {
+	return draw_configured(mut frame, scene, render_config(options))
+}
+
+fn draw_configured(mut frame v3d.Frame, scene &CScene, options v3d.RenderOptions) bool {
 	if isnil(&frame) || isnil(scene) { return fail(.invalid_argument, 'missing frame or scene') }
-	frame.draw_scene(&scene.data, render_config(options)) or { return fail(.render_error, err.msg()) }
+	frame.draw_scene(&scene.data, options) or { return fail(.render_error, err.msg()) }
 	return true
 }
 

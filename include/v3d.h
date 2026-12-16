@@ -116,6 +116,21 @@ bool v3d_scene_clear_texture(v3d_scene *scene, uint32_t id);
 bool v3d_frame_render(v3d_frame *frame, const v3d_scene *scene,
                       const v3d_camera *camera, const v3d_render_options *options);
 
+/* Complete rendering settings. Use the initializer or pass NULL for defaults.
+   Exposure zero is literal here. Drawing alone ignores exposure and bloom. */
+typedef struct v3d_render_options_v2 {
+    float exposure, bloom;
+    bool reflections, bump_mapping, bilinear_textures, fog;
+    bool shadows, depth_prepass, track_triangles;
+} v3d_render_options_v2;
+v3d_render_options_v2 v3d_render_options_v2_default(void);
+bool v3d_frame_render_v2(v3d_frame *frame, const v3d_scene *scene,
+                         const v3d_camera *camera, const v3d_render_options_v2 *options);
+bool v3d_frame_draw_scene_v2(v3d_frame *frame, const v3d_scene *scene,
+                             const v3d_render_options_v2 *options);
+/* Zero-based mesh triangle at a pixel. Requires track_triangles. */
+bool v3d_frame_triangle_at(const v3d_frame *frame, int32_t x, int32_t y, uint32_t *out);
+
 /* Immediate mode. Begin clears the frame. Width and radius are in pixels.
    Additive strokes preserve the previous depth and picking ID. */
 bool v3d_frame_begin(v3d_frame *frame, const v3d_camera *camera, v3d_color background);

@@ -164,3 +164,13 @@ with `v3d_scene_object_id(scene, i)` for indices below
 `v3d_scene_object_count(scene)`. Store IDs across edits because removing an
 object shifts the following indices. The [V helpers](rendering.md#managing-scene-objects)
 use the same ID and ordering rules.
+
+## Full render options
+
+Start with `v3d_render_options_v2_default()` and pass the result by address to
+`v3d_frame_render_v2` or `v3d_frame_draw_scene_v2`. Both accept `NULL` for the
+V `RenderOptions{}` defaults. Reflections, bump mapping, bilinear filtering
+and fog are enabled. Shadows, depth prepass and triangle tracking are disabled.
+Set `track_triangles` to query a zero-based mesh index with `v3d_frame_triangle_at`.
+Exposure defaults to one. Zero gives black in a full render. When drawing
+between begin and finish, finish supplies exposure and bloom.
