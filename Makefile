@@ -171,3 +171,16 @@ play-promo: build/promo
 build/promo: $(SOURCES) $(STIV_SOURCES) $(wildcard examples/promo/*.v lib/v3d/font/*.v lib/v3d/image/*.v) font/alias.v image/alias.v stiv/alias.v
 	@mkdir -p build
 	$(V) $(VFLAGS) -o $@ examples/promo
+
+.PHONY: r2ai play-r2ai check-r2ai
+check-r2ai:
+	$(V) test examples/r2ai
+
+r2ai: build/r2ai
+
+play-r2ai: build/r2ai
+	./build/r2ai
+
+build/r2ai: $(SOURCES) $(STIV_SOURCES) $(wildcard examples/r2ai/*.v lib/v3d/image/*.v) image/alias.v stiv/alias.v
+	@mkdir -p build
+	$(V) $(VFLAGS) -o $@ examples/r2ai

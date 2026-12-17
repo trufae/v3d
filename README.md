@@ -11,6 +11,7 @@ Run `make shared` to build the [C API](doc/c-api.md) in `build/`. Run
 
 - [Build and run the examples](doc/examples.md)
 - [Play the STIV promo in your terminal](examples/promo/README.md) with `make play-promo`
+- [Spin the r2ai logo in 3D](examples/r2ai/README.md) with `make play-r2ai`
 - [Render a scene and attach a frontend](doc/rendering.md)
 - [Measure rendering performance](doc/rendering.md#rendering-benchmark) with `make bench`
 - [Materials and reflections](doc/materials.md)
