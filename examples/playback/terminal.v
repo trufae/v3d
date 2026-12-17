@@ -1,4 +1,4 @@
-module main
+module playback
 
 import examples.stivsettings
 import examples.termkeys
@@ -7,7 +7,20 @@ import os
 import term
 import term.ui as tui
 import time
+import v3d
 import v3d.stiv
+
+pub interface Movie {
+	frame v3d.Frame
+mut:
+	render(index int)
+}
+
+// Movies with small text can draw it directly in terminal cells.
+interface Captioned {
+mut:
+	render_terminal(index int, area stiv.Viewport) []stiv.Text
+}
 
 // Keep a 16:9 raster independent of the window so resize preserves the shot
 // and its cached textures. Only the terminal cell grid needs to change.
@@ -16,14 +29,14 @@ const preview_height = 180
 
 struct PlayOptions {
 mut:
-	mode  stiv.Mode = .blocks
+	mode  stiv.Mode
 	depth stiv.ColorDepth
 	still bool
 	index int
 }
 
-fn play_options(args []string, interactive bool) !PlayOptions {
-	mut opts := PlayOptions{ still: !interactive }
+fn (c Config) play_options(args []string, interactive bool) !PlayOptions {
+	mut opts := PlayOptions{ mode: c.mode, index: c.poster, still: !interactive }
 	mut name := ''
 	mut number := ''
 	mut i := if args.len > 0 && args[0] == 'stiv' { 1 } else { 0 }
@@ -47,7 +60,7 @@ fn play_options(args []string, interactive bool) !PlayOptions {
 			}
 		}
 	}
-	if number != '' { opts.index = index_of(number, frames - 1)! }
+	if number != '' { opts.index = index_of(number, c.frames - 1)! }
 	if name != '' {
 		opts.mode = stivsettings.modes[name] or {
 			return error('Unknown mode "${name}". Choose ${stivsettings.modes.keys().join(', ')}.')
@@ -58,16 +71,17 @@ fn play_options(args []string, interactive bool) !PlayOptions {
 	return opts
 }
 
-fn play(args []string) ! {
-	opts := play_options(args, os.is_atty(0) > 0 && os.is_atty(1) > 0 && os.getenv('TERM') != 'dumb')!
+fn play(movie Movie, config Config, opts PlayOptions) ! {
 	mut viewer := &Player{
-		movie:    movie(preview_width, preview_height)!
+		title:    config.title
+		clock:    Playback{ frames: config.frames }
+		movie:    movie
 		settings: stivsettings.from_mode(opts.mode, opts.depth)
 	}
 	columns, rows := term.get_terminal_size()
 	if opts.still {
 		area := preview_area(columns, rows)!
-		print(viewer.movie.terminal_frame(opts, area)!)
+		print(snapshot(mut viewer.movie, opts.index, area, opts.mode, opts.depth)!)
 		return
 	}
 	viewer.terminal = tui.init(
@@ -92,6 +106,7 @@ fn preview_area(columns int, rows int) !stiv.Viewport {
 }
 
 struct Playback {
+	frames int
 mut:
 	started u64
 	offset  int
@@ -101,8 +116,8 @@ mut:
 // Use the clock as the source of truth even if a slow terminal drops frames.
 fn (p &Playback) index(now u64) int {
 	if p.paused { return p.offset }
-	elapsed := (now - p.started) % (u64(time.second) * frames / fps)
-	return (p.offset + int(elapsed * fps / u64(time.second))) % frames
+	elapsed := (now - p.started) % (u64(time.second) * p.frames / fps)
+	return (p.offset + int(elapsed * fps / u64(time.second))) % p.frames
 }
 
 // Sleep to an absolute frame boundary, compensating for time spent rendering
@@ -119,7 +134,7 @@ fn (mut p Playback) control(code tui.KeyCode, now u64) {
 	match code {
 		.space { p.paused = !p.paused }
 		.left { index = math.max(0, index - fps) }
-		.right { index = math.min(frames - 1, index + fps) }
+		.right { index = math.min(p.frames - 1, index + fps) }
 		.r {
 			index = 0
 			p.paused = false
@@ -130,6 +145,7 @@ fn (mut p Playback) control(code tui.KeyCode, now u64) {
 }
 
 struct Player {
+	title string
 mut:
 	terminal      &tui.Context = unsafe { nil }
 	keys          termkeys.Keys
@@ -198,9 +214,10 @@ fn (mut v Player) draw() ! {
 		v.screen.invalidate()
 	}
 	area := preview_area(columns, rows)!
-	v.movie.render(index)
+	text := render_terminal(mut v.movie, index, area)
 	patch := v.screen.update_frame(v.movie.frame, area, v.settings.mode(),
 		color_depth: v.settings.color_depth()
+		text:        text
 	)!
 	v.terminal.write('\x1b[?2026h')
 	if resized { v.terminal.write('\x1b[2J') }
@@ -210,8 +227,8 @@ fn (mut v Player) draw() ! {
 		v.terminal.write('\x1b[K')
 		if !v.hide_controls {
 			action := if v.clock.paused { 'play' } else { 'pause' }
-			title := if columns > 90 { 'r2ai  ' } else { '' }
-			line := '${title}0:${index / fps:02}/0:08  Q quit  M mode [${v.settings.mode_name()}]  Space ${action}  <- -> seek  R restart  H hide'
+			title := if columns > 90 { '${v.title}  ' } else { '' }
+			line := '${title}0:${index / fps:02}/0:${v.clock.frames / fps:02}  Q quit  M mode [${v.settings.mode_name()}]  Space ${action}  <- -> seek  R restart  H hide'
 			v.terminal.set_cursor_position(1 + math.max(0, (columns - line.len) / 2), rows)
 			v.terminal.write(line[..math.min(columns - 1, line.len)])
 		}
@@ -221,11 +238,20 @@ fn (mut v Player) draw() ! {
 	v.last = index
 }
 
-fn (mut p Movie) terminal_frame(opts PlayOptions, area stiv.Viewport) !string {
-	p.render(opts.index)
-	scale := opts.mode.cell_width()
+fn render_terminal(mut p Movie, index int, area stiv.Viewport) []stiv.Text {
+	if mut p is Captioned {
+		return p.render_terminal(index, area)
+	}
+	p.render(index)
+	return []
+}
+
+pub fn snapshot(mut p Movie, index int, area stiv.Viewport, mode stiv.Mode, depth stiv.ColorDepth) !string {
+	text := render_terminal(mut p, index, area)
+	scale := mode.cell_width()
 	return stiv.render_scaled(p.frame.rgb(), p.frame.width, p.frame.height, area.columns * scale,
-		area.rows * scale * 2, opts.mode,
-		color_depth: opts.depth
+		area.rows * scale * 2, mode,
+		color_depth: depth
+		text:        text
 	)
 }

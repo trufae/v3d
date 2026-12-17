@@ -71,33 +71,13 @@ fn extrude(path []v3d.Vec3, bevel f32) ![]v3d.Triangle {
 		b := z.cross(path[(i + 1) % path.len] - p).normalized()
 		inset << p + (a + b).scale(bevel / (1 + a.dot(b)))
 	}
-	// Clip ears from the concave letter. All contours wind counterclockwise.
-	mut ring := inset.clone()
-	for ring.len >= 3 {
-		mut found := false
-		for i, b in ring {
-			a, c := ring[(i + ring.len - 1) % ring.len], ring[(i + 1) % ring.len]
-			if (b - a).cross(c - a).z <= 0 { continue }
-			mut clear := true
-			for p in ring {
-				if p == a || p == b || p == c { continue }
-				if (b - a).cross(p - a).z >= 0 && (c - b).cross(p - b).z >= 0 && (a - c).cross(p - c).z >= 0 {
-					clear = false
-					break
-				}
-			}
-			if !clear { continue }
-			h := z.scale(depth)
-			tris << v3d.Triangle{vertex(a + h, z), vertex(b + h, z), vertex(c + h, z)}
-			back := z.scale(-1)
-			tris << v3d.Triangle{vertex(c - h, back), vertex(b - h, back), vertex(a - h, back)}
-			ring.delete(i)
-			found = true
-			break
-		}
-		if !found { return error('Invalid logo contour') }
-	}
 	h := z.scale(depth)
+	back := z.scale(-1)
+	for t in v3d.triangulate(inset.map(v3d.Vertex{ position: it }))! {
+		a, b, c := t.a.position, t.b.position, t.c.position
+		tris << v3d.Triangle{vertex(a + h, z), vertex(b + h, z), vertex(c + h, z)}
+		tris << v3d.Triangle{vertex(c - h, back), vertex(b - h, back), vertex(a - h, back)}
+	}
 	k := z.scale(depth - bevel)
 	for i, a in path {
 		j := (i + 1) % path.len

@@ -13,6 +13,7 @@ VTK_DIR ?= $(if $(wildcard vtk/v.mod),vtk,../vtk)
 SOURCES = $(wildcard lib/v3d/*.v examples/demo/*.v) v3d/alias.v v.mod Makefile
 RENDER_SOURCES = $(SOURCES) $(wildcard examples/render/*.v)
 STIV_SOURCES = $(wildcard lib/v3d/stiv/*.v examples/termkeys/*.v examples/stivsettings/*.v)
+PLAYBACK_SOURCES = $(wildcard lib/v3d/*.v lib/v3d/image/*.v examples/playback/*.v) $(STIV_SOURCES) v3d/alias.v image/alias.v stiv/alias.v v.mod Makefile
 FLIGHT_SOURCES = $(wildcard lib/v3d/*.v examples/flight/*.v) $(STIV_SOURCES) v3d/alias.v v.mod Makefile
 FLIGHT_SDL_SOURCES = $(FLIGHT_SOURCES) $(wildcard lib/v3d/sdl/*.v)
 VTK_FLIGHT_SOURCES = $(FLIGHT_SOURCES) $(wildcard app/vtkcolor/*.v)
@@ -73,7 +74,7 @@ build/v3d-bench: $(wildcard lib/v3d/*.v examples/benchmark/*.v) v3d/alias.v v.mo
 	$(V) $(VFLAGS) -o $@ examples/benchmark
 
 check:
-	$(V) test tests lib/v3d/*_test.v examples/benchmark examples/flight examples/native lib/v3d/font lib/v3d/image lib/v3d/stiv
+	$(V) test tests lib/v3d/*_test.v examples/benchmark examples/flight examples/native examples/playback examples/r2ai lib/v3d/font lib/v3d/image lib/v3d/stiv
 
 native: build/native
 	./build/native
@@ -159,28 +160,22 @@ build/demo.ppm: build/ppm
 
 ppm: build/demo.ppm
 
-.PHONY: promo play-promo check-promo
-check-promo:
-	$(V) test examples/promo
+.PHONY: promo play-promo check-promo r2ai play-r2ai check-r2ai
+check-promo check-r2ai:
+	$(V) test examples/playback examples/$(@:check-%=%)
 
 promo: build/promo
 
 play-promo: build/promo
 	./build/promo
 
-build/promo: $(SOURCES) $(STIV_SOURCES) $(wildcard examples/promo/*.v lib/v3d/font/*.v lib/v3d/image/*.v) font/alias.v image/alias.v stiv/alias.v
-	@mkdir -p build
-	$(V) $(VFLAGS) -o $@ examples/promo
-
-.PHONY: r2ai play-r2ai check-r2ai
-check-r2ai:
-	$(V) test examples/r2ai
-
 r2ai: build/r2ai
 
 play-r2ai: build/r2ai
 	./build/r2ai
 
-build/r2ai: $(SOURCES) $(STIV_SOURCES) $(wildcard examples/r2ai/*.v lib/v3d/image/*.v) image/alias.v stiv/alias.v
+build/promo: $(wildcard examples/promo/*.v lib/v3d/font/*.v) font/alias.v
+build/r2ai: $(wildcard examples/r2ai/*.v)
+build/promo build/r2ai: $(PLAYBACK_SOURCES)
 	@mkdir -p build
-	$(V) $(VFLAGS) -o $@ examples/r2ai
+	$(V) $(VFLAGS) -o $@ examples/$(@F)

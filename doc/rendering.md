@@ -304,6 +304,12 @@ Padding is preserved. Neither method retains the destination.
 
 ## Mesh editing
 
+Use `v3d.triangulate(vertices)!` to split a simple planar polygon into
+triangles. Supply the vertices in order around the outline, omitting the
+repeated closing vertex. The result preserves winding, UVs and vertex
+normals. Missing normals come from the face. The [r2ai logo](../examples/r2ai/logo.v)
+uses this for the concave outline of the letter.
+
 Use `mesh.with_normals(false)` for flat faces or pass true to average
 area-weighted normals at identical positions, including UV seams.
 `reversed_winding()` flips faces and normals. `merge_meshes([a, b])`
