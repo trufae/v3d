@@ -93,8 +93,11 @@ make render BACKEND=image
 ```sh
 make render BACKEND=stiv
 ./build/stiv
+./build/stiv --stereo
 ./build/stiv mono 1.1
 ```
+
+Press **V** to toggle side-by-side stereo, or start with `--stereo`. The left eye is on the left and the right eye is on the right. Both views use the same animation pose and keep the gallery's aspect ratio. For a still pair, run `./build/stiv --stereo --once`.
 
 The interactive viewer starts with animation running and fits the scene to the terminal as you resize it. The footer shows the measured render FPS. Hold **W/S** to move, **A/D** to turn, **Q/E** to strafe, and **N/P** to change altitude. Use **K/J** to look up/down, or use the arrow keys. **Space** jumps, **T** toggles animation, and **Escape** quits.
 

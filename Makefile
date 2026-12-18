@@ -96,7 +96,7 @@ build/v3d-bench: $(wildcard lib/v3d/*.v examples/benchmark/*.v) v3d/alias.v v.mo
 
 check: $(VIT_SOURCES)
 	$(V) -d v3d_stiv -check examples/render
-	$(V) test tests lib/v3d/*_test.v examples/benchmark examples/flight examples/native examples/playback examples/r2ai lib/v3d/font lib/v3d/image
+	$(V) test tests lib/v3d/*_test.v examples/benchmark examples/flight examples/native examples/playback examples/r2ai examples/render lib/v3d/font lib/v3d/image
 
 native: build/native
 	./build/native

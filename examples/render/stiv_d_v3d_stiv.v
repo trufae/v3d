@@ -10,8 +10,9 @@ import time
 import v3d
 import vit
 
-const stiv_controls = 'Space jump  T animate  , options  Esc quit  W/S move  Arrows look'
+const stiv_controls = 'Space jump  T animate  V stereo  , menu  Esc quit  W/S move  Arrows look'
 const stiv_input_wait = 10 * time.millisecond
+const stiv_eye_offset = f32(0.1)
 
 struct StivViewer {
 mut:
@@ -25,6 +26,7 @@ mut:
 	jump            demo.CameraJump
 	clip_time       f64
 	playing         bool = true
+	stereo          bool
 	dirty           bool = true
 	menu_open       bool
 	layout_dirty    bool
@@ -37,15 +39,20 @@ mut:
 	rows            int
 }
 
-fn run_stiv_viewer(mode vit.Mode, depth vit.ColorDepth, seconds f64) ! {
+fn new_stiv_viewer(mode vit.Mode, depth vit.ColorDepth, seconds f64, stereo bool) !&StivViewer {
 	mut viewer := &StivViewer{
 		settings:  stivsettings.from_mode(mode, depth)
 		scene:     demo.scene()!
 		camera:    demo.camera()
 		clip_time: seconds
+		stereo:    stereo
 		clock:     time.new_stopwatch()
 	}
 	viewer.scene.animate(seconds)
+	return viewer
+}
+
+fn (mut viewer StivViewer) run() ! {
 	viewer.terminal = tui.init(
 		user_data:        viewer
 		init_fn:          stiv_init
@@ -69,7 +76,8 @@ fn (mut viewer StivViewer) key_down(code tui.KeyCode, now u64) {
 		}
 		return
 	}
-	if code !in [.comma, .escape, .space, .t, ._0, ._1, ._2, ._3, ._4, ._5, ._6, ._7, ._8, ._9]
+	if code !in [.comma, .escape, .space, .t, .v, ._0, ._1, ._2, ._3, ._4, ._5, ._6, ._7, ._8,
+		._9]
 		|| !viewer.input.down(code, now) {
 		return
 	}
@@ -103,6 +111,9 @@ fn (mut viewer StivViewer) key_down(code tui.KeyCode, now u64) {
 	} else if code == .t {
 		viewer.playing = !viewer.playing
 		viewer.clock.restart()
+	} else if code == .v {
+		viewer.stereo = !viewer.stereo
+		viewer.layout_dirty = true
 	}
 }
 
@@ -170,24 +181,18 @@ fn (mut viewer StivViewer) draw() ! {
 		viewer.dirty = true
 	}
 	footer_rows := if viewer.menu_open { stivsettings.menu_rows } else { 1 }
-	raster_scale := viewer.settings.scale()
 	has_scene := rows > footer_rows
 	render_frame := has_scene && viewer.dirty
 	mut patch := ''
 	if render_frame {
-		mode := viewer.settings.mode()
-		width, height := stiv_frame_size(columns, rows - footer_rows, mode)
-		raster_width := math.max(1, width * raster_scale / 100)
-		raster_height := math.max(1, height * raster_scale / 100)
-		viewer.frame.resize(raster_width, raster_height)!
-		viewer.frame.render_with_options(&viewer.scene, viewer.camera, viewer.settings.options)!
+		width, height := viewer.render(columns, rows - footer_rows)!
 		if viewer.fps_since == 0 {
 			viewer.fps_since = now
 		} else {
 			viewer.rendered_frames++
 		}
-		patch = viewer.screen.update(viewer.frame.rgb(), raster_width, raster_height, width,
-			height, mode,
+		patch = viewer.screen.update(viewer.frame.rgb(), viewer.frame.width, viewer.frame.height,
+			width, height, viewer.settings.mode(),
 			color_depth: viewer.settings.color_depth()
 		)!
 	}
@@ -245,10 +250,33 @@ fn (mut viewer StivViewer) write_line(row int, text string) {
 	viewer.terminal.write('\x1b[K')
 }
 
-fn stiv_frame_size(columns int, rows int, mode vit.Mode) (int, int) {
+fn (mut viewer StivViewer) render(columns int, rows int) !(int, int) {
+	// Fit and scale one view at a time so both eyes get whole cells and equal rasters.
+	views := if viewer.stereo && columns >= 3 { 2 } else { 1 }
+	width, height := stiv_view_size((columns - 1) / views, rows, viewer.settings.mode())
+	scale := viewer.settings.scale()
+	w := math.max(1, width * scale / 100)
+	h := math.max(1, height * scale / 100)
+	viewer.frame.resize(views * w, h)!
+	options := viewer.settings.options
+	if views == 1 {
+		viewer.frame.render(&viewer.scene, viewer.camera, options)!
+	} else {
+		viewer.frame.begin(viewer.camera, viewer.scene.background)!
+		for i, offset in [-stiv_eye_offset, stiv_eye_offset] {
+			mut eye := viewer.camera
+			eye.move_local(v3d.vec3(offset, 0, 0))
+			viewer.frame.draw_view(&viewer.scene, eye, options, v3d.PixelRect{i * w, 0, w, h}, none)!
+		}
+		viewer.frame.finish(options.post_process)
+	}
+	return views * width, height
+}
+
+fn stiv_view_size(columns int, rows int, mode vit.Mode) (int, int) {
 	cell_width := mode.cell_width()
 	cell_height := cell_width * 2
-	width_limit := math.min(demo_width, math.max(1, columns - 1)) * cell_width
+	width_limit := math.min(demo_width, math.max(1, columns)) * cell_width
 	height_limit := math.min(demo_height, math.max(1, rows)) * cell_height
 	width := math.min(demo_width, math.min(width_limit, height_limit * demo_width / demo_height))
 	return width, math.max(1, width * demo_height / demo_width)
