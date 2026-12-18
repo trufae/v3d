@@ -8,7 +8,7 @@ import term
 import term.ui as tui
 import time
 import v3d
-import v3d.stiv
+import vit
 
 const stiv_controls = 'Space jump  T animate  , options  Esc quit  W/S move  Arrows look'
 const stiv_input_wait = 10 * time.millisecond
@@ -18,7 +18,7 @@ mut:
 	terminal        &tui.Context = unsafe { nil }
 	settings        stivsettings.Settings
 	frame           v3d.Frame
-	screen          stiv.Screen
+	screen          vit.Screen
 	input           termkeys.Keys
 	scene           v3d.Scene
 	camera          v3d.Camera
@@ -37,7 +37,7 @@ mut:
 	rows            int
 }
 
-fn run_stiv_viewer(mode stiv.Mode, depth stiv.ColorDepth, seconds f64) ! {
+fn run_stiv_viewer(mode vit.Mode, depth vit.ColorDepth, seconds f64) ! {
 	mut viewer := &StivViewer{
 		settings:  stivsettings.from_mode(mode, depth)
 		scene:     demo.scene()!
@@ -245,7 +245,7 @@ fn (mut viewer StivViewer) write_line(row int, text string) {
 	viewer.terminal.write('\x1b[K')
 }
 
-fn stiv_frame_size(columns int, rows int, mode stiv.Mode) (int, int) {
+fn stiv_frame_size(columns int, rows int, mode vit.Mode) (int, int) {
 	cell_width := mode.cell_width()
 	cell_height := cell_width * 2
 	width_limit := math.min(demo_width, math.max(1, columns - 1)) * cell_width

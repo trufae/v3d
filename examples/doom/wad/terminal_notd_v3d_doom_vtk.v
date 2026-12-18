@@ -5,7 +5,7 @@ import math
 import term
 import term.ui as tui
 import time
-import v3d.stiv
+import vit
 
 // Two rows above the viewport hold the HUD and the controls.
 const hud_rows = 2
@@ -15,10 +15,10 @@ struct TerminalViewer {
 mut:
 	renderer   DoomRenderer
 	terminal   &tui.Context = unsafe { nil }
-	screen     stiv.Screen
-	mode       stiv.Mode       = .blocks
-	depth      stiv.ColorDepth = .truecolor
-	modes      []stiv.Mode     = [.blocks, .braille, .ascii_background]
+	screen     vit.Screen
+	mode       vit.Mode       = .blocks
+	depth      vit.ColorDepth = .truecolor
+	modes      []vit.Mode     = [.blocks, .braille, .ascii_background]
 	mode_index int
 	input      DoomInput
 	keys       termkeys.Keys

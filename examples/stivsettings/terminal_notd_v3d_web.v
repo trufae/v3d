@@ -2,18 +2,18 @@ module stivsettings
 
 import math
 import time
-import v3d.stiv
+import vit
 
 // Use the same command-line names in every STIV viewer.
 pub const modes = {
-	'braille':     stiv.Mode.braille
-	'fg':          stiv.Mode.braille_foreground
-	'mono':        stiv.Mode.braille_mono
-	'ascii':       stiv.Mode.ascii
-	'ascii-color': stiv.Mode.ascii_color
-	'ascii-bg':    stiv.Mode.ascii_background
-	'blocks':      stiv.Mode.blocks
-	'gray-blocks': stiv.Mode.blocks_gray
+	'braille':     vit.Mode.braille
+	'fg':          vit.Mode.braille_foreground
+	'mono':        vit.Mode.braille_mono
+	'ascii':       vit.Mode.ascii
+	'ascii-color': vit.Mode.ascii_color
+	'ascii-bg':    vit.Mode.ascii_background
+	'blocks':      vit.Mode.blocks
+	'gray-blocks': vit.Mode.blocks_gray
 }
 
 pub fn (settings &Settings) mode_name() string {
@@ -24,7 +24,7 @@ pub fn (settings &Settings) mode_name() string {
 	return mode.str()
 }
 
-pub fn from_mode(mode stiv.Mode, depth stiv.ColorDepth) Settings {
+pub fn from_mode(mode vit.Mode, depth vit.ColorDepth) Settings {
 	color := if mode in [.braille_mono, .ascii] {
 		TerminalColor.monochrome
 	} else if depth == .ansi256 {
@@ -44,7 +44,7 @@ pub fn from_mode(mode stiv.Mode, depth stiv.ColorDepth) Settings {
 	}
 }
 
-pub fn (settings &Settings) mode() stiv.Mode {
+pub fn (settings &Settings) mode() vit.Mode {
 	if settings.glyphs == .blocks {
 		return if settings.gray_blocks { .blocks_gray } else { .blocks }
 	}
@@ -57,7 +57,7 @@ pub fn (settings &Settings) mode() stiv.Mode {
 	return if settings.background_color { .braille } else { .braille_foreground }
 }
 
-pub fn (settings &Settings) color_depth() stiv.ColorDepth {
+pub fn (settings &Settings) color_depth() vit.ColorDepth {
 	return if settings.color == .ansi256 { .ansi256 } else { .truecolor }
 }
 

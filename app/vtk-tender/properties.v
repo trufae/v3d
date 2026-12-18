@@ -5,7 +5,7 @@ import math
 import os
 import strconv
 import v3d
-import v3d.stiv
+import vit
 
 $if vtk_tender_shared ? {
 	import vtkshared as vtk
@@ -188,7 +188,7 @@ fn (mut e Editor) edit_render(action Action, mut app vtk.App) {
 		.color_depth {
 			choice := app.list_choice_for(owner, 'Viewport Color Depth', color_depth_labels,
 				int(settings.color_depth))
-			settings.color_depth = stiv.ColorDepth.from(choice) or { return }
+			settings.color_depth = vit.ColorDepth.from(choice) or { return }
 		}
 		else { return }
 	}

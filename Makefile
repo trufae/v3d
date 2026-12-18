@@ -12,7 +12,9 @@ SYSROOT ?=
 VTK_DIR ?= $(if $(wildcard vtk/v.mod),vtk,../vtk)
 SOURCES = $(wildcard lib/v3d/*.v examples/demo/*.v) v3d/alias.v v.mod Makefile
 RENDER_SOURCES = $(SOURCES) $(wildcard examples/render/*.v)
-STIV_SOURCES = $(wildcard lib/v3d/stiv/*.v examples/termkeys/*.v examples/stivsettings/*.v)
+VIT_DIR ?= $(firstword $(wildcard vit ../vit $(HOME)/.vmodules/vit) ../vit)
+VIT_SOURCES = $(wildcard $(VIT_DIR)/*.v $(VIT_DIR)/v.mod)
+STIV_SOURCES = $(VIT_SOURCES) $(wildcard lib/v3d/stiv/*.v examples/termkeys/*.v examples/stivsettings/*.v)
 PLAYBACK_SOURCES = $(wildcard lib/v3d/*.v lib/v3d/image/*.v examples/playback/*.v) $(STIV_SOURCES) v3d/alias.v image/alias.v stiv/alias.v v.mod Makefile
 FLIGHT_SOURCES = $(wildcard lib/v3d/*.v examples/flight/*.v) $(STIV_SOURCES) v3d/alias.v v.mod Makefile
 FLIGHT_SDL_SOURCES = $(FLIGHT_SOURCES) $(wildcard lib/v3d/sdl/*.v)
@@ -74,7 +76,8 @@ build/v3d-bench: $(wildcard lib/v3d/*.v examples/benchmark/*.v) v3d/alias.v v.mo
 	$(V) $(VFLAGS) -o $@ examples/benchmark
 
 check:
-	$(V) test tests lib/v3d/*_test.v examples/benchmark examples/flight examples/native examples/playback examples/r2ai lib/v3d/font lib/v3d/image lib/v3d/stiv
+	$(V) -d v3d_stiv -check examples/render
+	$(V) test tests lib/v3d/*_test.v examples/benchmark examples/flight examples/native examples/playback examples/r2ai lib/v3d/font lib/v3d/image
 
 native: build/native
 	./build/native

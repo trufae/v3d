@@ -8,7 +8,7 @@ import strings
 import term
 import term.ui as tui
 import time
-import v3d.stiv
+import vit
 
 const terminal_settings_keys = [tui.KeyCode._1, ._2, ._3, ._4, ._5, ._7, ._8, ._9, ._0]
 const terminal_controls = 'S/J climb  W/K dive  A/D turn  H/L bank  F/P fire  +/- speed  Space boost  , graphics  Q quit'
@@ -17,7 +17,7 @@ struct TerminalFlight {
 mut:
 	game      &Flight
 	terminal  &tui.Context = unsafe { nil }
-	screen    stiv.Screen
+	screen    vit.Screen
 	columns   int
 	rows      int
 	selection int
@@ -173,7 +173,7 @@ fn (flight &Flight) terminal_scene_rows(total_rows int) int {
 	return math.min(math.max(total_rows - footer - 1, 0), 100)
 }
 
-fn (mut flight Flight) render_terminal_scene(columns int, rows int, mode stiv.Mode, now u64) !(int, int) {
+fn (mut flight Flight) render_terminal_scene(columns int, rows int, mode vit.Mode, now u64) !(int, int) {
 	cell_width := mode.cell_width()
 	width, height := columns * cell_width, rows * cell_width * 2
 	cap := math.max(1.0, math.max(f64(width) / 320, f64(height) / 200))
@@ -248,25 +248,25 @@ fn (mut flight TerminalFlight) write_minimap() {
 	}
 }
 
-fn (flight &Flight) minimap_cells(mode stiv.Mode) []stiv.RasterCell {
+fn (flight &Flight) minimap_cells(mode vit.Mode) []vit.RasterCell {
 	background := mode in [.braille, .ascii_background, .blocks]
-	mut cells := []stiv.RasterCell{cap: minimap_width * minimap_height}
+	mut cells := []vit.RasterCell{cap: minimap_width * minimap_height}
 	for i, glyph in flight.minimap() {
 		if glyph != ` ` {
 			cells << if background {
-				stiv.RasterCell{ glyph: rune(glyph), fg: u32(0xecf6ff), bg: u32(0x182634) }
+				vit.RasterCell{ glyph: rune(glyph), fg: u32(0xecf6ff), bg: u32(0x182634) }
 			} else {
-				stiv.RasterCell{ glyph: rune(glyph) }
+				vit.RasterCell{ glyph: rune(glyph) }
 			}
 			continue
 		}
 		tile := flight.minimap_tile(f32(i % minimap_width), f32(i / minimap_width))
 		cells << match mode {
-			.braille, .ascii_background, .blocks { stiv.RasterCell{ glyph: ` `, bg: tile.rgb } }
+			.braille, .ascii_background, .blocks { vit.RasterCell{ glyph: ` `, bg: tile.rgb } }
 			.braille_foreground, .ascii_color {
-				stiv.RasterCell{ glyph: rune(tile.glyph), fg: tile.rgb }
+				vit.RasterCell{ glyph: rune(tile.glyph), fg: tile.rgb }
 			}
-			.ascii, .braille_mono, .blocks_gray { stiv.RasterCell{ glyph: rune(tile.glyph) } }
+			.ascii, .braille_mono, .blocks_gray { vit.RasterCell{ glyph: rune(tile.glyph) } }
 		}
 	}
 	return cells

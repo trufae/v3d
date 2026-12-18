@@ -5,4 +5,5 @@ Module {
 	version: '0.1.0'
 	license: 'MIT'
 	author: 'pancake'
+	dependencies: ['https://github.com/trufae/vit']
 }

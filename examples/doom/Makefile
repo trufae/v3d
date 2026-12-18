@@ -18,7 +18,8 @@ VTK_DIR ?= $(if $(wildcard $(ROOT)/vtk/v.mod),$(ROOT)/vtk,$(ROOT)/../vtk)
 SOURCES := $(wildcard *.v $(ROOT)/lib/v3d/*.v $(ROOT)/lib/v3d/image/*.v) \
 	$(ROOT)/v3d/alias.v $(ROOT)/v.mod Makefile
 WINDOW_SOURCES := $(wildcard $(ROOT)/lib/v3d/ggframe/*.v)
-TERMINAL_SOURCES := $(wildcard $(ROOT)/lib/v3d/stiv/*.v $(ROOT)/examples/termkeys/*.v)
+VIT_DIR ?= $(firstword $(wildcard $(ROOT)/vit $(ROOT)/../vit $(HOME)/.vmodules/vit) $(ROOT)/../vit)
+TERMINAL_SOURCES := $(wildcard $(VIT_DIR)/*.v $(VIT_DIR)/v.mod $(ROOT)/examples/termkeys/*.v)
 
 ANSI_REV := a4db9215283af4ed5587f24b89cb6cd5480e0c7a
 ANSI_ROOT := ansi-doom-$(ANSI_REV)

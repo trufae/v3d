@@ -6,7 +6,7 @@ import os
 import strconv
 import v3d
 import v3d.image
-import v3d.stiv
+import vit
 
 pub const fps = 30
 
@@ -15,7 +15,7 @@ pub struct Config {
 pub:
 	title  string
 	frames int
-	mode   stiv.Mode = .blocks
+	mode   vit.Mode = .blocks
 	poster int
 }
 

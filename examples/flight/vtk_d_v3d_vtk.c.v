@@ -6,7 +6,7 @@ import os
 import term.ui as tui
 import time
 import v.vmod
-import v3d.stiv
+import vit
 
 #include "vtk.h"
 
@@ -99,8 +99,8 @@ mut:
 	selection int
 	columns   int
 	rows      int
-	mode      stiv.Mode
-	cells     []stiv.RasterCell
+	mode      vit.Mode
+	cells     []vit.RasterCell
 	dirty     bool = true
 	failure   string
 }
@@ -227,11 +227,11 @@ fn vtk_flight_paint(canvas &C.vtk_control, screen &C.vtk_screen, data voidptr) {
 	}
 }
 
-fn (mut flight VtkFlight) refresh(columns int, rows int, mode stiv.Mode, now u64) ! {
+fn (mut flight VtkFlight) refresh(columns int, rows int, mode vit.Mode, now u64) ! {
 	if !flight.game.menu_open { flight.game.advance(now) }
 	if rows > 0 {
 		width, height := flight.game.render_terminal_scene(columns, rows, mode, now)!
-		flight.cells = stiv.raster_cells_scaled(flight.game.pixels, flight.game.frame.width,
+		flight.cells = vit.raster_cells_scaled(flight.game.pixels, flight.game.frame.width,
 			flight.game.frame.height, width, height, mode)!
 	} else {
 		flight.cells = []
@@ -240,7 +240,7 @@ fn (mut flight VtkFlight) refresh(columns int, rows int, mode stiv.Mode, now u64
 	flight.dirty = false
 }
 
-fn vtk_flight_put(screen &C.vtk_screen, x i32, y i32, cell stiv.RasterCell, depth stiv.ColorDepth) {
+fn vtk_flight_put(screen &C.vtk_screen, x i32, y i32, cell vit.RasterCell, depth vit.ColorDepth) {
 	fg := if color := cell.fg { vtkcolor.encode(color, depth) } else { 15 }
 	bg := if color := cell.bg { vtkcolor.encode(color, depth) } else { 0 }
 	C.vtk_screen_put(screen, x, y, u32(cell.glyph), i32(fg), i32(bg), 0)

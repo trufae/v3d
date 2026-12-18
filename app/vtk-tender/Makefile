@@ -6,9 +6,10 @@ VTK_DIR ?= $(if $(wildcard vtk/v.mod),vtk,../../../vtk)
 TARGET = ../../build/standalone/vtk-tender$(VTK_EXE_EXT)
 CFABRIC_TARGET = ../../build/standalone/vtk-tender-cfabric$(VTK_EXE_EXT)
 SHARED_TARGET = ../../build/vtk-tender$(VTK_EXE_EXT)
-MODULES = $(abspath $(VTK_DIR)/..)|@vlib
-SHARED_MODULES = $(CURDIR)/shared|@vlib
-SOURCES = $(wildcard *.v ../vtkcolor/*.v ../../lib/v3d/*.v ../../lib/v3d/stiv/*.v) ../../v3d/alias.v ../../v.mod Makefile
+VIT_DIR ?= $(firstword $(wildcard ../../vit ../../../vit $(HOME)/.vmodules/vit) ../../../vit)
+MODULES = $(abspath $(VTK_DIR)/..)|@vlib|@vmodules
+SHARED_MODULES = $(CURDIR)/shared|@vlib|@vmodules
+SOURCES = $(wildcard *.v ../vtkcolor/*.v ../../lib/v3d/*.v $(VIT_DIR)/*.v $(VIT_DIR)/v.mod) ../../v3d/alias.v ../../v.mod Makefile
 SHARED_SOURCES = $(SOURCES) $(wildcard shared/vtkshared/*.v) ../vtk.mk
 VTK_SOURCES = $(wildcard $(VTK_DIR)/lib/*.v $(VTK_DIR)/lib/*.h $(VTK_DIR)/render/*.v) $(VTK_DIR)/v.mod
 
@@ -34,7 +35,7 @@ check: toolkit
 
 cfabric: $(CFABRIC_TARGET)
 
-# Stage both projects under one module root for CFabric's import lookup.
+# Stage the projects under one module root for CFabric's import lookup.
 $(CFABRIC_TARGET): $(SOURCES) $(VTK_SOURCES) | toolkit
 	@mkdir -p "$(@D)"
 	@set -e; \
@@ -42,6 +43,7 @@ $(CFABRIC_TARGET): $(SOURCES) $(VTK_SOURCES) | toolkit
 		trap 'rm -rf "$$stage"' 0; \
 		mkdir -p "$$stage/app/vtk-tender" "$$stage/lib"; \
 		ln -s "$(abspath ../../v.mod)" "$$stage/v.mod"; \
+		ln -s "$(abspath $(VIT_DIR))" "$$stage/vit"; \
 		ln -s "$(abspath ../../v3d)" "$$stage/v3d"; \
 		ln -s "$(abspath ../../lib/v3d)" "$$stage/lib/v3d"; \
 		ln -s "$(abspath ../vtkcolor)" "$$stage/app/vtkcolor"; \

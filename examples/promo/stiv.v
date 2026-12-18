@@ -1,9 +1,9 @@
 module main
 
 import math
-import v3d.stiv
+import vit
 
-fn (mut p Movie) render_terminal(index int, area stiv.Viewport) []stiv.Text {
+fn (mut p Movie) render_terminal(index int, area vit.Viewport) []vit.Text {
 	p.captions.columns, p.captions.rows = area.columns, area.rows
 	p.render(index)
 	return p.captions.lines
@@ -15,7 +15,7 @@ struct TerminalCaptions {
 mut:
 	columns int
 	rows    int
-	lines   []stiv.Text
+	lines   []vit.Text
 }
 
 fn (mut overlay TerminalCaptions) add(text string, t f32, start f32, end f32, c Caption) {
@@ -37,7 +37,7 @@ fn (mut overlay TerminalCaptions) add(text string, t f32, start f32, end f32, c 
 		}
 	}
 	if row >= overlay.rows { return }
-	overlay.lines << stiv.Text{
+	overlay.lines << vit.Text{
 		column:     col + first
 		row:        row
 		text:       ascii[first..last]

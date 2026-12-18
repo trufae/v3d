@@ -3,7 +3,7 @@ module main
 import app.vtkcolor
 import math
 import v3d
-import v3d.stiv
+import vit
 
 $if vtk_tender_shared ? {
 	import vtkshared as vtk
@@ -31,7 +31,7 @@ fn (mode DisplayMode) pixel_width() int {
 	return mode.stiv_mode().cell_width()
 }
 
-fn (mode DisplayMode) stiv_mode() stiv.Mode {
+fn (mode DisplayMode) stiv_mode() vit.Mode {
 	return match mode {
 		.blocks { .blocks }
 		.mono_blocks { .blocks_gray }
@@ -57,24 +57,16 @@ fn (mut e Editor) paint_view(mut screen vtk.Screen, rect vtk.Rect) {
 	defer { screen.restore_clip(clip) }
 	rgb := e.highlighted_raster()
 	cell_mode := if screen.ascii { mode.ascii_fallback() } else { mode }
-	cells := if scale == cell_mode.cell_width() {
-		stiv.raster_cells(rgb, e.frame.width, e.frame.height, cell_mode) or { return }
-	} else {
-		stiv.raster_cells_scaled(rgb, e.frame.width, e.frame.height, rect.w, rect.h * 2,
-			cell_mode) or { return }
-	}
-	for i, cell in cells {
-		fg := if color := cell.fg {
-			vtkcolor.encode(color, settings.color_depth)
-		} else {
-			vtk.bright_white
+	image := vit.raster(rgb, e.frame.width, e.frame.height, .rgb8) or { return }
+	view := image.grid(rect.w, rect.h, cell_mode) or { return }
+	for y in 0 .. rect.h {
+		row := view.row(y) or { continue }
+		for x in 0 .. rect.w {
+			cell := row.cell(x) or { continue }
+			fg := if color := cell.fg { vtkcolor.encode(color, settings.color_depth) } else { vtk.bright_white }
+			bg := if color := cell.bg { vtkcolor.encode(color, settings.color_depth) } else { vtk.black }
+			screen.put(rect.x + x, rect.y + y, cell.glyph, fg, bg, 0)
 		}
-		bg := if color := cell.bg {
-			vtkcolor.encode(color, settings.color_depth)
-		} else {
-			vtk.black
-		}
-		screen.put(rect.x + i % rect.w, rect.y + i / rect.w, cell.glyph, fg, bg, 0)
 	}
 	if rect.w >= 16 {
 		lighting := if e.project.render.unlit { ' / Unlit' } else { '' }

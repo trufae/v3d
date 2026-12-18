@@ -16,7 +16,7 @@ Open **Start → Programs → Graphics → VTK Tender**, or enter `vtk-tender` w
 an optional scene path in **Start → Run...**. For a standalone editor,
 run `r2pm -r vtk-tender`.
 
-Keep the `vtk` checkout next to `v3d` or set `VTK_DIR` to its path. No V package installation is needed. Use a terminal with truecolor, Unicode, and SGR mouse support. Run from the repository root.
+Keep the `vtk` and `vit` checkouts next to `v3d`. Set `VTK_DIR` if VTK is elsewhere. Use a terminal with truecolor, Unicode, and SGR mouse support. Run from the repository root.
 
 ```sh
 make -C app/vtk-tender run

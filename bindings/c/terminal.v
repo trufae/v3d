@@ -1,11 +1,11 @@
 module v3d_c
 
 import v3d
-import v3d.stiv
+import vit
 
 struct CScreen {
 mut:
-	screen stiv.Screen
+	screen vit.Screen
 }
 
 fn owns_screen(p &CScreen) bool {
@@ -35,14 +35,14 @@ fn stiv_invalidate(mut s CScreen) {
 
 fn terminal_text(mut screen CScreen, f &v3d.Frame, columns i32, rows i32, mode i32, ansi256 bool) !string {
 	kind := match mode {
-		0 { stiv.Mode.braille }
-		1 { stiv.Mode.braille_mono }
-		2 { stiv.Mode.ascii }
-		3 { stiv.Mode.braille_foreground }
-		4 { stiv.Mode.ascii_color }
-		5 { stiv.Mode.ascii_background }
-		6 { stiv.Mode.blocks }
-		7 { stiv.Mode.blocks_gray }
+		0 { vit.Mode.braille }
+		1 { vit.Mode.braille_mono }
+		2 { vit.Mode.ascii }
+		3 { vit.Mode.braille_foreground }
+		4 { vit.Mode.ascii_color }
+		5 { vit.Mode.ascii_background }
+		6 { vit.Mode.blocks }
+		7 { vit.Mode.blocks_gray }
 		else { return error('unknown terminal mode') }
 	}
 	scale := kind.cell_width()
@@ -50,11 +50,11 @@ fn terminal_text(mut screen CScreen, f &v3d.Frame, columns i32, rows i32, mode i
 		|| rows > v3d.max_dimension / (2 * scale) {
 		return error('invalid terminal dimensions')
 	}
-	options := stiv.RenderOptions{color_depth: if ansi256 { stiv.ColorDepth.ansi256 } else { .truecolor }}
+	options := vit.RenderOptions{color_depth: if ansi256 { vit.ColorDepth.ansi256 } else { .truecolor }}
 	if isnil(&screen) {
-		return stiv.render_scaled(f.rgb(), f.width, f.height, columns * scale, rows * 2 * scale, kind, options)
+		return vit.render_scaled(f.rgb(), f.width, f.height, columns * scale, rows * 2 * scale, kind, options)
 	}
-	return screen.screen.update_frame(f, stiv.Viewport{columns: columns, rows: rows}, kind, options)
+	return screen.screen.update_viewport(f.rgb(), f.width, f.height, vit.Viewport{columns: columns, rows: rows}, kind, options)
 }
 
 @[export: 'v3d_frame_stiv']

@@ -1,6 +1,8 @@
 # Build and run the examples
 
-Run these commands from the repository root with V 0.5.2.
+Run these commands from the repository root. Terminal examples and tests use
+[V Image Terminal](https://github.com/trufae/vit). Keep its checkout at `../vit`
+or install it on the V module path.
 
 ```sh
 make check

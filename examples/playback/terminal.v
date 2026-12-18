@@ -8,7 +8,7 @@ import term
 import term.ui as tui
 import time
 import v3d
-import v3d.stiv
+import vit
 
 pub interface Movie {
 	frame v3d.Frame
@@ -19,7 +19,7 @@ mut:
 // Movies with small text can draw it directly in terminal cells.
 interface Captioned {
 mut:
-	render_terminal(index int, area stiv.Viewport) []stiv.Text
+	render_terminal(index int, area vit.Viewport) []vit.Text
 }
 
 // Keep a 16:9 raster independent of the window so resize preserves the shot
@@ -29,8 +29,8 @@ const preview_height = 180
 
 struct PlayOptions {
 mut:
-	mode  stiv.Mode
-	depth stiv.ColorDepth
+	mode  vit.Mode
+	depth vit.ColorDepth
 	still bool
 	index int
 }
@@ -100,9 +100,9 @@ fn play(movie Movie, config Config, opts PlayOptions) ! {
 	viewer.terminal.run()!
 }
 
-fn preview_area(columns int, rows int) !stiv.Viewport {
+fn preview_area(columns int, rows int) !vit.Viewport {
 	// Leave the right margin clear to prevent automatic line wrapping.
-	return stiv.fit(preview_width, preview_height, math.max(1, columns - 1), math.max(1, rows - 1))
+	return vit.fit(preview_width, preview_height, math.max(1, columns - 1), math.max(1, rows - 1))
 }
 
 struct Playback {
@@ -150,7 +150,7 @@ mut:
 	terminal      &tui.Context = unsafe { nil }
 	keys          termkeys.Keys
 	movie         Movie
-	screen        stiv.Screen
+	screen        vit.Screen
 	settings      stivsettings.Settings
 	clock         Playback
 	columns       int
@@ -215,7 +215,7 @@ fn (mut v Player) draw() ! {
 	}
 	area := preview_area(columns, rows)!
 	text := render_terminal(mut v.movie, index, area)
-	patch := v.screen.update_frame(v.movie.frame, area, v.settings.mode(),
+	patch := v.screen.update_viewport(v.movie.frame.rgb(), v.movie.frame.width, v.movie.frame.height, area, v.settings.mode(),
 		color_depth: v.settings.color_depth()
 		text:        text
 	)!
@@ -238,7 +238,7 @@ fn (mut v Player) draw() ! {
 	v.last = index
 }
 
-fn render_terminal(mut p Movie, index int, area stiv.Viewport) []stiv.Text {
+fn render_terminal(mut p Movie, index int, area vit.Viewport) []vit.Text {
 	if mut p is Captioned {
 		return p.render_terminal(index, area)
 	}
@@ -246,10 +246,10 @@ fn render_terminal(mut p Movie, index int, area stiv.Viewport) []stiv.Text {
 	return []
 }
 
-pub fn snapshot(mut p Movie, index int, area stiv.Viewport, mode stiv.Mode, depth stiv.ColorDepth) !string {
+pub fn snapshot(mut p Movie, index int, area vit.Viewport, mode vit.Mode, depth vit.ColorDepth) !string {
 	text := render_terminal(mut p, index, area)
 	scale := mode.cell_width()
-	return stiv.render_scaled(p.frame.rgb(), p.frame.width, p.frame.height, area.columns * scale,
+	return vit.render_scaled(p.frame.rgb(), p.frame.width, p.frame.height, area.columns * scale,
 		area.rows * scale * 2, mode,
 		color_depth: depth
 		text:        text

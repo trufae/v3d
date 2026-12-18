@@ -7,6 +7,7 @@ $if v3d_stiv ? {
 	import os
 	import term
 	import v3d.stiv
+	import vit
 } $else $if !v3d_sdl ?&& !v3d_vui ? {
 	import v3d.image
 }
@@ -16,7 +17,7 @@ $if v3d_stiv ? {
 
 	fn run(args []string) ! {
 		mut flag := ''
-		mut depth := stiv.ColorDepth.truecolor
+		mut depth := vit.ColorDepth.truecolor
 		mut first := 0
 		for first < args.len {
 			match args[first] {

@@ -2,7 +2,7 @@ module main
 
 import math
 import v3d
-import v3d.stiv
+import vit
 
 const scene_version = 2
 const view_fov = f32(48)
@@ -66,7 +66,7 @@ mut:
 	shadows      bool = true
 	fog          bool = true
 	display      DisplayMode
-	color_depth  stiv.ColorDepth
+	color_depth  vit.ColorDepth
 }
 
 struct Entity {
