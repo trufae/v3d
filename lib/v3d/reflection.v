@@ -21,6 +21,7 @@ fn (r Reflection) amount() f32 {
 fn (c &RenderContext) reflect(ray Ray, mode ReflectionMode) Color {
 	if mode == .scene {
 		if hit := c.ray_scene.trace(ray, c.far) {
+			if c.fog.opaque_at(hit.distance) { return c.fog.color }
 			obj := &c.ray_scene.objects[hit.object]
 			t := obj.triangles[hit.index]
 			material := &obj.material

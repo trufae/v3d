@@ -154,6 +154,61 @@ fn test_tiled_mirror_reverses_culling_winding() ! {
 	assert center_rgb(&f) == [u8(0), 0, 180]!
 }
 
+fn test_opaque_fog_skips_shading_but_preserves_coverage_and_picking() ! {
+	mut frame := v3d.new_frame(65, 65)!
+	frame.set_workers(3)!
+	frame.enable_stats(true)
+	hole := v3d.texture_alpha(1, 1, [u8(255), 255, 255], [u8(0)])!
+	mirror := v3d.Material{ reflection: v3d.Reflection{ mode: .planar, strength: 1 } }
+	mut scene := v3d.Scene{
+		fog: v3d.Fog{ color: v3d.color(1, 0, 0), density: 1 }
+		mirror: v3d.MirrorPlane{ point: v3d.vec3(0, 0, -6), normal: v3d.vec3(0, 0, 1) }
+		objects: [
+			flat_object(1, -6, mirror),
+			flat_object(2, -5, v3d.Material{ texture: hole, alpha_test: 0.5 }),
+			flat_object(3, 2, v3d.Material{ color: v3d.color(0, 1, 0), unlit: true }),
+		]
+	}
+	options := v3d.RenderOptions{ depth_prepass: true, track_triangles: true }
+	frame.render(&scene, v3d.Camera{}, options)!
+	assert frame.render_stats().shaded_pixels == 0
+	assert center_rgb(&frame) == [u8(180), 0, 0]!
+	assert frame.pick(32, 32)?.object_id == 1
+	assert frame.triangle_at(32, 32)? == 0
+	frame.render(&scene, v3d.Camera{}, v3d.RenderOptions{ ...options, fog: false })!
+	assert center_rgb(&frame) == [u8(0), 180, 0]!
+	assert frame.render_stats().shaded_pixels > 0
+	scene.objects = [flat_object(4, -5, v3d.Material{ opacity: 0.5 })]
+	frame.render(&scene, v3d.Camera{}, v3d.RenderOptions{})!
+	assert center_rgb(&frame) == [u8(147), 0, 0]!
+	assert frame.pick(32, 32) == none
+	assert frame.render_stats().shaded_pixels == 0
+}
+
+fn test_nearly_opaque_fog_keeps_bright_highlights() ! {
+	mut frame := v3d.new_frame(65, 65)!
+	scene := v3d.Scene{
+		fog: v3d.Fog{ density: 1 }
+		objects: [flat_object(1, -4.16, v3d.Material{ color: v3d.color(1e7, 0, 0), unlit: true })]
+	}
+	frame.render(&scene, v3d.Camera{}, v3d.RenderOptions{})!
+	assert center_rgb(&frame)[0] > 0
+}
+
+fn test_fog_can_hide_a_reflected_hit_without_hiding_the_mirror() ! {
+	mut frame := v3d.new_frame(65, 65)!
+	mirror := v3d.Material{ reflection: v3d.Reflection{ mode: .scene, strength: 1 } }
+	hidden := v3d.Material{ shader: fn (fragment v3d.Fragment, base v3d.Color) v3d.Color {
+		panic('shaded a reflected surface behind opaque fog')
+	} }
+	scene := v3d.Scene{
+		fog: v3d.Fog{ density: 1, color: v3d.color(0, 1, 0) }
+		objects: [flat_object(1, -1, mirror), flat_object(2, 4, hidden)]
+	}
+	frame.render(&scene, v3d.Camera{}, v3d.RenderOptions{})!
+	assert center_rgb(&frame) == [u8(0), 180, 0]!
+}
+
 fn test_soft_fog_fades_and_stops_at_opaque_geometry() {
 	mut scene := v3d.Scene{
 		fog_volumes: [v3d.FogVolume{ position: v3d.vec3(0, 0, -4), density: 1 }]

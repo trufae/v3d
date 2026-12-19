@@ -30,6 +30,8 @@ Reuse the frame between renders. `resize` takes pixel dimensions, and projection
 
 Call `frame.render(&scene, camera, v3d.RenderOptions{reflections: false})!` to skip planar, environment, and ray-traced reflections for a frame. `RenderOptions` also controls bump mapping, bilinear material texture filtering, fog, and post-processing. These switches leave scene material settings intact, so you can restore an effect on the next frame.
 
+When distance fog reaches full opacity, v3d skips fragment shading, including shader callbacks, lighting and reflection sampling. This happens at roughly `4.163 / density` units of view depth. Geometry still contributes to depth, picking, alpha coverage and shadows. Local fog volumes are applied separately.
+
 Existing calls using `render_with_options` or passing just a `PostProcess` to `render` still work.
 
 For immediate-mode rendering, call `begin`, issue `draw_triangle`, `draw_line`, or `draw_point` calls, and call `finish`. `project` maps a world position to pixel coordinates. `pick` returns the depth and object ID of the opaque surface at a pixel. Use nonzero object IDs to identify scene objects. Additive lines and points blend into the color buffer and leave depth and picking intact.

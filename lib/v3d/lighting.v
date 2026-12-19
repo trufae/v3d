@@ -85,6 +85,15 @@ pub:
 	density f32 // Zero disables fog. Exponential-squared falloff uses view depth.
 }
 
+// The f32 mix factor in apply rounds to 1 when exp(-distance²) <= 2^-25.
+// Even very bright HDR sources have zero weight beyond this point.
+const opaque_fog_distance = math.sqrt(25 * math.ln2)
+
+@[inline]
+fn (fog Fog) opaque_at(depth f32) bool {
+	return f64(depth) * fog.density >= opaque_fog_distance
+}
+
 pub fn (fog Fog) apply(source Color, depth f32) Color {
 	if fog.density <= 0 {
 		return source

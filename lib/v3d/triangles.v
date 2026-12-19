@@ -196,31 +196,36 @@ fn (mut f Frame) raster_region(a ScreenVertex, b ScreenVertex, c ScreenVertex, a
 				base.raster_level(a,b,c,weights,inv_sum*inv_area)
 			}
 			tex := if level > 0 { &base.levels[level-1] } else { base }
-			if context.depth_only {
-				if surface.material.alpha_test > 0 {
-					u := a.vertex.u * weights.x + b.vertex.u * weights.y + c.vertex.u * weights.z
-					v := a.vertex.v * weights.x + b.vertex.v * weights.y + c.vertex.v * weights.z
-					if surface.material.cutout_at(tex, u, v) {
-						continue
-					}
+			mut alpha := f32(1)
+			if surface.material.alpha_test > 0 || blend {
+				u := a.vertex.u * weights.x + b.vertex.u * weights.y + c.vertex.u * weights.z
+				v := a.vertex.v * weights.x + b.vertex.v * weights.y + c.vertex.v * weights.z
+				if surface.material.cutout_at(tex, u, v) { continue }
+				if blend {
+					alpha = surface.material.coverage(tex, u, v)
+					if alpha <= 0 { continue }
 				}
+			}
+			if context.depth_only {
 				f.depths[at] = depth
-				if f.mirror_mask.len > 0 { f.mirror_mask[at] = reflector }
+				if f.mirror_mask.len > 0 {
+					f.mirror_mask[at] = reflector && !context.fog.opaque_at(depth)
+				}
 				continue
 			}
-			fragment := fragment_at(a.vertex, b.vertex, c.vertex, weights, depth, surface.id)
-			if surface.material.cutout_at(tex, fragment.u, fragment.v) {
-				continue
-			}
-			if blend {
-				alpha := surface.material.coverage(tex, fragment.u, fragment.v)
-				if alpha <= 0 { continue }
-				if f.collect_stats { f.stats.shaded_pixels++ }
-				f.colors[at] = f.colors[at].mix(surface.shade(context, tex, fragment, tangents, at), alpha)
-				if !surface.material.blend_write_depth { continue }
+			// Fog hides the surface color, but coverage, depth and picking still matter.
+			source := if context.fog.opaque_at(depth) {
+				context.fog.color
 			} else {
 				if f.collect_stats { f.stats.shaded_pixels++ }
-				f.colors[at] = surface.shade(context, tex, fragment, tangents, at)
+				fragment := fragment_at(a.vertex, b.vertex, c.vertex, weights, depth, surface.id)
+				surface.shade(context, tex, fragment, tangents, at)
+			}
+			if blend {
+				f.colors[at] = f.colors[at].mix(source, alpha)
+				if !surface.material.blend_write_depth { continue }
+			} else {
+				f.colors[at] = source
 			}
 			f.depths[at] = depth
 			f.ids[at] = surface.id
