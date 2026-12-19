@@ -11,6 +11,8 @@ int v3d_doom_make_dir(char *path);
 void I_Quit(void);
 void v3d_doom_on_quit(void (*callback)(void));
 
+void v3d_doom_start(int argc, char **argv);
+
 // Implemented in state.c, which reads the engine's globals for the v3d scene.
 int v3d_doom_map_name(unsigned char *out, int capacity);
 int v3d_doom_view(float *out);

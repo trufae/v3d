@@ -1,6 +1,7 @@
 module main
 
 import gg
+import math
 import os
 import time
 import vit
@@ -39,7 +40,7 @@ fn (mut viewer WindowViewer) run_ticks(count int) {
 	viewer.renderer.read_view()
 }
 
-fn test_fire_and_mouse_look_in_e1m1() ! {
+fn test_controls_in_e1m1() ! {
 	// Use a single game since Doom owns process-wide state.
 	iwad := os.join_path(@VMODROOT, 'examples', 'doom', 'build', 'doom1.wad')
 	os.chdir(os.dir(iwad))!
@@ -108,4 +109,21 @@ fn test_fire_and_mouse_look_in_e1m1() ! {
 	viewer.run_ticks(20)
 	assert pistol_ammo() == stopped - 2
 	assert viewer.renderer.look_pitch < pitch
+
+	// The spawn room has space for the first part of a circle. Track a point
+	// straight ahead without a target actor or any mouse correction.
+	start := viewer.renderer.view
+	viewer.key_down(.d, false)
+	viewer.key_down(.q, false)
+	viewer.run_ticks(20)
+	viewer.release_key(.q)
+	viewer.release_key(.d)
+	end := viewer.renderer.view
+	left := (end.y - start.y) * math.cosf(start.angle) - (end.x - start.x) * math.sinf(start.angle)
+	assert left > 140
+	assert start.angle - end.angle > 0.9
+	dx := start.x + 200 * math.cosf(start.angle) - end.x
+	dy := start.y + 200 * math.sinf(start.angle) - end.y
+	assert math.abs(dx - 200 * math.cosf(end.angle)) < 12
+	assert math.abs(dy - 200 * math.sinf(end.angle)) < 12
 }

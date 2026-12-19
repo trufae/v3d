@@ -96,8 +96,8 @@ $(ANSI_DIR)/.extracted: $(BUILD)/$(ANSI_ROOT).tar.gz
 		"$(ANSI_ROOT)/README.md" "$(ANSI_ROOT)/upstream/src"
 	touch "$@"
 
-$(BUILD)/ansi-doom.o: $(ANSI_DIR)/.extracted Makefile
-	$(CC) -std=c99 -O2 $(CFLAGS) -Dmain=ansi_doom_main -c "$(ANSI_DIR)/doom.c" -o "$@"
+$(BUILD)/ansi-doom.o: wad/engine.c $(ANSI_DIR)/.extracted Makefile
+	$(CC) -std=c99 -O2 $(CFLAGS) -Dmain=ansi_doom_main -I"$(ANSI_DIR)" -c "$<" -o "$@"
 
 $(WAD_STATE): wad/state.c wad/host.h $(ANSI_DIR)/.extracted Makefile
 	$(CC) -std=c99 -O2 $(CFLAGS) $(WAD_CFLAGS) -I"$(ANSI_DIR)/upstream/src" -c "$<" -o "$@"

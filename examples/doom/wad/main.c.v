@@ -6,7 +6,7 @@ import time
 #include "doomkeys.h"
 #include "@VMODROOT/examples/doom/wad/host.h"
 
-fn C.doomgeneric_Create(argc int, argv &&char)
+fn C.v3d_doom_start(argc int, argv &&char)
 fn C.doomgeneric_Tick()
 
 // Doom keeps argv for its lifetime, so the host hands it stable C copies.
@@ -177,7 +177,7 @@ fn start_engine(args []string) {
 		doom_argv << C.strdup(&char(arg.str))
 	}
 	doom_argv << unsafe { &char(nil) }
-	C.doomgeneric_Create(engine_args.len, &doom_argv[0])
+	C.v3d_doom_start(engine_args.len, &doom_argv[0])
 }
 
 fn push_doom_key(code u8, down bool) {
