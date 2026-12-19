@@ -95,3 +95,32 @@ fn test_reflection_tree_matches_linear_scan_and_tracks_changes() ! {
 	rays.update(&scene, options, [])
 	assert rays.trace(center, 12) == none
 }
+
+fn test_point_light_tree_matches_triangle_tests_for_flat_and_repeated_faces() {
+	mut triangles := []Triangle{}
+	for i in -8 .. 9 {
+		x := f32(i)
+		triangles << face(vec3(x, -1, -3), vec3(x + 1, -1, -3), vec3(x, 1, -3))
+	}
+	// Coincident bounds cannot be separated by any centroid split.
+	for _ in 0 .. 10 {
+		triangles << face(vec3(-8, -1, -6), vec3(8, -1, -6), vec3(0, 1, -6))
+	}
+	scene := Scene{objects: [Object{mesh: Mesh{triangles: triangles}}]}
+	light := Light{kind: .point, position: vec3(0, 0, 1), range: 20}
+	mut rays := RayScene{}
+	rays.update(&scene, RenderOptions{shadows: true}, [light])
+	for x in -18 .. 19 {
+		for y in -6 .. 7 {
+			origin := vec3(f32(x) / 2, f32(y) / 3, -8)
+			offset := light.position - origin
+			ray := Ray{origin, offset.normalized()}
+			limit := offset.length()
+			mut blocked := false
+			for t in triangles {
+				if _, _ := ray.intersect(t, limit) { blocked = true }
+			}
+			assert rays.occluded(0, ray, limit) == blocked
+		}
+	}
+}

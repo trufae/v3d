@@ -1,5 +1,7 @@
 module v3d
 
+import math
+
 struct RayItem {
 	bounds   Aabb
 	triangle int
@@ -34,6 +36,80 @@ fn (b Aabb) midpoint(axis int) f32 {
 	}
 }
 
+struct RayGroup {
+mut:
+	bounds Aabb
+	count  int
+}
+
+@[inline]
+fn (mut g RayGroup) include(bounds Aabb, count int) {
+	if count == 0 { return }
+	g.bounds = if g.count == 0 { bounds } else {
+		Aabb{g.bounds.min.min(bounds.min), g.bounds.max.max(bounds.max)}
+	}
+	g.count += count
+}
+
+// Surface area estimates how often a ray enters a group. The common factor
+// of two cancels when comparing splits.
+fn (g &RayGroup) cost() f32 {
+	d := g.bounds.max - g.bounds.min
+	return (d.x * d.y + d.y * d.z + d.z * d.x) * g.count
+}
+
+const ray_bins = 8
+
+// Test a few candidate planes on each axis without sorting the triangles.
+// Tight groups keep long walls and floors out of unrelated shadow queries.
+@[direct_array_access]
+fn (mut tree RayTree) partition(start int, end int, bounds Aabb) int {
+	mut best := f32(0)
+	mut axis := -1
+	mut pivot := f64(0)
+	for k in 0 .. 3 {
+		low, high := match k {
+			0 { bounds.min.x, bounds.max.x }
+			1 { bounds.min.y, bounds.max.y }
+			else { bounds.min.z, bounds.max.z }
+		}
+		if high <= low { continue }
+		scale := f64(ray_bins) / (f64(high) - low)
+		mut bins := [ray_bins]RayGroup{}
+		for i in start .. end {
+			b := tree.items[i].bounds
+			slot := int((f64(b.midpoint(k)) - low) * scale)
+			bins[math.max(0, math.min(slot, ray_bins - 1))].include(b, 1)
+		}
+		mut suffix := [ray_bins + 1]RayGroup{}
+		for i := ray_bins - 1; i > 0; i-- {
+			suffix[i] = bins[i]
+			suffix[i].include(suffix[i + 1].bounds, suffix[i + 1].count)
+		}
+		mut left := RayGroup{}
+		for i in 1 .. ray_bins {
+			left.include(bins[i - 1].bounds, bins[i - 1].count)
+			if left.count == 0 || suffix[i].count == 0 { continue }
+			cost := left.cost() + suffix[i].cost()
+			if axis < 0 || cost < best {
+				best = cost
+				axis = k
+				pivot = low + f64(i) / scale
+			}
+		}
+	}
+	mut mid := start
+	if axis >= 0 {
+		for i in start .. end {
+			if tree.items[i].bounds.midpoint(axis) < pivot {
+				tree.items[mid], tree.items[i] = tree.items[i], tree.items[mid]
+				mid++
+			}
+		}
+	}
+	return mid
+}
+
 // Partition in place. Bound recursion for coincident or highly skewed geometry.
 fn (mut tree RayTree) build(start int, end int, depth int) {
 	mut bounds := tree.items[start].bounds
@@ -42,23 +118,12 @@ fn (mut tree RayTree) build(start int, end int, depth int) {
 		bounds = Aabb{bounds.min.min(other.min), bounds.max.max(other.max)}
 	}
 	node := tree.nodes.len
-	if end - start <= 4 {
+	if end - start <= 2 {
 		tree.nodes << RayNode{bounds, start, end, node + 1}
 		return
 	}
 	tree.nodes << RayNode{bounds: bounds}
-	span := bounds.max - bounds.min
-	axis := if span.x >= span.y && span.x >= span.z { 0 } else if span.y >= span.z { 1 } else { 2 }
-	pivot := bounds.midpoint(axis)
-	mut mid := start
-	if depth < 32 {
-		for i in start .. end {
-			if tree.items[i].bounds.midpoint(axis) < pivot {
-				tree.items[mid], tree.items[i] = tree.items[i], tree.items[mid]
-				mid++
-			}
-		}
-	}
+	mut mid := if depth < 32 { tree.partition(start, end, bounds) } else { start }
 	if mid == start || mid == end { mid = start + (end - start) / 2 }
 	tree.build(start, mid, depth + 1)
 	tree.build(mid, end, depth + 1)
