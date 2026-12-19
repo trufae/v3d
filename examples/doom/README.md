@@ -41,6 +41,18 @@ The WAD renderer uses up to six CPU workers, including the calling thread. Set `
 
 The WAD frontends use the engine's silent host.
 
+### Compare triangle coverage
+
+```sh
+make -C examples/doom wad-bench-edges FRAMES=192 | grep 'v3d-doom:'
+VJOBS=1 make -C examples/doom wad-bench-edges FRAMES=192 | grep 'v3d-doom:'
+make -C examples/doom run-wad-window EDGES=fixed
+```
+
+`wad-bench-edges` builds and runs three separate executables. The default `v3d-doom` evaluates edges directly. The `-step` and `-fixed` binaries use the same subpixel grid and advance edges using floating-point and integer additions respectively. Compare those last two times to isolate the effect of integer arithmetic. Their checksums should match each other. Small differences from the default are possible.
+
+Select `EDGES=direct` (default), `EDGES=step` or `EDGES=fixed` for `run-wad`, `run-wad-window`, `wad-snapshot` and `wad-bench`. The [fixed-point experiment](../../doc/rendering.md#comparing-triangle-edge-arithmetic) keeps projection, depth and lighting in floating point.
+
 ## Play in VTK
 
 With the VTK checkout next to this repository, build and run from the repository root.

@@ -82,7 +82,8 @@ fn benchmark_level(mut renderer DoomRenderer, frames int) ! {
 	times.sort()
 	median := f64(times[(frames - 1) / 2] + times[frames / 2]) / (2 * time.millisecond)
 	p95 := f64(times[(frames * 95 - 1) / 100]) / time.millisecond
-	println('v3d-doom: ${renderer.map_name} workers=${doom_workers()} frames=${frames} median=${median:.2f}ms p95=${p95:.2f}ms crc32=${checksum:08x}')
+	edges := $if v3d_fixed_edges ? { 'fixed' } $else $if v3d_step_edges ? { 'step' } $else { 'direct' }
+	println('v3d-doom: ${renderer.map_name} edges=${edges} workers=${doom_workers()} frames=${frames} median=${median:.2f}ms p95=${p95:.2f}ms crc32=${checksum:08x}')
 }
 
 fn write_snapshot(path string, frame &v3d.Frame) ! {

@@ -301,6 +301,29 @@ flags and frame count. Check the image checksum before interpreting speed
 changes. Different floating-point implementations can change the checksum
 across platforms.
 
+### Comparing triangle edge arithmetic
+
+`make bench-edges BENCH_FRAMES=100 BENCH_WORKERS=1` builds three binaries
+and runs the same six scenes in each. The two experimental builds isolate
+the cost of integer arithmetic by using the same sample grid and edge steps.
+
+| Binary | V build flag | Triangle coverage |
+| --- | --- | --- |
+| `v3d-bench` | Default | Evaluate three floating-point edge functions at every pixel center |
+| `v3d-bench-step` | `-d v3d_step_edges` | Increment the three edge values using `f64` additions |
+| `v3d-bench-fixed` | `-d v3d_fixed_edges` | Increment the three edge values using signed `i64` additions |
+
+Both stepped builds round projected vertices to 1/16384 of a pixel after
+clipping. At the maximum viewport size the edge determinants fit exactly in
+both types. The two stepped builds should agree on coverage and RGB checksums.
+Rounding can change the default renderer's results at triangle edges, depth
+ties and texture boundaries.
+
+Only triangle coverage and the unnormalized barycentric numerators use the
+selected arithmetic. Projection, perspective correction, depth, shading,
+ray queries and post-processing still use floating point. The build flags
+leave the V and C interfaces unchanged.
+
 ## Caller-owned pixels
 
 Use `frame.finish_into(options, mut bytes, stride, .bgra8)!` after drawing

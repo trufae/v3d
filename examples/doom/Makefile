@@ -4,6 +4,10 @@ FRAMES ?= 344
 SNAPSHOT ?= build/relay-drift.png
 WAD_ARGS ?=
 WAD_JUMP ?= 1
+EDGES ?= direct
+ifneq ($(filter $(EDGES),direct step fixed),$(EDGES))
+$(error EDGES must be direct, step or fixed)
+endif
 # Doom shows the title screen and demos unless it is told to start a level.
 WAD_START ?= -warp 1 1
 WAD_SNAPSHOT ?= $(BUILD)/doom-scene.png
@@ -32,6 +36,8 @@ WAD_APP := $(BUILD)/v3d-doom
 WAD_STATE := $(BUILD)/wad-state.o
 endif
 WAD_OBJECTS := $(BUILD)/ansi-doom.o $(WAD_STATE)
+WAD_APPS := $(WAD_APP) $(WAD_APP)-step $(WAD_APP)-fixed
+WAD_RUN := $(WAD_APP)$(if $(filter-out direct,$(EDGES)),-$(EDGES))
 WAD_SOURCES := $(wildcard wad/*.v wad/*.h) $(SOURCES)
 WAD_INCLUDES = -I"$(abspath $(ANSI_DIR)/upstream/src)"
 WAD_LINK = $(foreach object,$(WAD_OBJECTS),"$(abspath $(object))")
@@ -41,7 +47,7 @@ WAD_SHA256 := 1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771
 
 .DEFAULT_GOAL := all
 .DELETE_ON_ERROR:
-.PHONY: all run bench snapshot check check-wad run-wad run-wad-window wad-snapshot wad-bench vtk-doom doom-vtk
+.PHONY: all run bench snapshot check check-wad run-wad run-wad-window wad-snapshot wad-bench wad-bench-edges vtk-doom doom-vtk
 
 include $(ROOT)/app/vtk.mk
 
@@ -96,8 +102,10 @@ $(BUILD)/ansi-doom.o: $(ANSI_DIR)/.extracted Makefile
 $(WAD_STATE): wad/state.c wad/host.h $(ANSI_DIR)/.extracted Makefile
 	$(CC) -std=c99 -O2 $(CFLAGS) $(WAD_CFLAGS) -I"$(ANSI_DIR)/upstream/src" -c "$<" -o "$@"
 
-$(WAD_APP): $(WAD_OBJECTS) $(WAD_SOURCES) $(WINDOW_SOURCES) $(TERMINAL_SOURCES)
-	cd "$(ROOT)" && $(V) $(VFLAGS) $(WAD_VFLAGS) -enable-globals \
+$(WAD_APP)-step: EDGE_FLAGS := -d v3d_step_edges
+$(WAD_APP)-fixed: EDGE_FLAGS := -d v3d_fixed_edges
+$(WAD_APPS): $(WAD_OBJECTS) $(WAD_SOURCES) $(WINDOW_SOURCES) $(TERMINAL_SOURCES)
+	cd "$(ROOT)" && $(V) $(VFLAGS) $(WAD_VFLAGS) $(EDGE_FLAGS) -enable-globals \
 		-cflags '$(WAD_INCLUDES)' -ldflags '$(WAD_LINK)' \
 		-o "$(EXAMPLE)/$@" "$(EXAMPLE)/wad"
 
@@ -121,16 +129,20 @@ doom-vtk: vtk-doom $(IWAD)
 	cd "$(BUILD)" && $(VTK_RUN_ENV) "$(abspath $(VTK_APP))" \
 		-iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS) $(ARGS)
 
-run-wad: $(WAD_APP) $(IWAD)
+run-wad: $(WAD_RUN) $(IWAD)
 	cd "$(BUILD)" && ./$(notdir $<) -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)
 
-run-wad-window: $(WAD_APP) $(IWAD)
+run-wad-window: $(WAD_RUN) $(IWAD)
 	cd "$(BUILD)" && ./$(notdir $<) --window -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)
 
-wad-snapshot: $(WAD_APP) $(IWAD)
+wad-snapshot: $(WAD_RUN) $(IWAD)
 	cd "$(BUILD)" && ./$(notdir $<) --snapshot "$(abspath $(WAD_SNAPSHOT))" \
 		-iwad "$(abspath $(IWAD))" -warp 1 1 $(WAD_ARGS)
 
-wad-bench: $(WAD_APP) $(IWAD)
-	cd "$(BUILD)" && ./$(notdir $<) --bench "$(FRAMES)" \
-		-iwad "$(abspath $(IWAD))" -warp 1 1 -nomonsters -config bench.cfg $(WAD_ARGS)
+wad-bench: $(WAD_RUN) $(IWAD)
+wad-bench-edges: $(WAD_APPS) $(IWAD)
+wad-bench wad-bench-edges:
+	@set -e; cd "$(BUILD)"; for app in $(notdir $(filter $(WAD_APPS),$^)); do \
+		echo "$$app"; "./$$app" --bench "$(FRAMES)" \
+			-iwad "$(abspath $(IWAD))" -warp 1 1 -nomonsters -config bench.cfg $(WAD_ARGS); \
+	done

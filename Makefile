@@ -86,13 +86,21 @@ render: build/$(BACKEND)
 
 BENCH_FRAMES ?= 30
 BENCH_WORKERS ?= 1
-.PHONY: bench
+.PHONY: bench bench-edges
 bench: build/v3d-bench
 	./build/v3d-bench $(BENCH_FRAMES) $(BENCH_WORKERS)
 
-build/v3d-bench: $(wildcard lib/v3d/*.v examples/benchmark/*.v) v3d/alias.v v.mod Makefile
+BENCH_APPS := build/v3d-bench build/v3d-bench-step build/v3d-bench-fixed
+bench-edges: $(BENCH_APPS)
+	@set -e; for app in $(BENCH_APPS); do \
+		echo "$$app"; "./$$app" $(BENCH_FRAMES) $(BENCH_WORKERS); \
+	done
+
+build/v3d-bench-step: EDGE_FLAGS := -d v3d_step_edges
+build/v3d-bench-fixed: EDGE_FLAGS := -d v3d_fixed_edges
+$(BENCH_APPS): $(wildcard lib/v3d/*.v examples/benchmark/*.v) v3d/alias.v v.mod Makefile
 	@mkdir -p build
-	$(V) $(VFLAGS) -o $@ examples/benchmark
+	$(V) $(VFLAGS) $(EDGE_FLAGS) -o $@ examples/benchmark
 
 check: $(VIT_SOURCES)
 	$(V) -d v3d_stiv -check examples/render
