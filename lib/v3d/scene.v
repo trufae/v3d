@@ -88,13 +88,11 @@ pub fn (mut f Frame) draw_scene(scene &Scene, options RenderOptions) ! {
 	} else {
 		f.rays = RayScene{}
 	}
-	if options.reflections {
-		context.mirror = f.render_mirror(scene, context, options)!
-	}
 	if options.depth_prepass {
 		if f.depth_prepass.len != f.depths.len {
 			f.depth_prepass = []f32{len: f.depths.len}
 		}
+		f.prepare_mirror_mask(scene, options)
 		// Keep the incoming depth buffer intact for the color pass.
 		copy(mut f.depth_prepass, f.depths)
 		f.depth_prepass, f.depths = f.depths, f.depth_prepass
@@ -102,6 +100,13 @@ pub fn (mut f Frame) draw_scene(scene &Scene, options RenderOptions) ! {
 		f.draw_objects(scene, &context, options)
 		f.depth_prepass, f.depths = f.depths, f.depth_prepass
 		context.depth_only = false
+	}
+	// Reflected geometry has its own depths. Only the main color pass
+	// should compare fragments against the main camera's prepass.
+	if options.reflections {
+		context.mirror = f.render_mirror(scene, context, options)!
+	}
+	if options.depth_prepass {
 		context.visible_depths = f.depth_prepass
 	}
 	f.draw_objects(scene, &context, options)

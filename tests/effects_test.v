@@ -271,3 +271,33 @@ fn test_animated_shadow_only_caster_moves_and_rewinds() ! {
 		assert frame.pick(16, 16)?.object_id == 1
 	}
 }
+
+fn test_mirror_prepass_skips_hidden_pixels_and_keeps_transparent_reflections() ! {
+	reflector := v3d.Material{reflection: v3d.Reflection{strength: 1, mode: .planar}}
+	mut mirror := flat_object(1, -5, reflector)
+	mirror.transform.scale = 0.35
+	mut source := flat_object(2, 2, v3d.Material{unlit: true, color: v3d.color(1, 0, 0)})
+	source.transform.scale = 4
+	cover := flat_object(3, -3, v3d.Material{unlit: true, color: v3d.color(0, 0, 1)})
+	mut scene := v3d.Scene{
+		mirror: v3d.MirrorPlane{point: v3d.vec3(0, 0, -5), normal: v3d.vec3(0, 0, 1)}
+		objects: [source, mirror, cover]
+	}
+	mut f := v3d.new_frame(99, 67)!
+	f.enable_stats(true)
+	for workers in [1, 4] {
+		f.set_workers(workers)!
+		for opacity in [f32(1), f32(0.5)] {
+			scene.objects[1].material = v3d.Material{...reflector, opacity: opacity}
+			for x in [f32(10), 0.6, 0] {
+				scene.objects[2].transform.position = v3d.vec3(x, 0, -3)
+				f.render(&scene, v3d.Camera{}, v3d.RenderOptions{})!
+				expected := f.rgb().clone()
+				full := f.render_stats().shaded_pixels
+				f.render(&scene, v3d.Camera{}, v3d.RenderOptions{depth_prepass: true})!
+				assert f.rgb() == expected
+				if opacity == 1 { assert f.render_stats().shaded_pixels < full }
+			}
+		}
+	}
+}

@@ -27,6 +27,7 @@ mut:
 	colors        []Color
 	depths        []f32
 	depth_prepass []f32
+	mirror_mask   []bool // Visible planar reflectors in the depth prepass.
 	ids           []u32
 	triangles     []int
 	pixels        []u8

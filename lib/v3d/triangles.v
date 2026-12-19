@@ -168,6 +168,7 @@ fn (mut f Frame) raster_region(a ScreenVertex, b ScreenVertex, c ScreenVertex, a
 	pa, pb, pc := a.point, b.point, c.point
 	inv_area := 1 / area
 	blend := surface.material.blended()
+	reflector := surface.material.reflection.mode == .planar && surface.reflection_strength > 0
 	for y in top .. bottom {
 		for x in left .. right {
 			px, py := f32(x) + 0.5, f32(y) + 0.5
@@ -204,6 +205,7 @@ fn (mut f Frame) raster_region(a ScreenVertex, b ScreenVertex, c ScreenVertex, a
 					}
 				}
 				f.depths[at] = depth
+				if f.mirror_mask.len > 0 { f.mirror_mask[at] = reflector }
 				continue
 			}
 			fragment := fragment_at(a.vertex, b.vertex, c.vertex, weights, depth, surface.id)

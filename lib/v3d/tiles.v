@@ -116,6 +116,7 @@ fn raster_worker(f &Frame, context &RenderContext, worker int, count int) u64 {
 		collect_stats: f.collect_stats
 		colors:        f.colors
 		depths:        f.depths
+		mirror_mask:   f.mirror_mask
 		ids:           f.ids
 		triangles:     f.triangles
 	}

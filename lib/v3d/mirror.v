@@ -8,8 +8,24 @@ pub:
 	normal Vec3 = Vec3{0, 1, 0}
 }
 
+// Blended faces don't participate in the depth prepass, so a translucent
+// mirror needs the full reflected view.
+fn (mut f Frame) prepare_mirror_mask(scene &Scene, options RenderOptions) {
+	if !options.reflections || scene.mirror == none
+		|| scene.objects.any(it.material.reflection.mode == .planar
+		&& it.material.reflection.amount() > 0 && it.material.blended()) {
+		f.mirror_mask.clear()
+	} else if f.mirror_mask.len != f.depths.len {
+		f.mirror_mask = []bool{len: f.depths.len}
+	} else {
+		for i in 0 .. f.mirror_mask.len { f.mirror_mask[i] = false }
+	}
+}
+
 fn (mut f Frame) render_mirror(scene &Scene, main_context RenderContext, options RenderOptions) ![]Color {
 	mirror_plane := scene.mirror or { return []Color{} }
+	masked := options.depth_prepass && f.mirror_mask.len > 0
+	if masked && !f.mirror_mask.contains(true) { return []Color{} }
 	if !scene.objects.any(it.material.reflection.mode == .planar && it.material.reflection.amount() > 0) {
 		return []Color{}
 	}
@@ -49,6 +65,12 @@ fn (mut f Frame) render_mirror(scene &Scene, main_context RenderContext, options
 	mirror.workers = f.workers
 	mirror.set_culling(f.frustum_culling, f.backface_culling)
 	mirror.clear(scene.background)
+	if masked {
+		// All visible depths are positive. Reject unused samples before shading.
+		for i, visible in f.mirror_mask {
+			if !visible { mirror.depths[i] = 0 }
+		}
+	}
 	mirror.collect_stats = f.collect_stats
 	if f.collect_stats { mirror.stats = f.stats }
 	mirror.draw_objects(scene, &context, options)
