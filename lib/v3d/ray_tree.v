@@ -153,14 +153,15 @@ fn (r Ray) segment() RaySegment {
 }
 
 fn ray_axis(origin f32, delta f32) RayAxis {
-	return RayAxis{origin, if delta == 0 { 0.0 } else { 1.0 / f64(delta) }}
+	// Both signs of zero use the same parallel slab test.
+	return RayAxis{origin, if delta == 0 { math.inf(1) } else { 1.0 / f64(delta) }}
 }
 
 @[inline]
 fn (axis RayAxis) clip(low f32, high f32, mut interval RayInterval) bool {
-	if axis.inverse == 0 {
-		return axis.origin >= low && axis.origin <= high
-	}
+	// For a parallel ray the infinities reject origins outside the slab.
+	// On a face, 0 * infinity is NaN. Ordered comparisons below then leave
+	// that endpoint unchanged, including when both faces coincide.
 	a, b := (low - axis.origin) * axis.inverse, (high - axis.origin) * axis.inverse
 	enter, leave := if axis.inverse > 0 { a, b } else { b, a }
 	if enter > interval.near { interval.near = enter }

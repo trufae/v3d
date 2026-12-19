@@ -1,5 +1,26 @@
 module v3d
 
+fn test_parallel_rays_include_box_faces_edges_and_zero_thickness_slabs() {
+	bounds := aabb(vec3(-1, -2, -5), vec3(1, 2, -3))
+	for zero in [f32(0), f32(-0.0)] {
+		direction := vec3(zero, zero, -1)
+		for x in [f32(-1), 0, 1] {
+			for y in [f32(-2), 0, 2] {
+				segment := Ray{vec3(x, y, 0), direction}.segment()
+				assert segment.crosses(bounds, 3)
+				assert !segment.crosses(bounds, 2.99)
+				assert segment.crosses(aabb(vec3(x, y, -5), vec3(x, y, -3)), 4)
+			}
+		}
+		for origin in [vec3(-1.001, 0, 0), vec3(1.001, 0, 0), vec3(0, -2.001, 0), vec3(0, 2.001, 0)] {
+			assert !Ray{origin, direction}.segment().crosses(bounds, 10)
+		}
+	}
+	// A parallel boundary on the last axis must preserve the earlier interval.
+	assert !Ray{vec3(-3, 0, -3), vec3(1, 0, 0)}.segment().crosses(bounds, 1)
+	assert Ray{vec3(3, 0, -3), vec3(-1, 0, 0)}.segment().crosses(bounds, 2)
+}
+
 fn test_ray_cache_updates_only_changed_geometry() ! {
 	mut scene := Scene{
 		objects: [Object{mesh: box(vec3(2, 2, 2))}, Object{mesh: sphere(1, 8, 4)!}]
