@@ -33,6 +33,7 @@ enum Frontend {
 	terminal
 	window
 	snapshot
+	benchmark
 }
 
 struct Options {
@@ -42,6 +43,7 @@ mut:
 	wads           []string
 	engine         []string
 	snapshot       string
+	frames         int
 	no_lights      bool
 	no_shadows     bool
 	no_fog         bool
@@ -105,6 +107,15 @@ fn parse_options(args []string, default_iwad string) !Options {
 			'--no-reflections' {
 				options.no_reflections = true
 				index++
+			}
+			'--bench' {
+				count := args[index + 1] or { return error('--bench needs a frame count') }
+				options.frames = count.int()
+				if options.frames < 1 || options.frames > 10000 || options.frames.str() != count {
+					return error('frame count must be an integer from 1 to 10000')
+				}
+				options.frontend = .benchmark
+				index += 2
 			}
 			'--snapshot' {
 				if index + 1 >= args.len || os.file_ext(args[index + 1]).to_lower() != '.png' {

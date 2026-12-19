@@ -8,6 +8,7 @@ The terminal and native window use v3d to render the level. The example rebuilds
 make -C examples/doom run-wad          # play in the terminal through stiv
 make -C examples/doom run-wad-window   # the same scene in a native gg window
 make -C examples/doom wad-snapshot     # one v3d frame to build/doom-scene.png
+make -C examples/doom wad-bench FRAMES=96  # time the WAD renderer without a window
 make -C examples/doom check-wad        # test the controls in E1M1 without a window
 ```
 
@@ -35,6 +36,8 @@ make -C examples/doom run-wad-window WAD_JUMP=0
 Set `IWAD=/path/to/doom.wad` for a local IWAD and use `WAD_ARGS` to pass extra arguments. Set `WAD_START=''` to start at the title screen.
 
 The WAD renderer uses up to six CPU workers, including the calling thread. Set `VJOBS=1` to render on a single thread, for example `VJOBS=1 make -C examples/doom run-wad-window`.
+
+`wad-bench` freezes E1M1 at game tic 24 without monsters. It reports the RGB checksum of eight warmup views, then repeats the same pitch changes at 320 × 200 to measure median and 95th percentile frame times. Timings include scene updates, rendering and overlays. They exclude game ticks, display and checksum calculation. Use `VJOBS=1` or `WAD_ARGS='--no-shadows'` to compare costs.
 
 The WAD frontends use the engine's silent host.
 

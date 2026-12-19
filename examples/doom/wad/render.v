@@ -92,11 +92,15 @@ mut:
 	muzzle_smoke     []SmokePuff
 }
 
+// At 320×200, more than six workers spend extra time on dispatch.
+fn doom_workers() int {
+	return math.min(runtime.nr_jobs(), 6)
+}
+
 fn new_renderer(paths []string, width int, height int) !DoomRenderer {
 	set := open_wads(paths)!
 	mut frame := v3d.new_frame(width, height)!
-	// At 320×200, more than six workers spend extra time on dispatch.
-	frame.set_workers(math.min(runtime.nr_jobs(), 6))!
+	frame.set_workers(doom_workers())!
 	return DoomRenderer{
 		set:         set
 		textures:    load_textures(set)!

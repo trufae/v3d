@@ -41,7 +41,7 @@ WAD_SHA256 := 1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771
 
 .DEFAULT_GOAL := all
 .DELETE_ON_ERROR:
-.PHONY: all run bench snapshot check check-wad run-wad run-wad-window wad-snapshot vtk-doom doom-vtk
+.PHONY: all run bench snapshot check check-wad run-wad run-wad-window wad-snapshot wad-bench vtk-doom doom-vtk
 
 include $(ROOT)/app/vtk.mk
 
@@ -130,3 +130,7 @@ run-wad-window: $(WAD_APP) $(IWAD)
 wad-snapshot: $(WAD_APP) $(IWAD)
 	cd "$(BUILD)" && ./$(notdir $<) --snapshot "$(abspath $(WAD_SNAPSHOT))" \
 		-iwad "$(abspath $(IWAD))" -warp 1 1 $(WAD_ARGS)
+
+wad-bench: $(WAD_APP) $(IWAD)
+	cd "$(BUILD)" && ./$(notdir $<) --bench "$(FRAMES)" \
+		-iwad "$(abspath $(IWAD))" -warp 1 1 -nomonsters -config bench.cfg $(WAD_ARGS)
