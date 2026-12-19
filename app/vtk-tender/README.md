@@ -35,10 +35,10 @@ Set `CFABRIC` to select a build of CFabric with V frontend support. If the
 compiler cannot find the V standard library, set `VROOT` to the V checkout
 or `VLIBROOT` to its `vlib` directory.
 
-Use these commands to build against the library from VTK's `make shared`.
+The editor can link against VTK's standalone library or the desktop build.
 
 ```sh
-make -C ../vtk shared
+make -C ../vtk lib
 make -C app/vtk-tender shared
 make -C app/vtk-tender run-shared ARGS=/path/to/scene.vtk3d
 ```

@@ -1,4 +1,7 @@
 V ?= v
+.DEFAULT_GOAL := all
+ROOT := .
+include app/vit.mk
 VFLAGS ?= -prod
 VUI_FLAGS ?= $(filter-out -prod,$(VFLAGS))
 BACKEND ?= image
@@ -12,8 +15,6 @@ SYSROOT ?=
 VTK_DIR ?= $(if $(wildcard vtk/v.mod),vtk,../vtk)
 SOURCES = $(wildcard lib/v3d/*.v examples/demo/*.v) v3d/alias.v v.mod Makefile
 RENDER_SOURCES = $(SOURCES) $(wildcard examples/render/*.v)
-VIT_DIR ?= $(firstword $(wildcard vit ../vit $(HOME)/.vmodules/vit) ../vit)
-VIT_SOURCES = $(wildcard $(VIT_DIR)/*.v $(VIT_DIR)/v.mod)
 STIV_SOURCES = $(VIT_SOURCES) $(wildcard lib/v3d/stiv/*.v examples/termkeys/*.v examples/stivsettings/*.v)
 PLAYBACK_SOURCES = $(wildcard lib/v3d/*.v lib/v3d/image/*.v examples/playback/*.v) $(STIV_SOURCES) v3d/alias.v image/alias.v stiv/alias.v v.mod Makefile
 FLIGHT_SOURCES = $(wildcard lib/v3d/*.v examples/flight/*.v) $(STIV_SOURCES) v3d/alias.v v.mod Makefile
@@ -34,10 +35,21 @@ endif
 
 .PHONY: all check doom-vtk flight flight-sdl flight-sdl-arm64 flight-vtk flight-vui flight-web native ppm render vtk-apps vtk-doom vtk-flight vtk-tender
 
-all: build/native build/demo.ppm
+all: lib build/demo.ppm
 
 include app/vtk.mk
 include bindings/c/shared.mk
+
+# Exercise the installed headers and libraries together without touching the system.
+.PHONY: test-stack
+SDK := $(abspath $(BUILD_DIR)/sdk)
+test-stack: $(VIT_SOURCES)
+	$(MAKE) -C "$(VIT_DIR)" install-lib DESTDIR= PREFIX="$(SDK)"
+	$(MAKE) -C "$(VTK_DIR)" install-lib DESTDIR= PREFIX="$(SDK)" VIT_DIR="$(abspath $(VIT_DIR))"
+	$(MAKE) install-lib DESTDIR= PREFIX="$(SDK)"
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c99 tests/shared/stack.c $(LDFLAGS) \
+		$$(PKG_CONFIG_PATH="$(SDK)/lib/pkgconfig" pkg-config --cflags --libs v3d vit vtk) $(LDLIBS) -o "$(SDK)/stack$(VTK_EXE_EXT)"
+	PATH="$(SDK)/bin:$$PATH" "$(SDK)/stack$(VTK_EXE_EXT)"
 
 VTK_FLIGHT = build/vtk-flight$(VTK_EXE_EXT)
 VTK_FLIGHT_FLAGS = -cc "$(CC)" -enable-globals -d v3d_vtk -cflags '$(VTK_CFLAGS)' -ldflags '$(VTK_LINK)'
@@ -75,7 +87,7 @@ build/v3d-bench: $(wildcard lib/v3d/*.v examples/benchmark/*.v) v3d/alias.v v.mo
 	@mkdir -p build
 	$(V) $(VFLAGS) -o $@ examples/benchmark
 
-check:
+check: $(VIT_SOURCES)
 	$(V) -d v3d_stiv -check examples/render
 	$(V) test tests lib/v3d/*_test.v examples/benchmark examples/flight examples/native examples/playback examples/r2ai lib/v3d/font lib/v3d/image
 
@@ -103,13 +115,13 @@ $(VTK_FLIGHT)$(VTK_PLUGIN_SUFFIX): $(VTK_FLIGHT_SOURCES) app/vtk.mk $(VTK_SHARED
 	$(V) $(VFLAGS) $(VTK_FLIGHT_FLAGS) -shared -d v3d_vtk_plugin -o "$@" examples/flight
 
 vtk-tender:
-	$(MAKE) -C app/vtk-tender plugin VTK_DIR="$(abspath $(VTK_DIR))" \
+	$(MAKE) -C app/vtk-tender plugin VTK_DIR="$(abspath $(VTK_DIR))" VIT_DIR="$(abspath $(VIT_DIR))" \
 		VTK_LIB_DIR="$(abspath $(VTK_LIB_DIR))" VTK_INCLUDE_DIR="$(abspath $(VTK_INCLUDE_DIR))"
 
 doom-vtk: vtk-doom
 
 vtk-doom doom-vtk:
-	$(MAKE) -C examples/doom $@ VTK_DIR="$(abspath $(VTK_DIR))" \
+	$(MAKE) -C examples/doom $@ VTK_DIR="$(abspath $(VTK_DIR))" VIT_DIR="$(abspath $(VIT_DIR))" \
 		VTK_LIB_DIR="$(abspath $(VTK_LIB_DIR))" VTK_INCLUDE_DIR="$(abspath $(VTK_INCLUDE_DIR))"
 
 vtk-apps: vtk-doom vtk-flight vtk-tender
@@ -164,7 +176,7 @@ build/demo.ppm: build/ppm
 ppm: build/demo.ppm
 
 .PHONY: promo play-promo check-promo r2ai play-r2ai check-r2ai
-check-promo check-r2ai:
+check-promo check-r2ai: $(VIT_SOURCES)
 	$(V) test examples/playback examples/$(@:check-%=%)
 
 promo: build/promo

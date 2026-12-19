@@ -39,7 +39,7 @@ V3D_SMOKE = $(BUILD_DIR)/v3d-c-smoke$(V3D_EXE_EXT)
 V3D_THREADS = $(BUILD_DIR)/v3d-c-threads$(V3D_EXE_EXT)
 V3D_EXAMPLE = $(BUILD_DIR)/v3d-c-render$(V3D_EXE_EXT)
 
-.PHONY: lib shared test-lib test-shared c-example install
+.PHONY: lib shared test-lib test-shared c-example install install-lib
 lib shared: $(V3D_LIBRARY)
 
 # Restrict the public API to the binding functions. V may additionally mark
@@ -75,7 +75,7 @@ $(V3D_PC): v3d.pc.in v.mod bindings/c/shared.mk
 	@mkdir -p "$(@D)"
 	sed -e 's|@version@|$(V3D_VERSION)|' -e 's|@rpath@|$(V3D_PC_RPATH)|' "$<" > "$@"
 
-install: $(V3D_LIBRARY) $(V3D_PC)
+install install-lib: $(V3D_LIBRARY) $(V3D_PC)
 	install -d "$(V3D_PREFIX)/include" "$(V3D_PREFIX)/lib/pkgconfig"
 	install -m 644 include/v3d.h "$(V3D_PREFIX)/include"
 	install -m 644 "$(V3D_PC)" "$(V3D_PREFIX)/lib/pkgconfig"

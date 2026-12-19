@@ -5,10 +5,33 @@ V3D is a software 3D engine for V. Its core depends only on the V standard libra
 ![V3D demo with a donut, teapot, and red-and-white Amiga Boing Ball reflected in a checkerboard floor](v3d.jpg)
 
 Terminal output and the C bindings use [V Image Terminal](https://github.com/trufae/vit).
-For a local build, keep the `vit` checkout beside `v3d` or install it on the V module path.
+Make looks for `vit/`, `../vit/` and installed V modules, then clones VIT into
+`build/deps/vit` if needed. Set `VIT_DIR=/path/to/vit` for an offline build.
+The shared library includes its terminal renderer. Neither VTK nor a separate
+VIT library is required at runtime.
 
-Run `make shared` to build the [C API](doc/c-api.md) in `build/`. Run
-`make c-example` to render a scene from C to `build/v3d-c.ppm`.
+Run `make lib` to build the [C API](doc/c-api.md), `make test-lib` to test it
+and `make install-lib PREFIX="$HOME/.local"` to install it. Run `make c-example`
+to render a scene from C to `build/v3d-c.ppm`. The default build is headless.
+Use `make build/native` for the graphical viewer.
+
+## Build all three libraries
+
+With V, Make, a C compiler and pkg-config on your PATH, keep the checkouts
+side by side and run the integration test from the parent directory.
+
+```sh
+make -C v3d test-stack
+```
+
+This stages the three libraries in `v3d/build/sdk` and runs a
+[headless C client](tests/shared/stack.c) against their installed headers.
+It compares VIT and V3D terminal output and draws the same RGB frame into VTK.
+
+```sh
+export PKG_CONFIG_PATH="$PWD/v3d/build/sdk/lib/pkgconfig:$PKG_CONFIG_PATH"
+cc demo.c $(pkg-config --cflags --libs v3d vit vtk) -o demo
+```
 
 ## Documentation
 

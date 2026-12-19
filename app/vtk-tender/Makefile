@@ -6,10 +6,11 @@ VTK_DIR ?= $(if $(wildcard vtk/v.mod),vtk,../../../vtk)
 TARGET = ../../build/standalone/vtk-tender$(VTK_EXE_EXT)
 CFABRIC_TARGET = ../../build/standalone/vtk-tender-cfabric$(VTK_EXE_EXT)
 SHARED_TARGET = ../../build/vtk-tender$(VTK_EXE_EXT)
-VIT_DIR ?= $(firstword $(wildcard ../../vit ../../../vit $(HOME)/.vmodules/vit) ../../../vit)
+ROOT := ../..
+include $(ROOT)/app/vit.mk
 MODULES = $(abspath $(VTK_DIR)/..)|@vlib|@vmodules
 SHARED_MODULES = $(CURDIR)/shared|@vlib|@vmodules
-SOURCES = $(wildcard *.v ../vtkcolor/*.v ../../lib/v3d/*.v $(VIT_DIR)/*.v $(VIT_DIR)/v.mod) ../../v3d/alias.v ../../v.mod Makefile
+SOURCES = $(wildcard *.v ../vtkcolor/*.v ../../lib/v3d/*.v) $(VIT_SOURCES) ../../v3d/alias.v ../../v.mod Makefile
 SHARED_SOURCES = $(SOURCES) $(wildcard shared/vtkshared/*.v) ../vtk.mk
 VTK_SOURCES = $(wildcard $(VTK_DIR)/lib/*.v $(VTK_DIR)/lib/*.h $(VTK_DIR)/render/*.v) $(VTK_DIR)/v.mod
 
@@ -30,7 +31,7 @@ $(TARGET): $(SOURCES) $(VTK_SOURCES) | toolkit
 run: $(TARGET)
 	$(TARGET) $(ARGS)
 
-check: toolkit
+check: toolkit $(VIT_SOURCES)
 	$(V) -path '$(MODULES)' test .
 
 cfabric: $(CFABRIC_TARGET)
