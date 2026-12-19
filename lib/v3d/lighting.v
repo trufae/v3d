@@ -48,19 +48,28 @@ pub fn (l Light) reaches(bounds Aabb) bool {
 	return delta.dot(delta) <= l.range * l.range
 }
 
-fn (l &Light) at(f Fragment) Color {
-	if l.intensity <= 0 {
-		return Color{}
-	}
+// The diffuse term, specular highlight and shadow ray share one light vector.
+struct LightSample {
+	color     Color
+	direction Vec3
+	distance  f32
+}
+
+@[inline]
+fn (l &Light) at(f Fragment, far f32) LightSample {
+	if l.intensity <= 0 { return LightSample{} }
 	mut direction := l.direction
-	mut strength := l.intensity
+	mut distance := far
 	if l.kind != .directional {
 		offset := l.position - f.position
-		distance := offset.length()
-		if distance == 0 || distance >= l.range {
-			return Color{}
-		}
+		distance = offset.length()
+		if distance == 0 || distance >= l.range { return LightSample{} }
 		direction = offset.scale(1 / distance)
+	}
+	cosine := f.normal.dot(direction)
+	if cosine <= 0 { return LightSample{} }
+	mut strength := l.intensity
+	if l.kind != .directional {
 		falloff := 1 - distance / l.range
 		strength *= if l.attenuation == 2 {
 			falloff * falloff
@@ -68,15 +77,15 @@ fn (l &Light) at(f Fragment) Color {
 			f32(math.pow(falloff, positive(l.attenuation)))
 		}
 		if l.kind == .spot {
-			cosine := -direction.dot(l.direction)
-			if cosine < l.outer_cos { return Color{} }
-			if cosine < l.inner_cos {
-				t := (cosine - l.outer_cos) / (l.inner_cos - l.outer_cos)
+			alignment := -direction.dot(l.direction)
+			if alignment < l.outer_cos { return LightSample{} }
+			if alignment < l.inner_cos {
+				t := (alignment - l.outer_cos) / (l.inner_cos - l.outer_cos)
 				strength *= t * t * (3 - 2 * t)
 			}
 		}
 	}
-	return l.color.scale(strength * math.max(f32(0), f.normal.dot(direction)))
+	return LightSample{l.color.scale(strength * cosine), direction, distance}
 }
 
 pub struct Fog {

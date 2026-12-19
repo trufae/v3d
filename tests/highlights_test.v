@@ -2,6 +2,31 @@ module main
 
 import v3d
 
+fn test_point_light_ignores_backfaces_and_blockers_past_the_light() ! {
+	mut f := v3d.new_frame(33, 33)!
+	face := v3d.face(v3d.vec3(-2, -2, -3), v3d.vec3(2, -2, -3), v3d.vec3(0, 2, -3))
+	light := v3d.Light{ kind: .point, position: v3d.vec3(0, 0, -1), range: 4 }
+	mut scene := v3d.Scene{
+		objects: [v3d.Object{
+			mesh: v3d.Mesh{ triangles: [face] }
+			material: v3d.Material{ specular: 1 }
+		}]
+		shadow_objects: [v3d.Object{ mesh: v3d.box(v3d.vec3(0.5, 0.5, 0.5)) }]
+		lights: [light]
+		ambient: v3d.Color{}
+	}
+	options := v3d.RenderOptions{ shadows: true }
+	f.render(&scene, v3d.Camera{}, options)!
+	f.finish_linear(v3d.Grade{})
+	center := 3 * (16 * 33 + 16)
+	assert f.rgb()[center] == 128
+	for z in [f32(-3), -4, 1] {
+		scene.lights[0] = v3d.Light{ ...light, position: v3d.vec3(0, 0, z) }
+		f.render(&scene, v3d.Camera{}, options)!
+		assert f.rgb()[center] == 0
+	}
+}
+
 fn test_spotlight_attenuation_and_specular() ! {
 	light := v3d.Light{ kind: .spot, direction: v3d.vec3(0, 0, -1), range: 4, inner_angle: 0.1, outer_angle: 0.3 }
 	light.validate()!

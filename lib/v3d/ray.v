@@ -118,16 +118,10 @@ fn (mut s RayScene) update(scene &Scene, options RenderOptions, lights []Light) 
 	}
 }
 
-fn (c &RenderContext) light_blocked(index int, light Light, point Vec3) bool {
-	mut direction := light.direction
-	mut distance := c.far
-	if light.kind != .directional {
-		offset := light.position - point
-		distance = offset.length()
-		direction = offset.scale(1 / distance)
-	}
+fn (c &RenderContext) light_blocked(index int, sample LightSample, point Vec3) bool {
 	bias := f32(0.0004)
-	return c.ray_scene.occluded(index, Ray{point + direction.scale(bias), direction}, distance - bias)
+	ray := Ray{point + sample.direction.scale(bias), sample.direction}
+	return c.ray_scene.occluded(index, ray, sample.distance - bias)
 }
 
 fn (mut s RayScene) prepare_reflections() {

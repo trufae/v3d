@@ -140,12 +140,13 @@ fn (c &RenderContext) shade_local(m &Material, tex &Texture, f Fragment, view Ve
 		mut illumination := c.ambient
 		mut highlights := Color{}
 		for i, light in c.lights {
-			contribution := light.at(f)
-			if !c.shadows || contribution == Color{} || !c.light_blocked(i, light, f.position) {
-				illumination = illumination + contribution
-				if m.specular > 0 && contribution != (Color{}) {
-					highlights = highlights + contribution.scale(m.highlight(&light, f, view))
-				}
+			sample := light.at(f, c.far)
+			if sample.color == (Color{}) || (c.shadows && c.light_blocked(i, sample, f.position)) {
+				continue
+			}
+			illumination = illumination + sample.color
+			if m.specular > 0 {
+				highlights = highlights + sample.color.scale(m.highlight(sample.direction, f, view))
 			}
 		}
 		lit = lit.multiply(illumination) + highlights

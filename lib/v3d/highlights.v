@@ -17,12 +17,7 @@ pub fn (l &Light) validate() ! {
 	}
 }
 
-fn (m &Material) highlight(light &Light, f Fragment, view Vec3) f32 {
-	direction := if light.kind == .directional {
-		light.direction
-	} else {
-		(light.position - f.position).normalized()
-	}
+fn (m &Material) highlight(direction Vec3, f Fragment, view Vec3) f32 {
 	halfway := (direction + view).normalized()
 	cosine := math.clamp(f.normal.dot(halfway), f32(0), f32(1))
 	roughness := math.clamp(m.roughness, f32(0.04), f32(1))
