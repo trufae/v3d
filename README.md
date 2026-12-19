@@ -27,6 +27,9 @@ make -C v3d test-stack
 This stages the three libraries in `v3d/build/sdk` and runs a
 [headless C client](tests/shared/stack.c) against their installed headers.
 It compares VIT and V3D terminal output and draws the same RGB frame into VTK.
+On Linux it also tests V3D worker threads with all three libraries loaded.
+Use VTK's standalone `make lib` for this combination. The full desktop runs
+its own workers and can compete with V3D for process signals.
 
 ```sh
 export PKG_CONFIG_PATH="$PWD/v3d/build/sdk/lib/pkgconfig:$PKG_CONFIG_PATH"

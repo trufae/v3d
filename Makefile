@@ -43,13 +43,20 @@ include bindings/c/shared.mk
 # Exercise the installed headers and libraries together without touching the system.
 .PHONY: test-stack
 SDK := $(abspath $(BUILD_DIR)/sdk)
+STACK_LIBS = $$(PKG_CONFIG_PATH="$(SDK)/lib/pkgconfig" pkg-config --cflags --libs vtk vit v3d)
 test-stack: $(VIT_SOURCES)
 	$(MAKE) -C "$(VIT_DIR)" install-lib DESTDIR= PREFIX="$(SDK)"
 	$(MAKE) -C "$(VTK_DIR)" install-lib DESTDIR= PREFIX="$(SDK)" VIT_DIR="$(abspath $(VIT_DIR))"
 	$(MAKE) install-lib DESTDIR= PREFIX="$(SDK)"
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c99 tests/shared/stack.c $(LDFLAGS) \
-		$$(PKG_CONFIG_PATH="$(SDK)/lib/pkgconfig" pkg-config --cflags --libs v3d vit vtk) $(LDLIBS) -o "$(SDK)/stack$(VTK_EXE_EXT)"
+		$(STACK_LIBS) $(LDLIBS) -o "$(SDK)/stack$(VTK_EXE_EXT)"
 	PATH="$(SDK)/bin:$$PATH" "$(SDK)/stack$(VTK_EXE_EXT)"
+ifeq ($(V3D_OS),Linux)
+	# Load the other libraries after V3D initializes its worker signals.
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c99 -pthread tests/shared/threads.c $(LDFLAGS) \
+		-Wl,--no-as-needed $(STACK_LIBS) $(LDLIBS) -o "$(SDK)/threads"
+	timeout -s KILL 30 "$(SDK)/threads"
+endif
 
 VTK_FLIGHT = build/vtk-flight$(VTK_EXE_EXT)
 VTK_FLIGHT_FLAGS = -cc "$(CC)" -enable-globals -d v3d_vtk -cflags '$(VTK_CFLAGS)' -ldflags '$(VTK_LINK)'
