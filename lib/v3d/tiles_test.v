@@ -1,5 +1,26 @@
 module v3d
 
+fn test_sparse_tile_batches_only_schedule_occupied_tiles_once() ! {
+	mut f := new_frame(256, 256)!
+	f.set_workers(8)!
+	f.start_tiles(1)
+	context := RenderContext{}
+	surface := new_surface(Material{}, 7)
+	f.tiles.surfaces[0] = surface
+	for x in [f32(-0.15), 0.15, -0.15] {
+		t := face(vec3(x - 0.05, 0.1, -2), vec3(x + 0.05, 0.1, -2), vec3(x, 0.2, -2))
+		f.draw_surface(t, &surface, &context)
+		f.draw_surface(t, &surface, &context)
+		assert f.tiles.active.len == 1
+		assert f.tiles.refs.len == 2
+		f.flush_tiles(&context)
+		assert f.tiles.active.len == 0
+		assert f.tiles.first.all(it == -1)
+	}
+	assert f.pick(111, 112)?.object_id == 7
+	assert f.pick(144, 112)?.object_id == 7
+}
+
 fn test_tile_batch_limits_and_equal_depth_order() ! {
 	triangle := face(vec3(-0.02, -0.02, -2), vec3(0.02, -0.02, -2), vec3(0, 0.02, -2))
 	mesh := Mesh{ triangles: []Triangle{len: max_tile_jobs + 1, init: triangle} }

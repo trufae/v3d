@@ -1,6 +1,7 @@
 module v3d
 
 import math
+import sync.stdatomic
 
 const tile_size = 32
 const max_tile_jobs = 16384
@@ -44,6 +45,8 @@ mut:
 	columns  int
 	first    []int
 	last     []int
+	active   []int
+	cursor   u64
 	refs     []TileRef
 	jobs     []RasterJob
 }
@@ -78,6 +81,7 @@ fn (mut f Frame) queue_triangle(job RasterJob, context &RenderContext) {
 			link := tiles.refs.len
 			tiles.refs << TileRef{ job: index }
 			if tiles.first[tile] < 0 {
+				tiles.active << tile
 				tiles.first[tile] = link
 			} else {
 				tiles.refs[tiles.last[tile]].next = link
@@ -90,25 +94,27 @@ fn (mut f Frame) queue_triangle(job RasterJob, context &RenderContext) {
 fn (mut f Frame) flush_tiles(context &RenderContext) {
 	if f.tiles.jobs.len == 0 { return }
 	$if !wasm32_emscripten {
-		count := math.min(f.workers, f.tiles.first.len)
+		f.tiles.cursor = 0
+		count := math.min(f.workers, f.tiles.active.len)
 		mut workers := []thread u64{cap: count - 1}
-		for i in 1 .. count {
-			workers << spawn raster_worker(f, context, i, count)
+		for _ in 1 .. count {
+			workers << spawn raster_worker(f, context)
 		}
-		mut shaded := raster_worker(f, context, 0, count)
+		mut shaded := raster_worker(f, context)
 		for worker in workers {
 			shaded += worker.wait()
 		}
 		f.stats.shaded_pixels += shaded
 	}
-	for i in 0 .. f.tiles.first.len { f.tiles.first[i] = -1 }
+	for tile in f.tiles.active { f.tiles.first[tile] = -1 }
+	f.tiles.active.clear()
 	f.tiles.jobs.clear()
 	f.tiles.refs.clear()
 }
 
 // Each worker gets its own counters and a disjoint set of tiles. The array
 // headers refer to fixed-size frame storage until every worker has joined.
-fn raster_worker(f &Frame, context &RenderContext, worker int, count int) u64 {
+fn raster_worker(f &Frame, context &RenderContext) u64 {
 	mut target := Frame{
 		view:          f.view
 		width:         f.width
@@ -121,7 +127,12 @@ fn raster_worker(f &Frame, context &RenderContext, worker int, count int) u64 {
 		triangles:     f.triangles
 	}
 	tiles := &f.tiles
-	for tile := worker; tile < tiles.first.len; tile += count {
+	// A tile full of shadow rays can take far longer than its neighbors.
+	// Claim whole tiles on demand, leaving submission order inside each intact.
+	for {
+		index := int(stdatomic.fetch_add_u64(&tiles.cursor, 1))
+		if index >= tiles.active.len { break }
+		tile := tiles.active[index]
 		left := (tile % tiles.columns) * tile_size
 		top := (tile / tiles.columns) * tile_size
 		for link := tiles.first[tile]; link >= 0; link = tiles.refs[link].next {
