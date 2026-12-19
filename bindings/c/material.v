@@ -53,11 +53,8 @@ fn (d &CMaterialDesc) material() !v3d.Material {
 }
 
 @[export: 'v3d_material_create']
-fn material_create(desc &CMaterialDesc) &v3d.Material {
-	m := desc.material() or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
+fn material_create(desc &CMaterialDesc) voidptr {
+	m := desc.material() or { return invalid_handle(err.msg()) }
 	return retain_material(m)
 }
 

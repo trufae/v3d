@@ -3,11 +3,8 @@ module v3d_c
 import v3d
 
 @[export: 'v3d_canvas_new']
-fn canvas_new(width i32, height i32) &v3d.Canvas {
-	canvas := v3d.new_canvas(width, height) or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
+fn canvas_new(width i32, height i32) voidptr {
+	canvas := v3d.new_canvas(width, height) or { return invalid_handle(err.msg()) }
 	handle := &v3d.Canvas{...canvas}
 	mut ctx := current_context()
 	ctx.canvases[uint(handle)] = handle
@@ -54,7 +51,7 @@ fn canvas_mask(mut c v3d.Canvas, r CRect, rgb u32, data &u8, length uint) bool {
 }
 
 @[export: 'v3d_canvas_take_texture']
-fn canvas_take_texture(mut c v3d.Canvas) &v3d.Texture {
+fn canvas_take_texture(mut c v3d.Canvas) voidptr {
 	if !writable_canvas(c) { return unsafe { nil } }
 	return retain_texture(c.take_texture())
 }

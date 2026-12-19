@@ -37,10 +37,7 @@ fn ray_ortho(c &CCamera, height f32, w i32, h i32, x f32, y f32, mut out v3d.Ray
 }
 
 @[export: 'v3d_frustum_new_ortho']
-fn frustum_ortho(c &CCamera, height f32, w i32, h i32) &v3d.Frustum {
-	camera := ortho(c, height) or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
+fn frustum_ortho(c &CCamera, height f32, w i32, h i32) voidptr {
+	camera := ortho(c, height) or { return invalid_handle(err.msg()) }
 	return retain_frustum(camera, w, h)
 }

@@ -49,12 +49,9 @@ fn (c &CCamera) camera() !v3d.Camera {
 }
 
 @[export: 'v3d_frame_new']
-fn frame_new(width i32, height i32) &v3d.Frame {
+fn frame_new(width i32, height i32) voidptr {
 	mut frame := &v3d.Frame{}
-	frame.resize(width, height) or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
+	frame.resize(width, height) or { return invalid_handle(err.msg()) }
 	mut ctx := current_context()
 	ctx.frames[uint(frame)] = frame
 	return frame

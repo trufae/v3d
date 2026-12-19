@@ -4,16 +4,12 @@ import math
 import v3d
 
 @[export: 'v3d_spline_new']
-fn spline_new(data &v3d.Waypoint, count uint) &v3d.Spline {
+fn spline_new(data &v3d.Waypoint, count uint) voidptr {
 	if isnil(data) || count < 2 || count > uint(max_i32) / sizeof(v3d.Waypoint) {
-		fail(.invalid_argument, 'invalid spline input')
-		return unsafe { nil }
+		return invalid_handle('invalid spline input')
 	}
 	points := []v3d.Waypoint{len: int(count), init: unsafe { data[index] }}
-	path := v3d.spline(points) or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
+	path := v3d.spline(points) or { return invalid_handle(err.msg()) }
 	handle := &v3d.Spline{...path}
 	mut ctx := current_context()
 	ctx.splines[uint(handle)] = handle
@@ -36,16 +32,12 @@ fn spline_free(path &v3d.Spline) {
 }
 
 @[export: 'v3d_polyline_new']
-fn polyline_new(data &v3d.Vec3, count uint) &v3d.Polyline {
+fn polyline_new(data &v3d.Vec3, count uint) voidptr {
 	if isnil(data) || count < 2 || count > uint(max_i32) / sizeof(v3d.Vec3) {
-		fail(.invalid_argument, 'invalid polyline input')
-		return unsafe { nil }
+		return invalid_handle('invalid polyline input')
 	}
 	points := []v3d.Vec3{len: int(count), init: unsafe { data[index] }}
-	path := v3d.polyline(points) or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
+	path := v3d.polyline(points) or { return invalid_handle(err.msg()) }
 	handle := &v3d.Polyline{...path}
 	mut ctx := current_context()
 	ctx.polylines[uint(handle)] = handle

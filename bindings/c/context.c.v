@@ -41,7 +41,7 @@ fn current_context() &CContext {
 }
 
 @[export: 'v3d_context_new']
-fn context_new() &CContext {
+fn context_new() voidptr {
 	// Foreign worker stacks must be registered before any V allocation.
 	$if gcboehm ? {
 		if C.GC_thread_is_registered() == 0 {

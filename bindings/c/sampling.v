@@ -12,22 +12,15 @@ fn wrap_mode(mode i32) !v3d.WrapMode {
 }
 
 @[export:'v3d_texture_with_sampling']
-fn texture_sampling(t &v3d.Texture, u i32, v i32, space i32, mips bool) &v3d.Texture {
+fn texture_sampling(t &v3d.Texture, u i32, v i32, space i32, mips bool) voidptr {
 	if !owns_texture(t) { return unsafe { nil } }
-	x := wrap_mode(u) or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
-	y := wrap_mode(v) or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
+	x := wrap_mode(u) or { return invalid_handle(err.msg()) }
+	y := wrap_mode(v) or { return invalid_handle(err.msg()) }
 	color_space := match space {
 		0 { v3d.ColorSpace.linear }
 		1 { v3d.ColorSpace.srgb }
 		else {
-			fail(.invalid_argument, 'invalid color space')
-			return unsafe { nil }
+			return invalid_handle('invalid color space')
 		}
 	}
 	return retain_texture(t.with_sampling(x, y, color_space, mips))
@@ -40,11 +33,8 @@ fn mip_count(t &v3d.Texture) i32 {
 }
 
 @[export:'v3d_texture_mip_level']
-fn mip_level(t &v3d.Texture, level i32) &v3d.Texture {
+fn mip_level(t &v3d.Texture, level i32) voidptr {
 	if !owns_texture(t) { return unsafe { nil } }
-	m := t.mip_level(level) or {
-		fail(.invalid_argument, 'invalid texture level')
-		return unsafe { nil }
-	}
+	m := t.mip_level(level) or { return invalid_handle('invalid texture level') }
 	return retain_texture(m)
 }

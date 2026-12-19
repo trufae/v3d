@@ -16,6 +16,12 @@ fn fail(code ErrorCode, message string) bool {
 	return false
 }
 
+// A failed C constructor returns NULL. Keep V references non-null internally.
+fn invalid_handle(message string) voidptr {
+	fail(.invalid_argument, message)
+	return unsafe { nil }
+}
+
 @[export: 'v3d_last_error_code']
 fn last_error_code() i32 {
 	return i32(current_context().code)

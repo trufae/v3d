@@ -18,11 +18,8 @@ fn copy_mesh(triangles &v3d.Triangle, count uint) !v3d.Mesh {
 }
 
 @[export: 'v3d_mesh_new']
-fn mesh_new(triangles &v3d.Triangle, count uint) &v3d.Mesh {
-	mesh := copy_mesh(triangles, count) or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
+fn mesh_new(triangles &v3d.Triangle, count uint) voidptr {
+	mesh := copy_mesh(triangles, count) or { return invalid_handle(err.msg()) }
 	return retain_mesh(mesh)
 }
 
@@ -44,11 +41,8 @@ fn copy_texture(width i32, height i32, rgb &u8, length uint) !v3d.Texture {
 }
 
 @[export: 'v3d_texture_new']
-fn texture_new(width i32, height i32, rgb &u8, length uint) &v3d.Texture {
-	tex := copy_texture(width, height, rgb, length) or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
+fn texture_new(width i32, height i32, rgb &u8, length uint) voidptr {
+	tex := copy_texture(width, height, rgb, length) or { return invalid_handle(err.msg()) }
 	return retain_texture(tex)
 }
 
@@ -117,16 +111,12 @@ fn apply_material(mut scene CScene, id u32, material &v3d.Material) bool {
 }
 
 @[export: 'v3d_texture_alpha']
-fn texture_alpha(width i32, height i32, rgb &u8, length uint, alpha &u8, alpha_length uint) &v3d.Texture {
+fn texture_alpha(width i32, height i32, rgb &u8, length uint, alpha &u8, alpha_length uint) voidptr {
 	if isnil(rgb) || isnil(alpha) || length > max_i32 || alpha_length == 0 || alpha_length > max_i32 {
-		fail(.invalid_argument, 'invalid color or alpha buffer')
-		return unsafe { nil }
+		return invalid_handle('invalid color or alpha buffer')
 	}
 	tex := v3d.texture_alpha(width, height, unsafe { rgb.vbytes(int(length)) },
-		unsafe { alpha.vbytes(int(alpha_length)) }) or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
+		unsafe { alpha.vbytes(int(alpha_length)) }) or { return invalid_handle(err.msg()) }
 	return retain_texture(tex)
 }
 
@@ -141,18 +131,14 @@ fn set_alpha_test(mut material v3d.Material, threshold f32) bool {
 }
 
 @[export: 'v3d_mesh_indexed']
-fn mesh_indexed(vertices &v3d.Vertex, vertex_count uint, indices &u32, index_count uint) &v3d.Mesh {
+fn mesh_indexed(vertices &v3d.Vertex, vertex_count uint, indices &u32, index_count uint) voidptr {
 	if isnil(vertices) || isnil(indices) || vertex_count == 0 || vertex_count > uint(max_i32) / sizeof(v3d.Vertex)
 		|| index_count == 0 || index_count % 3 != 0 || index_count > uint(max_i32) / sizeof(u32) {
-		fail(.invalid_argument, 'invalid vertex or index buffer')
-		return unsafe { nil }
+		return invalid_handle('invalid vertex or index buffer')
 	}
 	verts := []v3d.Vertex{len: int(vertex_count), init: unsafe { vertices[index] }}
 	faces := []u32{len: int(index_count), init: unsafe { indices[index] }}
-	mesh := v3d.indexed_mesh(verts, faces) or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
+	mesh := v3d.indexed_mesh(verts, faces) or { return invalid_handle(err.msg()) }
 	return retain_mesh(mesh)
 }
 

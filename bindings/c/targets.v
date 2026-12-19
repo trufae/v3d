@@ -3,12 +3,9 @@ module v3d_c
 import v3d
 
 @[export:'v3d_frame_to_texture']
-fn frame_texture(f &v3d.Frame) &v3d.Texture {
+fn frame_texture(f &v3d.Frame) voidptr {
 	if !owns_frame(f) { return unsafe { nil } }
-	t := f.to_texture() or {
-		fail(.invalid_argument, err.msg())
-		return unsafe { nil }
-	}
+	t := f.to_texture() or { return invalid_handle(err.msg()) }
 	return retain_texture(t)
 }
 
