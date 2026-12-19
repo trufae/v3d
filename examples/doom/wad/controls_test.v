@@ -51,6 +51,24 @@ fn test_controls_in_e1m1() ! {
 	viewer.renderer.advance(400)!
 	viewer.run_ticks(20)
 	assert C.v3d_doom_can_look() != 0
+
+	// The low ceiling at spawn limits the jump to 16 map units.
+	ground := viewer.renderer.view.z
+	assert viewer.renderer.settings.jump == jump_supported
+	viewer.key_down(.space, false)
+	viewer.run_ticks(2)
+	if jump_supported {
+		// The camera follows the first 10-unit impulse one tic later.
+		assert viewer.renderer.view.z >= ground + 10
+		viewer.run_ticks(2)
+		assert viewer.renderer.view.z == ground + 16
+	} else {
+		assert viewer.renderer.view.z == ground
+	}
+	viewer.run_ticks(24)
+	viewer.release_key(.space)
+	assert viewer.renderer.view.z == ground
+
 	ammo := pistol_ammo()
 	assert ammo > 0
 

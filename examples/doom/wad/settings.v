@@ -22,7 +22,7 @@ mut:
 	fog         bool = true
 	smoke       bool = true
 	reflections bool = true
-	jump        bool
+	jump        bool = jump_supported
 }
 
 fn (settings &DoomSettings) line(row int) string {

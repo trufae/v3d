@@ -21,7 +21,9 @@ Use W/S or Up/Down to move, A/D or Left/Right to turn, and Q/E to strafe. J look
 
 To circle a target, face it from about 200 map units away and hold **D + Q** (turn right and strafe left) or **A + E** (turn left and strafe right). Hold Shift in the window or R in the terminal for a tighter circle. W/S lets you adjust the distance. The faster ground strafe and drift correction apply in local play. Demos, network games and explicit `-turbo` settings keep Doom's movement.
 
-Press comma to open Settings. Use J/K or the arrow keys to select a row, then press Enter or the setting's number to toggle it. Space opens doors and operates switches. Enable **Space jump** to also jump on a fresh Space press when grounded. Jumping is off by default and is available in local games outside demo playback and recording. Build with `WAD_JUMP=0` to omit the jump feature and its settings row.
+Press comma to open Settings. Use J/K or the arrow keys to select a row, then press Enter or the setting's number to toggle it.
+
+**Space** opens doors, operates switches and jumps when grounded. Jumping is on by default in local games outside demo playback and recording. Each press jumps up to 55 map units where the ceiling allows. Turn off **Space jump** in Settings to use Space only for doors and switches, or build with `WAD_JUMP=0` to omit jumping and its settings row.
 
 Kitty keyboard mode and the Windows console report independent key releases, so movement, turning and firing can be held together. Other terminals send key presses and repeats. The terminal viewer handles those as timed holds.
 

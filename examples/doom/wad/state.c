@@ -125,8 +125,8 @@ void v3d_doom_jump(void)
         || mo->ceilingz <= mo->z + mo->height)
         return;
 
-    // Doom's thinker applies gravity, floor and ceiling collision to this impulse.
-    mo->momz = 7 * V3D_FIXED_ONE;
+    // Doom's gravity takes one unit per tic, giving 55 units of rise with headroom.
+    mo->momz = 10 * V3D_FIXED_ONE;
 }
 #endif
 
