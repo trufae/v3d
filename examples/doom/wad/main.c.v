@@ -32,9 +32,7 @@ enum Frontend {
 	automatic
 	terminal
 	window
-	blit
 	snapshot
-	blit_snapshot
 }
 
 struct Options {
@@ -88,10 +86,6 @@ fn parse_options(args []string, default_iwad string) !Options {
 				options.frontend = .window
 				index++
 			}
-			'--blit' {
-				options.frontend = .blit
-				index++
-			}
 			'--no-lights' {
 				options.no_lights = true
 				index++
@@ -120,15 +114,10 @@ fn parse_options(args []string, default_iwad string) !Options {
 				options.snapshot = args[index + 1]
 				index += 2
 			}
-			'--blit-snapshot' {
-				if index + 1 >= args.len || os.file_ext(args[index + 1]).to_lower() != '.png' {
-					return error('--blit-snapshot needs a PNG path')
-				}
-				options.frontend = .blit_snapshot
-				options.snapshot = args[index + 1]
-				index += 2
-			}
 			else {
+				if arg.starts_with('--') {
+					return error('unknown v3d-doom option ${arg}')
+				}
 				engine << arg
 				index++
 			}
@@ -200,7 +189,7 @@ fn doom_init() {
 
 @[export: 'DG_DrawFrame']
 fn doom_draw_frame() {
-	// The v3d scene does not read Doom's software framebuffer.
+	// The host reads the framebuffer on demand for menus, maps and intermissions.
 }
 
 @[export: 'DG_SleepMs']

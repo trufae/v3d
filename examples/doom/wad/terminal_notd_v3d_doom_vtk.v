@@ -44,6 +44,7 @@ fn play_terminal(mut renderer DoomRenderer) ! {
 		cleanup_fn:       terminal_cleanup
 		frame_rate:       1_000_000
 		hide_cursor:      true
+		mouse_enabled:    true
 		capture_events:   true
 		skip_init_checks: true
 	)
@@ -79,6 +80,13 @@ fn terminal_event(event &tui.Event, data voidptr) {
 	if event.typ == .resized {
 		viewer.screen.invalidate()
 		viewer.layout = true
+		return
+	}
+	if event.typ in [.mouse_down, .mouse_up, .mouse_drag, .mouse_move] {
+		if !viewer.menu.open && (event.button == .left || event.button == .unknown) {
+			down := event.typ in [.mouse_down, .mouse_drag] && event.button == .left
+			viewer.input.mouse(mut viewer.renderer, event.x, event.y, down, event.typ == .mouse_drag)
+		}
 		return
 	}
 	quit, presses := viewer.keys.event(event, mut viewer.terminal)
@@ -240,7 +248,7 @@ fn (mut viewer TerminalViewer) write_hud(columns int) {
 	viewer.write_line(1, status, columns)
 	if !viewer.menu.open {
 		space := if viewer.renderer.settings.jump { 'use/jump' } else { 'use' }
-		controls := ', settings  Q/E strafe  J/K look  Space ${space}  WASD move  F fire  R run  Tab map  M cells  Ctrl-C quit'
+		controls := 'P/click fire  WASD move  Q/E strafe  J/K look  Space ${space}  , settings  R run  Tab map  M cells  Ctrl-C quit'
 		viewer.write_line(2, controls, columns)
 	}
 }

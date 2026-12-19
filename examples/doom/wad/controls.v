@@ -21,6 +21,10 @@ fn (mut renderer DoomRenderer) look(dx f32, pitch f32) {
 	renderer.set_pitch(renderer.look_pitch + pitch)
 }
 
+fn (mut renderer DoomRenderer) mouse_look(dx f32, dy f32) {
+	renderer.look(dx * 4.2, -dy * 0.0032)
+}
+
 fn (mut renderer DoomRenderer) set_pitch(pitch f32) {
 	clamped := math.clamp(pitch, -pitch_limit, pitch_limit)
 	if clamped != renderer.look_pitch {
@@ -56,6 +60,45 @@ fn (mut renderer DoomRenderer) clear_input() {
 	renderer.jump_pending = false
 }
 
+// Several physical inputs can hold the same Doom button, e.g. P and left click.
+struct DoomButtons {
+mut:
+	holds      [256]int
+	mouse_down bool
+}
+
+fn (mut buttons DoomButtons) press(code u8) {
+	if code == 0 {
+		return
+	}
+	buttons.holds[code]++
+	if buttons.holds[code] == 1 {
+		push_doom_key(code, true)
+	}
+}
+
+fn (mut buttons DoomButtons) release(code u8) {
+	if code == 0 || buttons.holds[code] == 0 {
+		return
+	}
+	buttons.holds[code]--
+	if buttons.holds[code] == 0 {
+		push_doom_key(code, false)
+	}
+}
+
+fn (mut buttons DoomButtons) mouse_fire(down bool) {
+	if buttons.mouse_down == down {
+		return
+	}
+	buttons.mouse_down = down
+	if down {
+		buttons.press(C.KEY_FIRE)
+	} else {
+		buttons.release(C.KEY_FIRE)
+	}
+}
+
 // HeldKey remembers when a key was last seen and whether the terminal repeated it.
 struct HeldKey {
 	code u8
@@ -67,7 +110,24 @@ mut:
 
 struct DoomInput {
 mut:
-	held map[tui.KeyCode]HeldKey
+	held    map[tui.KeyCode]HeldKey
+	buttons DoomButtons
+	mouse_x int
+	mouse_y int
+}
+
+// Text frontends report cell positions. Only drag inside an active game.
+fn (mut input DoomInput) mouse(mut renderer DoomRenderer, x int, y int, down bool, motion bool) {
+	if !down || C.v3d_doom_can_look() == 0 {
+		input.buttons.mouse_fire(false)
+		return
+	}
+	if !motion {
+		input.buttons.mouse_fire(true)
+	} else if input.buttons.mouse_down {
+		renderer.mouse_look(f32(x - input.mouse_x) * 8, f32(y - input.mouse_y) * 16)
+	}
+	input.mouse_x, input.mouse_y = x, y
 }
 
 fn doom_key_code(code tui.KeyCode) u8 {
@@ -82,7 +142,7 @@ fn doom_key_code(code tui.KeyCode) u8 {
 		.tab { return C.KEY_TAB }
 		.backspace { return C.KEY_BACKSPACE }
 		.space { return C.KEY_USE }
-		.f { return C.KEY_FIRE }
+		.p, .f { return C.KEY_FIRE }
 		.r { return C.KEY_RSHIFT }
 		.minus { return C.KEY_MINUS }
 		.equal, .plus { return C.KEY_EQUALS }
@@ -126,9 +186,7 @@ fn (mut input DoomInput) hold_key(mut renderer DoomRenderer, key tui.KeyCode, no
 		else {}
 	}
 	code := if key in [.m, .j, .k, .u] { u8(0) } else { doom_key_code(key) }
-	if code != 0 && !input.code_held(code) {
-		push_doom_key(code, true)
-	}
+	input.buttons.press(code)
 	input.held[key] = HeldKey{ code: code, look: key in [.j, .k], last: now }
 }
 
@@ -142,21 +200,10 @@ fn (mut input DoomInput) remember_repeat(key tui.KeyCode, now u64) bool {
 	return false
 }
 
-fn (input &DoomInput) code_held(code u8) bool {
-	for _, held in input.held {
-		if held.code == code {
-			return true
-		}
-	}
-	return false
-}
-
 fn (mut input DoomInput) release_key(key tui.KeyCode) {
 	held := input.held[key] or { return }
 	input.held.delete(key)
-	if held.code != 0 && !input.code_held(held.code) {
-		push_doom_key(held.code, false)
-	}
+	input.buttons.release(held.code)
 }
 
 // Legacy terminals report repeats only for the last key. Expire each key on
@@ -167,7 +214,12 @@ fn (mut input DoomInput) release_stale_keys(now u64, releases bool) {
 	}
 	for key in input.held.keys() {
 		held := input.held[key]
-		window := if held.repeated { 150 * time.millisecond } else { 650 * time.millisecond }
+		// A single fire tap should end before the pistol is ready to fire again.
+		window := if held.repeated || held.code == C.KEY_FIRE {
+			150 * time.millisecond
+		} else {
+			650 * time.millisecond
+		}
 		if now - held.last > window {
 			input.release_key(key)
 		}
@@ -175,6 +227,7 @@ fn (mut input DoomInput) release_stale_keys(now u64, releases bool) {
 }
 
 fn (mut input DoomInput) clear(mut renderer DoomRenderer) {
+	input.buttons.mouse_fire(false)
 	for key in input.held.keys() {
 		input.release_key(key)
 	}
@@ -182,6 +235,7 @@ fn (mut input DoomInput) clear(mut renderer DoomRenderer) {
 }
 
 fn (mut input DoomInput) suppress(mut renderer DoomRenderer) {
+	input.buttons.mouse_fire(false)
 	for key in input.held.keys() {
 		held := input.held[key]
 		input.release_key(key)

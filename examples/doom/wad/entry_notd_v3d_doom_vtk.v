@@ -8,9 +8,7 @@ import v3d
 const usage = "v3d-doom - Doom rendered as a v3d scene
   --terminal           play in the terminal through stiv (default)
   --window             play in a native window, rendered by v3d
-  --blit               native window showing Doom's own framebuffer (reference)
   --snapshot PATH      render one v3d frame to a PNG file
-  --blit-snapshot PATH save Doom's framebuffer to a PNG file
   --no-lights          use the WAD's sector lighting alone
   --no-shadows         keep point lights but disable cast shadows
   --no-fog             disable distance fog
@@ -33,9 +31,6 @@ fn run() ! {
 		.window {
 			play_window(mut renderer)!
 		}
-		.blit {
-			play_blit()!
-		}
 		.snapshot {
 			renderer.resize(640, 400)!
 			mut start := time.new_stopwatch()
@@ -51,12 +46,6 @@ fn run() ! {
 			eprintln('v3d-doom: ${renderer.map_name} sectors=${renderer.heights.len} objects=${renderer.objects} triangles=${renderer.triangles} advance=${advance_ms:.0f}ms render=${render_ms:.1f}ms')
 			write_snapshot(options.snapshot, &renderer.frame)!
 		}
-		.blit_snapshot {
-			for _ in 0 .. 6 {
-				C.doomgeneric_Tick()
-			}
-			write_blit_snapshot(options.snapshot)!
-		}
 	}
 }
 
@@ -66,12 +55,4 @@ fn write_snapshot(path string, frame &v3d.Frame) ! {
 		return error('the v3d frame is empty')
 	}
 	stbi.stbi_write_png(path, frame.width, frame.height, 3, unsafe { &rgb[0] }, frame.width * 3)!
-}
-
-fn write_blit_snapshot(path string) ! {
-	width := int(C.DOOMGENERIC_RESX)
-	height := int(C.DOOMGENERIC_RESY)
-	mut rgb := []u8{len: width * height * 3}
-	read_framebuffer(mut rgb)
-	stbi.stbi_write_png(path, width, height, 3, unsafe { &rgb[0] }, width * 3)!
 }

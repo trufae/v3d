@@ -2,14 +2,11 @@ V ?= v
 VFLAGS ?= -prod
 FRAMES ?= 344
 SNAPSHOT ?= build/relay-drift.png
-PKG_CONFIG ?= pkg-config
-REFERENCE_ARGS ?=
 WAD_ARGS ?=
 WAD_JUMP ?= 1
 # Doom shows the title screen and demos unless it is told to start a level.
 WAD_START ?= -warp 1 1
 WAD_SNAPSHOT ?= $(BUILD)/doom-scene.png
-WAD_FRAMEBUFFER ?= $(BUILD)/doom-framebuffer.png
 
 ROOT := ../..
 BUILD := build
@@ -44,8 +41,7 @@ WAD_SHA256 := 1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771
 
 .DEFAULT_GOAL := all
 .DELETE_ON_ERROR:
-.PHONY: all run bench snapshot check reference reference-wad run-reference run-wad \
-	run-wad-window run-wad-blit wad-snapshot wad-blit-snapshot vtk-doom doom-vtk
+.PHONY: all run bench snapshot check check-wad run-wad run-wad-window wad-snapshot vtk-doom doom-vtk
 
 include $(ROOT)/app/vtk.mk
 
@@ -73,9 +69,12 @@ snapshot: $(BUILD)/relay-drift
 	"./$<" --snapshot "$(SNAPSHOT)"
 
 check:
-	cd "$(ROOT)" && $(V) test "$(EXAMPLE)"
+	cd "$(ROOT)" && $(V) test "$(EXAMPLE)/game_test.v"
 
-reference-wad: $(WAD)
+check-wad: $(WAD_OBJECTS) $(WAD) $(TERMINAL_SOURCES)
+	cd "$(ROOT)" && $(V) $(WAD_VFLAGS) -enable-globals \
+		-cflags '$(WAD_INCLUDES)' -ldflags '$(WAD_LINK)' \
+		"$(EXAMPLE)/wad/controls_test.v"
 
 $(WAD): | $(BUILD)
 	curl -fLsS --retry 2 -o "$@.tmp" "https://raw.githubusercontent.com/GroundUpCoder/ansi-doom/$(ANSI_REV)/doom1.wad"
@@ -88,14 +87,8 @@ $(BUILD)/$(ANSI_ROOT).tar.gz: | $(BUILD)
 
 $(ANSI_DIR)/.extracted: $(BUILD)/$(ANSI_ROOT).tar.gz
 	tar -xzf "$<" -C "$(BUILD)" "$(ANSI_ROOT)/doom.c" "$(ANSI_ROOT)/LICENSE" \
-		"$(ANSI_ROOT)/README.md" "$(ANSI_ROOT)/upstream/src" "$(ANSI_ROOT)/upstream/test/dg_sdl.c"
+		"$(ANSI_ROOT)/README.md" "$(ANSI_ROOT)/upstream/src"
 	touch "$@"
-
-$(BUILD)/ansi-doom: $(ANSI_DIR)/.extracted Makefile
-	$(PKG_CONFIG) --exists sdl3
-	$(CC) -std=c99 -O2 $(CFLAGS) -I"$(ANSI_DIR)/upstream/src" \
-		"$(ANSI_DIR)/doom.c" "$(ANSI_DIR)/upstream/test/dg_sdl.c" \
-		`$(PKG_CONFIG) --cflags --libs sdl3` $(LDFLAGS) -o "$@"
 
 $(BUILD)/ansi-doom.o: $(ANSI_DIR)/.extracted Makefile
 	$(CC) -std=c99 -O2 $(CFLAGS) -Dmain=ansi_doom_main -c "$(ANSI_DIR)/doom.c" -o "$@"
@@ -134,18 +127,6 @@ run-wad: $(WAD_APP) $(IWAD)
 run-wad-window: $(WAD_APP) $(IWAD)
 	cd "$(BUILD)" && ./$(notdir $<) --window -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)
 
-run-wad-blit: $(WAD_APP) $(IWAD)
-	cd "$(BUILD)" && ./$(notdir $<) --blit -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)
-
 wad-snapshot: $(WAD_APP) $(IWAD)
 	cd "$(BUILD)" && ./$(notdir $<) --snapshot "$(abspath $(WAD_SNAPSHOT))" \
 		-iwad "$(abspath $(IWAD))" -warp 1 1 $(WAD_ARGS)
-
-wad-blit-snapshot: $(WAD_APP) $(IWAD)
-	cd "$(BUILD)" && ./$(notdir $<) --blit-snapshot "$(abspath $(WAD_FRAMEBUFFER))" \
-		-iwad "$(abspath $(IWAD))" -warp 1 1 $(WAD_ARGS)
-
-reference: $(BUILD)/ansi-doom $(WAD)
-
-run-reference: reference
-	cd "$(BUILD)" && ./ansi-doom -iwad doom1.wad $(REFERENCE_ARGS)

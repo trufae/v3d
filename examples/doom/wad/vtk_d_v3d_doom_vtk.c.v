@@ -38,10 +38,15 @@ struct C.vtk_rect {
 
 @[typedef]
 struct C.vtk_event {
-	kind i32
-	key  i32
-	ctrl bool
-	alt  bool
+	kind    i32
+	key     i32
+	ctrl    bool
+	alt     bool
+	x       i32
+	y       i32
+	button  i32
+	pressed bool
+	motion  bool
 }
 
 @[typedef]
@@ -82,6 +87,8 @@ fn C.vtk_control_content_rect(&C.vtk_control) C.vtk_rect
 fn C.vtk_control_set_expand(&C.vtk_control, bool)
 fn C.vtk_control_set_focusable(&C.vtk_control, bool)
 fn C.vtk_control_on_keyboard(&C.vtk_control, fn (&C.vtk_control, &C.vtk_keyboard_event, voidptr) bool, voidptr)
+fn C.vtk_control_on_mouse(&C.vtk_control, fn (&C.vtk_control, &C.vtk_event, voidptr) bool, voidptr)
+fn C.vtk_control_set_mouse_capture(&C.vtk_control, bool)
 fn C.vtk_control_invalidate_paint(&C.vtk_control)
 fn C.vtk_screen_draw_image(&C.vtk_screen, C.vtk_rect, &u8, uint, i32, i32, i32, &C.vtk_image_draw_options) bool
 fn C.vtk_screen_text(&C.vtk_screen, i32, i32, &char, i32, i32, i32)
@@ -166,6 +173,8 @@ fn run() ! {
 	C.vtk_control_set_expand(viewer.canvas, true)
 	C.vtk_control_set_focusable(viewer.canvas, true)
 	C.vtk_control_on_keyboard(viewer.canvas, vtk_doom_keyboard, viewer)
+	C.vtk_control_on_mouse(viewer.canvas, vtk_doom_mouse, viewer)
+	C.vtk_control_set_mouse_capture(viewer.canvas, true)
 	C.vtk_window_on_destroy(window, vtk_doom_destroy, viewer)
 	viewer.timer = C.vtk_app_every(app, 16, vtk_doom_tick, viewer)
 	C.vtk_app_set_focus(app, viewer.canvas)
@@ -249,7 +258,7 @@ fn vtk_doom_paint(canvas &C.vtk_control, screen &C.vtk_screen, data voidptr) {
 		}
 		header_rows += i32(visible)
 	} else {
-		C.vtk_screen_text(screen, area.x, area.y, c'WASD move  Q/E strafe  J/K look  F fire  R run  M cells  , settings',
+		C.vtk_screen_text(screen, area.x, area.y, c'P/click fire  WASD move  Q/E strafe  J/K look  R run  M cells  , settings',
 			15, 0, 0)
 	}
 	if area.height <= header_rows {
@@ -261,6 +270,18 @@ fn vtk_doom_paint(canvas &C.vtk_control, screen &C.vtk_screen, data voidptr) {
 	style := C.vtk_image_draw_options{ mode: vtk_doom_modes[viewer.mode], fg: 15 }
 	C.vtk_screen_draw_image(screen, image, rgb.data, uint(rgb.len), i32(frame.width),
 		i32(frame.height), C.VTK_IMAGE_RGB8, &style)
+}
+
+fn vtk_doom_mouse(canvas &C.vtk_control, event &C.vtk_event, data voidptr) bool {
+	mut viewer := unsafe { &VtkDoom(data) }
+	if viewer.menu.open || (event.button != C.VTK_MOUSE_LEFT && !viewer.input.buttons.mouse_down) {
+		return false
+	}
+	if event.pressed && !event.motion {
+		C.vtk_app_set_focus(viewer.app, canvas)
+	}
+	viewer.input.mouse(mut viewer.renderer, event.x, event.y, event.pressed, event.motion)
+	return true
 }
 
 fn vtk_doom_keyboard(canvas &C.vtk_control, input &C.vtk_keyboard_event, data voidptr) bool {

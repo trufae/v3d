@@ -8,10 +8,15 @@ The terminal and native window use v3d to render the level. The example rebuilds
 make -C examples/doom run-wad          # play in the terminal through stiv
 make -C examples/doom run-wad-window   # the same scene in a native gg window
 make -C examples/doom wad-snapshot     # one v3d frame to build/doom-scene.png
-make -C examples/doom wad-blit-snapshot # Doom's own framebuffer, for comparison
+make -C examples/doom check-wad        # test the controls in E1M1 without a window
 ```
 
-`run-wad` downloads and verifies Doom 1.9 shareware on first use, then starts E1M1. Use W/S or Up/Down to move, A/D or Left/Right to turn, and Q/E to strafe. J looks down, K looks up, and U centers the view. Click the native viewport to capture the mouse for horizontal and vertical look. Tab opens the automap, Esc opens Doom's menu, and number keys select weapons. In the terminal, F fires, R runs, M cycles the cell style, and Ctrl-C quits. In the native window, Ctrl fires and Shift runs.
+Both play targets download and verify Doom 1.9 shareware on first use, then start E1M1. **Press P or left-click to fire.** Hold either for continuous fire with automatic weapons.
+
+- In the native window, left-click also captures the mouse. Right-click to capture it without firing. Move the mouse to turn and look up or down. Esc opens Doom's menu and releases the mouse. Ctrl also fires and Shift runs.
+- In the terminal and VTK, drag with the left button to look while firing. F also fires, R runs, and M cycles the cell style. Ctrl-C quits the terminal version.
+
+Use W/S or Up/Down to move, A/D or Left/Right to turn, and Q/E to strafe. J looks down, K looks up, and U centers the view. Tab opens the automap, Esc opens Doom's menu, and number keys select weapons.
 
 Press comma to open Settings. Use J/K or the arrow keys to select a row, then press Enter or the setting's number to toggle it. Space opens doors and operates switches. Enable **Space jump** to also jump on a fresh Space press when grounded. Jumping is off by default and is available in local games outside demo playback and recording. Build with `WAD_JUMP=0` to omit the jump feature and its settings row.
 
@@ -80,25 +85,6 @@ These are sample results from 344 timed frames per mode on an Apple M1 Max with 
 - **Rasterization and shading.** Portal culling cut submitted triangles by about 86% and nearest frame time by about 21%. Incremental edge equations would reduce work across a triangle's bounding box. An unlit path could also skip world-position interpolation and normal normalization when no shader, bump map, or reflections need them. The sample also showed the fog exponential in the per-fragment path. See [triangles.v](../../lib/v3d/triangles.v), [material.v](../../lib/v3d/material.v), and [lighting.v](../../lib/v3d/lighting.v).
 - **Visibility and cutouts.** Relay Drift owns its portal traversal. The Doom WAD renderer uses v3d's frustum to cull sector and sprite bounds. Doom world sprites and masked walls use `v3d.texture_alpha` and `Material.alpha_test`.
 
-## Doom reference
+## Doom engine and data
 
-The Makefile also builds the upstream SDL3 host for comparison. That build requires a C compiler, `pkg-config`, and the SDL3 development libraries. The pinned source, binaries, and checksum-verified shareware WAD are cached in the ignored local `build/` directory.
-
-```sh
-make -C examples/doom reference-wad
-make -C examples/doom run-reference
-```
-
-The reference also supports a headless demo run:
-
-```sh
-SDL_VIDEODRIVER=dummy make -C examples/doom run-reference \
-  REFERENCE_ARGS='-timedemo demo1 -nosound -config reference.cfg'
-```
-
-The reference reports `timed 5026 gametics` at completion and exits with status 255 through Doom's error-reporting routine.
-
-- [ANSI Doom](https://github.com/GroundUpCoder/ansi-doom/tree/a4db9215283af4ed5587f24b89cb6cd5480e0c7a) packages the DoomGeneric engine in one C translation unit with a small platform interface.
-- [PureDOOM](https://github.com/Daivuk/PureDOOM) packages a C port as a single header.
-- [vlang/doom](https://github.com/vlang/doom) is a C-to-V translation demo that builds with Chocolate Doom and SDL dependencies.
-- [Doom 1.9 shareware archive](https://legacy.doomworld.com/idgames/idstuff/doom/doom19s) documents the original shareware release.
+The build uses the pinned [ANSI Doom](https://github.com/GroundUpCoder/ansi-doom/tree/a4db9215283af4ed5587f24b89cb6cd5480e0c7a) engine and the [Doom 1.9 shareware IWAD](https://legacy.doomworld.com/idgames/idstuff/doom/doom19s). The Makefile caches both in the ignored local `build/` directory.

@@ -1,0 +1,95 @@
+module main
+
+import gg
+import os
+import time
+
+fn pistol_ammo() int {
+	mut hud := [13]i32{}
+	C.v3d_doom_hud(&hud[0])
+	return int(hud[3])
+}
+
+fn (mut viewer WindowViewer) run_ticks(count int) {
+	// A display tick can return before the next 35 Hz game tick is due.
+	end := C.v3d_doom_level_time() + count
+	for _ in 0 .. count * 4 {
+		viewer.renderer.tick()
+		if C.v3d_doom_level_time() >= end {
+			break
+		}
+	}
+	assert C.v3d_doom_level_time() >= end
+	viewer.renderer.read_view()
+}
+
+fn test_fire_and_mouse_look_in_e1m1() ! {
+	// Use a single game since Doom owns process-wide state.
+	iwad := os.join_path(@VMODROOT, 'examples', 'doom', 'build', 'doom1.wad')
+	os.chdir(os.dir(iwad))!
+	options := parse_options(['-warp', '1', '1', '-nomonsters', '-config', 'controls-test.cfg'], iwad)!
+	mut viewer := &WindowViewer{
+		renderer: prepare_doom(options, 160, 100)!
+	}
+	viewer.renderer.advance(400)!
+	viewer.run_ticks(20)
+	assert C.v3d_doom_can_look() != 0
+	ammo := pistol_ammo()
+	assert ammo > 0
+
+	// Both edges of a quick tap can arrive before the next game tick.
+	window_event(&gg.Event{ typ: .key_down, key_code: .p }, viewer)
+	window_event(&gg.Event{ typ: .key_up, key_code: .p }, viewer)
+	viewer.run_ticks(20)
+	assert pistol_ammo() == ammo - 1
+
+	angle := viewer.renderer.view.angle
+	motion := gg.Event{ typ: .mouse_move, mouse_dx: 40, mouse_dy: -15 }
+	window_event(&motion, viewer)
+	assert viewer.renderer.look_pitch == 0
+	window_event(&gg.Event{ typ: .mouse_down, mouse_button: .left }, viewer)
+	window_event(&motion, viewer)
+	window_event(&gg.Event{ typ: .mouse_up, mouse_button: .left }, viewer)
+	viewer.run_ticks(20)
+	assert pistol_ammo() == ammo - 2
+	assert viewer.renderer.view.angle < angle
+	assert viewer.renderer.look_pitch > 0
+
+	// Releasing the mouse while P is held must keep firing until focus is lost.
+	window_event(&gg.Event{ typ: .mouse_down, mouse_button: .left }, viewer)
+	viewer.key_down(.p, false)
+	window_event(&gg.Event{ typ: .mouse_up, mouse_button: .left }, viewer)
+	viewer.run_ticks(36)
+	assert pistol_ammo() < ammo - 3
+	window_event(&gg.Event{ typ: .unfocused }, viewer)
+	viewer.run_ticks(20)
+	stopped := pistol_ammo()
+	viewer.run_ticks(20)
+	assert pistol_ammo() == stopped
+	assert !viewer.mouse_look
+
+	// Right click captures without firing. Opening settings releases capture.
+	window_event(&gg.Event{ typ: .mouse_down, mouse_button: .right }, viewer)
+	assert viewer.mouse_look
+	assert !viewer.buttons.mouse_down
+	viewer.key_down(.comma, false)
+	assert viewer.menu.open && !viewer.mouse_look
+	viewer.release_key(.comma)
+	viewer.key_down(.escape, false)
+	viewer.release_key(.escape)
+
+	// Terminal and VTK share these keyboard and drag controls.
+	mut input := DoomInput{}
+	input.hold_key(mut viewer.renderer, .p, 0)
+	input.release_stale_keys(u64(200 * time.millisecond), false)
+	assert input.held.len == 0
+	viewer.run_ticks(20)
+	assert pistol_ammo() == stopped - 1
+	pitch := viewer.renderer.look_pitch
+	input.mouse(mut viewer.renderer, 10, 10, true, false)
+	input.mouse(mut viewer.renderer, 13, 12, true, true)
+	input.mouse(mut viewer.renderer, 13, 12, false, false)
+	viewer.run_ticks(20)
+	assert pistol_ammo() == stopped - 2
+	assert viewer.renderer.look_pitch < pitch
+}

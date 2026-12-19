@@ -9,13 +9,15 @@ import v3d.ggframe
 // The window renders the v3d scene and scales it to the window.
 struct WindowViewer {
 mut:
-	renderer  DoomRenderer
-	context   &gg.Context = unsafe { nil }
-	presenter ggframe.Presenter
-	held      map[gg.KeyCode]u8
-	menu      DoomMenu
-	look_up   bool
-	look_down bool
+	renderer   DoomRenderer
+	context    &gg.Context = unsafe { nil }
+	presenter  ggframe.Presenter
+	held       map[gg.KeyCode]u8
+	buttons    DoomButtons
+	mouse_look bool
+	menu       DoomMenu
+	look_up    bool
+	look_down  bool
 }
 
 fn play_window(mut renderer DoomRenderer) ! {
@@ -39,6 +41,7 @@ fn play_window(mut renderer DoomRenderer) ! {
 
 fn window_cleanup(data voidptr) {
 	mut viewer := unsafe { &WindowViewer(data) }
+	viewer.set_mouse_look(false)
 	viewer.presenter.release(mut viewer.context)
 }
 
@@ -48,8 +51,8 @@ fn window_draw(data voidptr) {
 		viewer.renderer.look(0, look_step * f32(int(viewer.look_up) - int(viewer.look_down)))
 		viewer.renderer.tick()
 	}
-	if sapp.mouse_locked() && C.v3d_doom_can_look() == 0 {
-		sapp.lock_mouse(false)
+	if viewer.mouse_look && C.v3d_doom_can_look() == 0 {
+		viewer.set_mouse_look(false)
 	}
 	if viewer.renderer.render() or { panic(err) } {
 		viewer.presenter.present(&viewer.renderer.frame) or { panic(err) }
@@ -59,9 +62,10 @@ fn window_draw(data voidptr) {
 	viewer.presenter.draw(mut viewer.context, gg.Rect{0, 0, size.width, size.height})
 	if viewer.menu.open {
 		viewer.draw_settings()
-	} else if C.v3d_doom_can_look() != 0 && !sapp.mouse_locked() {
-		viewer.context.draw_rect_filled(8, 8, 252, 24, gg.rgb(14, 17, 22))
-		viewer.context.draw_text(15, 11, 'Click for mouse look   ·   , Settings',
+	} else if C.v3d_doom_can_look() != 0 && !viewer.mouse_look {
+		viewer.context.draw_rect_filled(8, 8, 390, 24, gg.rgb(14, 17, 22))
+		viewer.context.draw_text(15, 11,
+			'P or left click fires   ·   Right click to look   ·   , Settings',
 			size:  15
 			color: gg.white
 		)
@@ -79,22 +83,34 @@ fn window_event(event &gg.Event, data voidptr) {
 			viewer.release_key(event.key_code)
 		}
 		.mouse_down {
-			if event.mouse_button == .left {
-				if viewer.menu.open {
+			if viewer.menu.open {
+				if event.mouse_button == .left {
 					viewer.click_setting(event.mouse_x, event.mouse_y)
-				} else if C.v3d_doom_can_look() != 0 && !sapp.mouse_locked() {
-					sapp.lock_mouse(true)
+				}
+			} else if event.mouse_button in [.left, .right] && C.v3d_doom_can_look() != 0 {
+				viewer.set_mouse_look(true)
+				if event.mouse_button == .left {
+					viewer.buttons.mouse_fire(true)
 				}
 			}
 		}
-		.mouse_move {
-			if sapp.mouse_locked() && !viewer.menu.open {
-				viewer.renderer.look(event.mouse_dx * 4.2, -event.mouse_dy * 0.0032)
+		.mouse_up {
+			if event.mouse_button == .left {
+				viewer.buttons.mouse_fire(false)
 			}
 		}
-		.unfocused, .iconified {
+		.mouse_move {
+			if viewer.mouse_look {
+				viewer.renderer.mouse_look(event.mouse_dx, event.mouse_dy)
+			}
+		}
+		.mouse_leave {
+			if !sapp.mouse_locked() {
+				viewer.set_mouse_look(false)
+			}
+		}
+		.unfocused, .iconified, .suspended {
 			viewer.release_input()
-			sapp.lock_mouse(false)
 		}
 		else {}
 	}
@@ -107,7 +123,6 @@ fn (mut viewer WindowViewer) key_down(key gg.KeyCode, repeated bool) {
 	if key == .comma || (key == .escape && viewer.menu.open) {
 		viewer.release_input()
 		viewer.held[key] = 0
-		sapp.lock_mouse(false)
 		viewer.menu.toggle()
 		return
 	}
@@ -147,9 +162,7 @@ fn (mut viewer WindowViewer) key_down(key gg.KeyCode, repeated bool) {
 		else {}
 	}
 	code := if key in [.j, .k, .u] { u8(0) } else { doom_key_from_gg(key) }
-	if code != 0 && !viewer.held.values().contains(code) {
-		push_doom_key(code, true)
-	}
+	viewer.buttons.press(code)
 	viewer.held[key] = code
 }
 
@@ -161,12 +174,24 @@ fn (mut viewer WindowViewer) release_key(key gg.KeyCode) {
 	} else if key == .j {
 		viewer.look_down = false
 	}
-	if code != 0 && !viewer.held.values().contains(code) {
-		push_doom_key(code, false)
+	viewer.buttons.release(code)
+}
+
+// Accept relative motion even if the backend cannot lock the pointer.
+fn (mut viewer WindowViewer) set_mouse_look(enabled bool) {
+	if !enabled {
+		viewer.buttons.mouse_fire(false)
+	}
+	if viewer.mouse_look != enabled {
+		viewer.mouse_look = enabled
+		if sapp.isvalid() {
+			sapp.lock_mouse(enabled)
+		}
 	}
 }
 
 fn (mut viewer WindowViewer) release_input() {
+	viewer.set_mouse_look(false)
 	for key in viewer.held.keys() {
 		viewer.release_key(key)
 	}
@@ -230,7 +255,7 @@ fn doom_key_from_gg(key gg.KeyCode) u8 {
 		.escape { return C.KEY_ESCAPE }
 		.tab { return C.KEY_TAB }
 		.backspace { return C.KEY_BACKSPACE }
-		.left_control, .right_control { return C.KEY_FIRE }
+		.p, .left_control, .right_control { return C.KEY_FIRE }
 		.left_shift, .right_shift { return C.KEY_RSHIFT }
 		.left_alt, .right_alt { return C.KEY_LALT }
 		.space { return C.KEY_USE }
@@ -260,73 +285,4 @@ fn doom_key_from_gg(key gg.KeyCode) u8 {
 		return u8(value)
 	}
 	return 0
-}
-
-// BlitViewer keeps the original path: Doom renders and the host copies its buffer.
-struct BlitViewer {
-mut:
-	context   &gg.Context = unsafe { nil }
-	presenter ggframe.Presenter
-	rgb       []u8
-	held      map[gg.KeyCode]bool
-}
-
-fn play_blit() ! {
-	mut viewer := &BlitViewer{
-		rgb: []u8{len: int(C.DOOMGENERIC_RESX) * int(C.DOOMGENERIC_RESY) * 3}
-	}
-	viewer.context = gg.new_context(
-		width:         960
-		height:        600
-		create_window: true
-		window_title:  'Doom · framebuffer'
-		bg_color:      gg.black
-		user_data:     viewer
-		cleanup_fn:    blit_cleanup
-		frame_fn:      blit_draw
-		event_fn:      blit_event
-	)
-	viewer.context.run()
-}
-
-fn blit_cleanup(data voidptr) {
-	mut viewer := unsafe { &BlitViewer(data) }
-	viewer.presenter.release(mut viewer.context)
-}
-
-fn blit_draw(data voidptr) {
-	mut viewer := unsafe { &BlitViewer(data) }
-	C.doomgeneric_Tick()
-	stage_framebuffer(mut viewer) or { panic(err) }
-	size := viewer.context.window_size()
-	viewer.context.begin()
-	viewer.presenter.draw(mut viewer.context, gg.Rect{0, 0, size.width, size.height})
-	viewer.context.end()
-}
-
-fn blit_event(event &gg.Event, data voidptr) {
-	mut viewer := unsafe { &BlitViewer(data) }
-	match event.typ {
-		.key_down, .key_up {
-			down := event.typ == .key_down
-			if viewer.held[event.key_code] == down {
-				return
-			}
-			viewer.held[event.key_code] = down
-			code := doom_key_from_gg(event.key_code)
-			if code != 0 {
-				push_doom_key(code, down)
-			}
-		}
-		.unfocused, .iconified { viewer.held.clear() }
-		else {}
-	}
-}
-
-// stage_framebuffer converts Doom's ARGB pixels to the presenter's RGB layout.
-fn stage_framebuffer(mut viewer BlitViewer) ! {
-	width := int(C.DOOMGENERIC_RESX)
-	height := int(C.DOOMGENERIC_RESY)
-	read_framebuffer(mut viewer.rgb)
-	viewer.presenter.present_rgb(viewer.rgb, width, height)!
 }
