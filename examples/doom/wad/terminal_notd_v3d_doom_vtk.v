@@ -245,7 +245,7 @@ fn (mut viewer TerminalViewer) write_hud(columns int) {
 	viewer.write_line(1, status, columns)
 	if !viewer.menu.open {
 		space := if viewer.renderer.settings.jump { 'use/jump' } else { 'use' }
-		controls := 'P/click fire  WASD move  Q/E strafe  J/K look  Space ${space}  , settings  R run  Tab map  M cells  Ctrl-C quit'
+		controls := 'P/click fire  WASD move  Q/E strafe  J/K look  . center  Space ${space}  , settings  R run  Tab map  M cells  Ctrl-C quit'
 		viewer.write_line(2, controls, columns)
 	}
 }

@@ -158,10 +158,15 @@ fn (mut viewer WindowViewer) key_down(key gg.KeyCode, repeated bool) {
 			viewer.look_down = viewer.look_down || key == .j
 			viewer.renderer.look(0, if key == .k { look_step } else { -look_step })
 		}
-		.u { viewer.renderer.set_pitch(0) }
+		.period, .u {
+			viewer.release_key(.j)
+			viewer.release_key(.k)
+			viewer.renderer.set_pitch(0)
+			return
+		}
 		else {}
 	}
-	code := if key in [.j, .k, .u] { u8(0) } else { doom_key_from_gg(key) }
+	code := if key in [.j, .k] { u8(0) } else { doom_key_from_gg(key) }
 	viewer.buttons.press(code)
 	viewer.held[key] = code
 }

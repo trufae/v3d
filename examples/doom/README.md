@@ -17,7 +17,7 @@ Both play targets download and verify Doom 1.9 shareware on first use, then star
 - In the native window, left-click also captures the mouse. Right-click to capture it without firing. Move the mouse to turn and look up or down. Esc opens Doom's menu and releases the mouse. Ctrl also fires and Shift runs.
 - In the terminal and VTK, drag with the left button to look while firing. F also fires and R runs. Press **M** once for mosaic, then again for Braille, ASCII and back to half blocks. Builds with older versions of Vit skip mosaic. Ctrl-C quits the terminal version.
 
-Use W/S or Up/Down to move, A/D or Left/Right to turn, and Q/E to strafe. J looks down, K looks up, and U centers the view. Tab opens the automap, Esc opens Doom's menu, and number keys select weapons.
+Use W/S or Up/Down to move, A/D or Left/Right to turn, and Q/E to strafe. J looks down and K looks up. Press **.** (period) or **U** to level the view. Tab opens the automap, Esc opens Doom's menu, and number keys select weapons.
 
 To circle a target, face it from about 200 map units away and hold **D + Q** (turn right and strafe left) or **A + E** (turn left and strafe right). Hold Shift in the window or R in the terminal for a tighter circle. W/S lets you adjust the distance. The faster ground strafe and drift correction apply in local play. Demos, network games and explicit `-turbo` settings keep Doom's movement.
 

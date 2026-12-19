@@ -251,7 +251,7 @@ fn vtk_doom_paint(canvas &C.vtk_control, screen &C.vtk_screen, data voidptr) {
 		}
 		header_rows += i32(visible)
 	} else {
-		C.vtk_screen_text(screen, area.x, area.y, c'P/click fire  WASD move  Q/E strafe  J/K look  R run  M cells  , settings',
+		C.vtk_screen_text(screen, area.x, area.y, c'P/click fire  WASD move  Q/E strafe  J/K look  . center  R run  M cells  , settings',
 			15, 0, 0)
 	}
 	if area.height <= header_rows {

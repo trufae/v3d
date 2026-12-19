@@ -52,6 +52,15 @@ fn test_controls_in_e1m1() ! {
 	viewer.run_ticks(20)
 	assert C.v3d_doom_can_look() != 0
 
+	// Centering cancels a held look key without waiting for its release.
+	viewer.key_down(.k, false)
+	assert viewer.renderer.look_pitch > 0
+	viewer.key_down(.period, false)
+	assert viewer.renderer.look_pitch == 0
+	assert !viewer.look_up
+	viewer.release_key(.period)
+	viewer.release_key(.k)
+
 	// The low ceiling at spawn limits the jump to 16 map units.
 	ground := viewer.renderer.view.z
 	assert viewer.renderer.settings.jump == jump_supported
@@ -115,6 +124,13 @@ fn test_controls_in_e1m1() ! {
 
 	// Terminal and VTK share these keyboard and drag controls.
 	mut input := DoomInput{}
+	input.hold_key(mut viewer.renderer, .u, 0)
+	assert viewer.renderer.look_pitch == 0
+	input.hold_key(mut viewer.renderer, .j, 1)
+	assert viewer.renderer.look_pitch < 0
+	input.hold_key(mut viewer.renderer, .period, 2)
+	input.look(mut viewer.renderer, true)
+	assert viewer.renderer.look_pitch == 0
 	input.hold_key(mut viewer.renderer, .p, 0)
 	input.release_stale_keys(u64(200 * time.millisecond), false)
 	assert input.held.len == 0

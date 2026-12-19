@@ -193,10 +193,16 @@ fn (mut input DoomInput) hold_key(mut renderer DoomRenderer, key tui.KeyCode, no
 	match key {
 		.space { renderer.request_jump() }
 		.j, .k { renderer.look(0, if key == .k { look_step } else { -look_step }) }
-		.u { renderer.set_pitch(0) }
+		.period, .u {
+			// A pending J/K hold would tilt the view again on the next frame.
+			input.release_key(.j)
+			input.release_key(.k)
+			renderer.set_pitch(0)
+			return
+		}
 		else {}
 	}
-	code := if key in [.m, .j, .k, .u] { u8(0) } else { doom_key_code(key) }
+	code := if key in [.m, .j, .k] { u8(0) } else { doom_key_code(key) }
 	input.buttons.press(code)
 	input.held[key] = HeldKey{ code: code, look: key in [.j, .k], last: now }
 }
