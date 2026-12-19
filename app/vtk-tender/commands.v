@@ -111,7 +111,7 @@ fn (mut e Editor) make_menus(mut window vtk.Ctl) {
 		e.add_commands(mut object, [Command{field, field.field_label() + '…', ''}])
 	}
 	object.menu_separator()
-	e.add_commands(mut object, [Command{.group_objects, 'Group Selection', 'Ctrl+G'},
+	e.add_commands(mut object, [Command{.group_objects, 'Group Selection', 'Ctrl+B'},
 		Command{.ungroup_objects, 'Ungroup', 'Ctrl+U'}, Command{.delete_object, 'Delete', 'Del'}])
 	mut mesh := window.add_menu('Mesh')
 	e.add_commands(mut mesh, [Command{.object_mode, 'Object Selection', '4'},

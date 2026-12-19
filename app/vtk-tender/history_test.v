@@ -60,7 +60,7 @@ fn test_object_clipboard_remaps_group_ids_and_keeps_textures() {
 	}, '')
 	e.mount(mut app)
 	e.toggle_selected(1)
-	app.dispatch(vtk.Event{ key: `g`, ctrl: true })
+	app.dispatch(vtk.Event{ key: `b`, ctrl: true })
 	assert e.project.entities.len == 5
 	assert e.selected == 4
 	app.dispatch(vtk.Event{ key: `c`, ctrl: true })

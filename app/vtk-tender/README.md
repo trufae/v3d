@@ -85,7 +85,7 @@ The editor opens with a cube, a checker-textured sphere, a point light, and a gr
 | `1`, `2`, `3` | Add a cube, sphere, or point light |
 | `4`, `5`, `6`, `7` | Select objects, triangles, edges, or vertices |
 | `T` | Extrude the selected triangle along its local face normal |
-| `Ctrl` + click, `Ctrl+G`, `Ctrl+U` | Select multiple objects, group siblings, or ungroup the active group |
+| `Ctrl` + click, `Ctrl+B`, `Ctrl+U` | Select multiple objects, group siblings, or ungroup the active group |
 | `[` / `]`, `Delete` | Cycle selection or delete the selected object |
 | `F`, `Home` | Frame the selection or reset the view |
 | `P`, `G` | Switch Properties and Render tabs or toggle the grid |

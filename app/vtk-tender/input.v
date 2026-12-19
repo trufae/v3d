@@ -106,7 +106,7 @@ fn (mut editor Editor) handle_key(event vtk.Event, mut app vtk.App) bool {
 				if event.shift { Action.save_as } else { Action.save_scene }
 			}
 			`e` { Action.export_geometry }
-			`g` { Action.group_objects }
+			`b` { Action.group_objects }
 			`u` { Action.ungroup_objects }
 			`q` { Action.quit }
 			`z` {
