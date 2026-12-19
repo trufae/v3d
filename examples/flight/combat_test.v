@@ -4,6 +4,7 @@ import math
 import term.ui as tui
 import time
 import v3d
+import vit
 
 fn test_enemy_needs_three_hits_to_award_score_and_supplies() {
 	terrain := Terrain{ seed: 123 }
@@ -140,6 +141,9 @@ fn test_minimap_shows_terrain_across_chunk_boundaries() {
 	flight.terrain.stream(flight.plane.chunk)
 	mono := flight.minimap_cells(.ascii)
 	color := flight.minimap_cells(.braille)
+	if mosaic := vit.Mode.from('mosaic') {
+		assert flight.minimap_cells(mosaic) == color
+	}
 	assert mono[2 * minimap_width + 10].glyph == `~`
 	assert mono[5 * minimap_width + 12].glyph == `,`
 	assert mono[7 * minimap_width + 11].glyph == `%`

@@ -3,9 +3,20 @@ module main
 import math
 import term.ui as tui
 import time
+import vit
 
 const look_step = f32(0.045)
 const pitch_limit = f32(math.pi / 2)
+
+// Both terminal frontends start in half blocks. Older Vit versions skip mosaic.
+fn next_cell_mode(mode vit.Mode) vit.Mode {
+	return match mode {
+		.blocks { vit.Mode.from('mosaic') or { vit.Mode.braille } }
+		.braille { .ascii_background }
+		.ascii_background { .blocks }
+		else { .braille }
+	}
+}
 
 fn C.v3d_doom_can_look() int
 

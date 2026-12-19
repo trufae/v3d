@@ -1,10 +1,12 @@
 module main
 
+import app.vtkcolor
 import math
 import os
 import term.ui as tui
 import time
 import v.vmod
+import vit
 
 #include "vtk.h"
 
@@ -56,15 +58,6 @@ struct C.vtk_keyboard_event {
 	key_id i32
 }
 
-@[typedef]
-struct C.vtk_image_draw_options {
-	mode        i32
-	color_depth i32
-	fit         i32
-	fg          i32
-	bg          i32
-}
-
 fn C.vtk_app_new() &C.vtk_app
 fn C.vtk_app_free(&C.vtk_app) bool
 fn C.vtk_app_set_desktop(&C.vtk_app, bool)
@@ -90,14 +83,14 @@ fn C.vtk_control_on_keyboard(&C.vtk_control, fn (&C.vtk_control, &C.vtk_keyboard
 fn C.vtk_control_on_mouse(&C.vtk_control, fn (&C.vtk_control, &C.vtk_event, voidptr) bool, voidptr)
 fn C.vtk_control_set_mouse_capture(&C.vtk_control, bool)
 fn C.vtk_control_invalidate_paint(&C.vtk_control)
-fn C.vtk_screen_draw_image(&C.vtk_screen, C.vtk_rect, &u8, uint, i32, i32, i32, &C.vtk_image_draw_options) bool
+fn C.vtk_screen_ascii(&C.vtk_screen) bool
+fn C.vtk_screen_put(&C.vtk_screen, i32, i32, u32, i32, i32, i32)
 fn C.vtk_screen_text(&C.vtk_screen, i32, i32, &char, i32, i32, i32)
 
 fn C.v3d_doom_on_quit(fn ())
 fn C.I_Quit()
 
 const vtk_doom_title = 'V3D Doom'
-const vtk_doom_modes = [C.VTK_IMAGE_BLOCKS, C.VTK_IMAGE_BRAILLE, C.VTK_IMAGE_ASCII_BACKGROUND]!
 const vtk_doom_usage = 'Usage: vtk-doom [--fullscreen] [-iwad PATH] [Doom options]
 Loads doom1.wad beside the executable or in the current directory by default.'
 
@@ -113,7 +106,7 @@ mut:
 	renderer DoomRenderer
 	input    DoomInput
 	menu     DoomMenu
-	mode     int
+	mode     vit.Mode = .blocks
 	failure  string
 }
 
@@ -264,12 +257,22 @@ fn vtk_doom_paint(canvas &C.vtk_control, screen &C.vtk_screen, data voidptr) {
 	if area.height <= header_rows {
 		return
 	}
+	// Use the same Vit rasterizers even when the VTK C API predates mosaic.
 	frame := &viewer.renderer.frame
-	rgb := frame.rgb()
-	image := C.vtk_rect{area.x, area.y + header_rows, area.width, area.height - header_rows}
-	style := C.vtk_image_draw_options{ mode: vtk_doom_modes[viewer.mode], fg: 15 }
-	C.vtk_screen_draw_image(screen, image, rgb.data, uint(rgb.len), i32(frame.width),
-		i32(frame.height), C.VTK_IMAGE_RGB8, &style)
+	mode := if C.vtk_screen_ascii(screen) { viewer.mode.ascii_fallback() } else { viewer.mode }
+	target := vit.fit(frame.width, frame.height, int(area.width), int(area.height - header_rows)) or { return }
+	image := vit.raster(frame.rgb(), frame.width, frame.height, .rgb8) or { return }
+	grid := image.grid(target.columns, target.rows, mode, sampling: .edge) or { return }
+	for y in 0 .. target.rows {
+		row := grid.row(y) or { continue }
+		for x in 0 .. target.columns {
+			cell := row.cell(x) or { continue }
+			fg := if color := cell.fg { vtkcolor.encode(color, .truecolor) } else { 15 }
+			bg := if color := cell.bg { vtkcolor.encode(color, .truecolor) } else { 0 }
+			C.vtk_screen_put(screen, area.x + i32(target.left + x), area.y + header_rows +
+				i32(target.top + y), u32(cell.glyph), i32(fg), i32(bg), 0)
+		}
+	}
 }
 
 fn vtk_doom_mouse(canvas &C.vtk_control, event &C.vtk_event, data voidptr) bool {
@@ -323,7 +326,7 @@ fn vtk_doom_keyboard(canvas &C.vtk_control, input &C.vtk_keyboard_event, data vo
 		}
 	} else {
 		if key == .m && key !in viewer.input.held {
-			viewer.mode = (viewer.mode + 1) % vtk_doom_modes.len
+			viewer.mode = next_cell_mode(viewer.mode)
 			C.vtk_control_invalidate_paint(canvas)
 		}
 		viewer.input.hold_key(mut viewer.renderer, key, now)

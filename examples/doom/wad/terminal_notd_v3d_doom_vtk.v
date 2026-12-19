@@ -18,8 +18,6 @@ mut:
 	screen     vit.Screen
 	mode       vit.Mode       = .blocks
 	depth      vit.ColorDepth = .truecolor
-	modes      []vit.Mode     = [.blocks, .braille, .ascii_background]
-	mode_index int
 	input      DoomInput
 	keys       termkeys.Keys
 	menu       DoomMenu
@@ -128,8 +126,7 @@ fn terminal_event(event &tui.Event, data voidptr) {
 			continue
 		}
 		if key == .m && key !in viewer.input.held && !event.modifiers.has(.shift) {
-			viewer.mode_index = (viewer.mode_index + 1) % viewer.modes.len
-			viewer.mode = viewer.modes[viewer.mode_index]
+			viewer.mode = next_cell_mode(viewer.mode)
 			viewer.screen.invalidate()
 			viewer.layout = true
 		}

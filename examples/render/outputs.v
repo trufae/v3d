@@ -13,7 +13,7 @@ $if v3d_stiv ? {
 }
 
 $if v3d_stiv ? {
-	const usage = 'Usage: stiv [--once|--interactive] [--stereo] [--256] [braille|fg|mono|ascii|ascii-color|ascii-bg|blocks|gray-blocks] [seconds]'
+	const usage = 'Usage: stiv [--once|--interactive] [--stereo] [--256] [${stivsettings.modes.keys().join('|')}] [seconds]'
 
 	fn run(args []string) ! {
 		mut flag := ''

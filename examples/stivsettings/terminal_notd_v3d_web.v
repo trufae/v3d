@@ -5,15 +5,24 @@ import time
 import vit
 
 // Use the same command-line names in every STIV viewer.
-pub const modes = {
-	'braille':     vit.Mode.braille
-	'fg':          vit.Mode.braille_foreground
-	'mono':        vit.Mode.braille_mono
-	'ascii':       vit.Mode.ascii
-	'ascii-color': vit.Mode.ascii_color
-	'ascii-bg':    vit.Mode.ascii_background
-	'blocks':      vit.Mode.blocks
-	'gray-blocks': vit.Mode.blocks_gray
+pub const modes = terminal_modes()
+
+fn terminal_modes() map[string]vit.Mode {
+	mut result := {
+		'braille':     vit.Mode.braille
+		'fg':          vit.Mode.braille_foreground
+		'mono':        vit.Mode.braille_mono
+		'ascii':       vit.Mode.ascii
+		'ascii-color': vit.Mode.ascii_color
+		'ascii-bg':    vit.Mode.ascii_background
+		'blocks':      vit.Mode.blocks
+		'gray-blocks': vit.Mode.blocks_gray
+	}
+	// Older Vit checkouts predate the two-color mosaic rasterizer.
+	if mosaic := vit.Mode.from('mosaic') {
+		result['mosaic'] = mosaic
+	}
+	return result
 }
 
 pub fn (settings &Settings) mode_name() string {
@@ -36,7 +45,7 @@ pub fn from_mode(mode vit.Mode, depth vit.ColorDepth) Settings {
 		glyphs:           match mode {
 			.ascii, .ascii_color, .ascii_background { .ascii }
 			.blocks, .blocks_gray { .blocks }
-			else { .braille }
+			else { if mode.str() == 'mosaic' { .mosaic } else { .braille } }
 		}
 		gray_blocks:      mode == .blocks_gray
 		color:            color
@@ -45,6 +54,9 @@ pub fn from_mode(mode vit.Mode, depth vit.ColorDepth) Settings {
 }
 
 pub fn (settings &Settings) mode() vit.Mode {
+	if settings.glyphs == .mosaic {
+		return modes['mosaic'] or { vit.Mode.braille }
+	}
 	if settings.glyphs == .blocks {
 		return if settings.gray_blocks { .blocks_gray } else { .blocks }
 	}

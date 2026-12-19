@@ -114,7 +114,8 @@ ifeq ($(IWAD),$(WAD))
 vtk-doom: $(VTK_WAD)
 endif
 
-$(VTK_APP): $(WAD_OBJECTS) $(WAD_SOURCES) $(ROOT)/app/vtk.mk $(VTK_SHARED_INPUTS) | shared-toolkit
+$(VTK_APP): $(WAD_OBJECTS) $(WAD_SOURCES) $(VIT_SOURCES) $(wildcard $(ROOT)/app/vtkcolor/*.v) \
+		$(ROOT)/app/vtk.mk $(VTK_SHARED_INPUTS) | shared-toolkit
 	@mkdir -p "$(@D)"
 	cd "$(ROOT)" && $(V) $(VFLAGS) $(WAD_VFLAGS) -cc "$(CC)" -enable-globals -d v3d_doom_vtk \
 		-cflags '$(WAD_INCLUDES) $(VTK_CFLAGS)' -ldflags '$(WAD_LINK) $(VTK_LINK)' \

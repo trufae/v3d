@@ -249,11 +249,11 @@ fn (mut flight TerminalFlight) write_minimap() {
 }
 
 fn (flight &Flight) minimap_cells(mode vit.Mode) []vit.RasterCell {
-	background := mode in [.braille, .ascii_background, .blocks]
+	style := mode.ascii_fallback()
 	mut cells := []vit.RasterCell{cap: minimap_width * minimap_height}
 	for i, glyph in flight.minimap() {
 		if glyph != ` ` {
-			cells << if background {
+			cells << if style == .ascii_background {
 				vit.RasterCell{ glyph: rune(glyph), fg: u32(0xecf6ff), bg: u32(0x182634) }
 			} else {
 				vit.RasterCell{ glyph: rune(glyph) }
@@ -261,12 +261,10 @@ fn (flight &Flight) minimap_cells(mode vit.Mode) []vit.RasterCell {
 			continue
 		}
 		tile := flight.minimap_tile(f32(i % minimap_width), f32(i / minimap_width))
-		cells << match mode {
-			.braille, .ascii_background, .blocks { vit.RasterCell{ glyph: ` `, bg: tile.rgb } }
-			.braille_foreground, .ascii_color {
-				vit.RasterCell{ glyph: rune(tile.glyph), fg: tile.rgb }
-			}
-			.ascii, .braille_mono, .blocks_gray { vit.RasterCell{ glyph: rune(tile.glyph) } }
+		cells << match style {
+			.ascii_background { vit.RasterCell{ glyph: ` `, bg: tile.rgb } }
+			.ascii_color { vit.RasterCell{ glyph: rune(tile.glyph), fg: tile.rgb } }
+			else { vit.RasterCell{ glyph: rune(tile.glyph) } }
 		}
 	}
 	return cells

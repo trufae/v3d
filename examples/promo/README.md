@@ -28,9 +28,8 @@ You can also build and play in one step with `v -prod run .`.
 ./promo --256 ascii-bg
 ```
 
-Press **M** while playing or paused to switch between ASCII, half blocks
-and Braille. The bottom line shows the current mode. You can also launch
-any of the eight modes directly, e.g. `./promo stiv gray-blocks`.
+Press **M** while playing or paused to cycle through glyph styles. The bottom line shows the current mode. You can also launch
+any available mode directly, e.g. `./promo stiv gray-blocks`.
 
 | Mode | Appearance |
 | --- | --- |
@@ -39,6 +38,7 @@ any of the eight modes directly, e.g. `./promo stiv gray-blocks`.
 | `ascii` | Plain ASCII |
 | `blocks` | Colored upper and lower half blocks |
 | `gray-blocks` | Grayscale half blocks |
+| `mosaic` | Two-color Unicode blocks with 2 × 4 samples per cell (requires mosaic support in Vit) |
 | `braille` | Braille dots with foreground and background colors |
 | `fg` | Colored Braille on the terminal background |
 | `mono` | Monochrome Braille |
@@ -48,7 +48,7 @@ more detail. The picture stays centered when the window changes size.
 
 | Key | Action |
 | --- | --- |
-| M / 8 | Cycle ASCII, blocks and Braille |
+| M / 8 | Cycle ASCII, half blocks, mosaic and Braille |
 | 7 | Toggle the background, or grayscale in block mode |
 | 9 | Cycle truecolor, ANSI 256 and, for ASCII and Braille, monochrome |
 | Space | Pause or resume |

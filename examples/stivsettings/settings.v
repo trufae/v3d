@@ -18,6 +18,7 @@ enum TerminalGlyphs {
 	braille
 	ascii
 	blocks
+	mosaic
 }
 
 pub struct Settings {
@@ -58,7 +59,7 @@ pub fn (mut settings Settings) adjust(code tui.KeyCode) bool {
 		._7 {
 			if settings.glyphs == .blocks {
 				settings.gray_blocks = !settings.gray_blocks
-			} else {
+			} else if settings.glyphs != .mosaic {
 				settings.background_color = !settings.background_color
 			}
 		}
@@ -66,11 +67,18 @@ pub fn (mut settings Settings) adjust(code tui.KeyCode) bool {
 			settings.glyphs = match settings.glyphs {
 				.braille { .ascii }
 				.ascii { .blocks }
-				.blocks { .braille }
+				.blocks {
+					$if v3d_web ? {
+						.braille
+					} $else {
+						if 'mosaic' in modes { .mosaic } else { .braille }
+					}
+				}
+				.mosaic { .braille }
 			}
 		}
 		._9 {
-			if settings.glyphs == .blocks {
+			if settings.glyphs in [.blocks, .mosaic] {
 				settings.color = if settings.color == .ansi256 { .truecolor } else { .ansi256 }
 			} else {
 				settings.color = match settings.color {
@@ -90,9 +98,12 @@ pub fn (settings &Settings) lines() []string {
 		.braille { 'Braille' }
 		.ascii { 'ASCII' }
 		.blocks { 'Half blocks' }
+		.mosaic { 'Mosaic' }
 	}
 	row7 := if settings.glyphs == .blocks {
 		'7  Grayscale blocks: ${on_off(settings.gray_blocks)}'
+	} else if settings.glyphs == .mosaic {
+		'   Mosaic always uses both colors'
 	} else {
 		'7  Background color: ${on_off(settings.background_color)}'
 	}
@@ -100,7 +111,7 @@ pub fn (settings &Settings) lines() []string {
 		.truecolor { 'truecolor' }
 		.ansi256 { '256 colors' }
 		.monochrome {
-			if settings.glyphs == .blocks { 'truecolor' } else { 'monochrome' }
+			if settings.glyphs in [.blocks, .mosaic] { 'truecolor' } else { 'monochrome' }
 		}
 	}
 	cap := settings.fps_cap()

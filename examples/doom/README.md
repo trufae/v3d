@@ -15,7 +15,7 @@ make -C examples/doom check-wad        # test the controls in E1M1 without a win
 Both play targets download and verify Doom 1.9 shareware on first use, then start E1M1. **Press P or left-click to fire.** Hold either for continuous fire with automatic weapons.
 
 - In the native window, left-click also captures the mouse. Right-click to capture it without firing. Move the mouse to turn and look up or down. Esc opens Doom's menu and releases the mouse. Ctrl also fires and Shift runs.
-- In the terminal and VTK, drag with the left button to look while firing. F also fires, R runs, and M cycles the cell style. Ctrl-C quits the terminal version.
+- In the terminal and VTK, drag with the left button to look while firing. F also fires and R runs. Press **M** once for mosaic, then again for Braille, ASCII and back to half blocks. Builds with older versions of Vit skip mosaic. Ctrl-C quits the terminal version.
 
 Use W/S or Up/Down to move, A/D or Left/Right to turn, and Q/E to strafe. J looks down, K looks up, and U centers the view. Tab opens the automap, Esc opens Doom's menu, and number keys select weapons.
 
@@ -66,7 +66,7 @@ make doom-vtk ARGS=--fullscreen
 
 `make vtk-doom` builds `build/vtk-doom` and its desktop metadata and places the verified shareware IWAD beside the binary. Run the binary directly to open the title screen, or use `make doom-vtk` to start E1M1. To launch from VTK Desktop, put `build` on `PATH` and select **V3D Doom** from the Start menu. Set `VTK_DIR` if the checkout is elsewhere.
 
-The VTK window uses the terminal controls above. Press **M** to cycle half blocks, Braille, and ASCII, or **Ctrl-Q** to close the window. Use `IWAD=/path/to/doom.wad` with `make doom-vtk` or `-iwad /path/to/doom.wad` with the binary to load another WAD.
+The VTK window uses the terminal controls above. Press **Ctrl-Q** to close the window. Use `IWAD=/path/to/doom.wad` with `make doom-vtk` or `-iwad /path/to/doom.wad` with the binary to load another WAD.
 
 ## Relay Drift
 

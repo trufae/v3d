@@ -66,7 +66,7 @@ Call `frame.present(mut presenter)!` after rendering. V specializes the call for
 | Module | Output |
 | --- | --- |
 | [`v3d.image`](../lib/v3d/image/image.v) | PPM, PNG, and JPEG files |
-| [`v3d.stiv`](../lib/v3d/stiv/stiv.v) | Braille and ASCII with truecolor, ANSI 256 colors, or monochrome, plus color and grayscale half blocks |
+| [`v3d.stiv`](../lib/v3d/stiv/stiv.v) | Braille and ASCII with truecolor, ANSI 256 colors, or monochrome, plus half blocks and two-color mosaics |
 | [`v3d.sdl`](../lib/v3d/sdl/sdl.c.v) | Resizable SDL2 window |
 | [`v3d.vui`](../lib/v3d/vui/vui.v) | Canvas widget for a `gg`-backed V UI window |
 | [`v3d.ggframe`](../lib/v3d/ggframe/ggframe.v) | Texture presenter used by the native `gg` example and V UI |
@@ -95,6 +95,7 @@ colors, viewports, and screen cache. For development keep `vit` beside `v3d`.
 - For ANSI 256 colors, set `color_depth: .ansi256` on the presenter or pass it as the final option to `vit.render`, `vit.render_scaled`, `vit.Screen.update`, or `vit.Screen.update_at`.
 - Use `area := vit.fit(frame.width, frame.height, columns, rows)!` and `screen.update_viewport(frame.rgb(), frame.width, frame.height, area, .ascii_color)!` to center an animation. Write the returned ANSI patch on each tick. Clear the terminal and call `screen.invalidate()` when it resizes. Pass `text: [vit.Text{column: 2, row: 1, text: 'V3D'}]` to overlay printable ASCII in viewport cells. The screen tracks changes to the text and restores the underlying image when a label disappears.
 - Use `.blocks` for color half blocks or `.blocks_gray` for grayscale half blocks. Each character uses a pair of vertically adjacent pixels.
+- With a version of Vit that includes mosaic, use `stiv.Presenter{ mode: .mosaic }` to fit a two-color Unicode block glyph to each 2 × 4 group of pixels.
 - For SDL2, call `sdl.open(title, width, height)!` on the main thread, present the frame, and `defer` a call to `window.close()`. For an SDL2 viewer displaying a single frame, call `window.wait_until_closed()!`. In an interactive loop, use `window.wait_event(timeout_ms)!` for input and call `window.repaint()!` on `.redraw` and `.restored` events.
 - For V UI, create a `&vui.Presenter{}` and place `presenter.canvas('scene')` in the window layout. `frame.present` stages the latest pixels for the next draw. Call it on the UI thread and refresh the window when you have new content.
 

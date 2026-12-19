@@ -72,4 +72,4 @@ Copy `build/flight-sdl-aarch64` to the handheld and run it from the same SDL env
 
 The mouse wheel pitches up or down. Horizontal scrolling or Shift plus the wheel turns left or right. In graphics settings, select the previous or next row with Up/Down, W/S, or K/J. Use Fire, Left/Right, A/D, or H/L to change the selected setting. Press 1–4 for reflections, bump mapping, bilinear textures, and fog, 5/6 to decrease/increase raster scale, and 0 to cycle the FPS cap.
 
-In terminal Flight and VTK Flight, press **8** to cycle Braille, ASCII, and half blocks. Press **7** to toggle background color for Braille or ASCII, or grayscale for half blocks. Press **9** to switch between truecolor and ANSI 256 colors. This key also selects monochrome when using Braille or ASCII.
+In terminal Flight and VTK Flight, press **8** to cycle Braille, ASCII, half blocks and mosaic (when supported by Vit). Press **7** to toggle background color for Braille or ASCII, or grayscale for half blocks. Press **9** to switch between truecolor and ANSI 256 colors. This key also selects monochrome when using Braille or ASCII.

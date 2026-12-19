@@ -3,6 +3,22 @@ module main
 import gg
 import os
 import time
+import vit
+
+fn test_terminal_cell_modes() {
+	mut viewer := TerminalViewer{}
+	assert viewer.mode == .blocks
+	viewer.mode = next_cell_mode(viewer.mode)
+	if mosaic := vit.Mode.from('mosaic') {
+		assert viewer.mode == mosaic
+		width, height := viewer.frame_size(80, 32)
+		assert width == 160 && height == 120
+		viewer.mode = next_cell_mode(viewer.mode)
+	}
+	assert viewer.mode == .braille
+	assert next_cell_mode(.braille) == .ascii_background
+	assert next_cell_mode(.ascii_background) == .blocks
+}
 
 fn pistol_ammo() int {
 	mut hud := [13]i32{}

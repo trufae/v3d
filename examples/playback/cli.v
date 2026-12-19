@@ -22,6 +22,7 @@ pub:
 fn (c Config) usage() string {
 	cmd := os.args[0]
 	mode := stivsettings.from_mode(c.mode, .truecolor).mode_name()
+	mosaic := if 'mosaic' in stivsettings.modes { '  mosaic                                 Two-color Unicode blocks\n' } else { '' }
 	return 'Play the ${c.title} animation in your terminal
 
   ${cmd}                 Play the ${c.frames / fps}-second loop (default mode ${mode})
@@ -34,9 +35,9 @@ Choose a display mode
   ascii-color   ascii-bg      ascii        Color, background, or plain ASCII
   braille       fg            mono         Color, foreground, or plain Braille
   blocks        gray-blocks                Color or grayscale half blocks
-
+${mosaic}
 While playing
-  M or 8   Switch between ASCII, blocks, and Braille
+  M or 8   Cycle through glyph styles
   7        Toggle background color or grayscale blocks
   9        Cycle color depth
   Space    Pause or resume      Left/Right    Seek one second

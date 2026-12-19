@@ -1,6 +1,7 @@
 module main
 
 import term.ui as tui
+import vit
 
 fn test_desktop_settings_keyboard_navigation() {
 	mut flight := DesktopFlight{
@@ -50,6 +51,17 @@ fn test_terminal_graphics_controls_select_all_rasterizers_and_palette() {
 	flight.settings.adjust(._9)
 	assert flight.settings.color_depth() == .truecolor
 	flight.settings.adjust(._8)
+	if mosaic := vit.Mode.from('mosaic') {
+		assert flight.settings.mode() == mosaic
+		assert flight.settings.mode_name() == 'mosaic'
+		flight.settings.adjust(._7)
+		flight.settings.adjust(._9)
+		assert flight.settings.mode() == mosaic
+		assert flight.settings.color_depth() == .ansi256
+		flight.settings.adjust(._9)
+		flight.settings.adjust(._8)
+	}
+	assert flight.settings.mode() == .braille
 	flight.settings.adjust(._9)
 	flight.settings.adjust(._9)
 	assert flight.settings.mode() == .braille_mono
