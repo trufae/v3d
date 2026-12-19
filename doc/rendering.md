@@ -217,8 +217,11 @@ Use `frame.set_workers(4)!` to rasterize a scene in 32×32 pixel tiles.
 The count includes the caller and ranges from 1 (default, serial) to 64.
 The setting survives resize. Each tile preserves triangle order. The draw
 returns after all workers join. Small frames and simple scenes may be faster
-with a single worker. Immediate draws, scenes with shader callbacks and
-the Emscripten build use one thread.
+with a single worker. Immediate draws and the Emscripten build use one thread.
+
+V shader callbacks run on the caller by default. Set `shader_thread_safe: true`
+on a material only if its shader can run concurrently in any order. A single
+shader without this opt-in keeps the entire scene on the caller.
 
 Each V `Frame` owns its buffers, camera view and render caches. Give each
 worker a separate frame. Keep scene data immutable during rendering, or

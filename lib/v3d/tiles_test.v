@@ -34,3 +34,30 @@ fn test_callbacks_bypass_tiles_and_workers_survive_resize() ! {
 	f.render(&scene, camera, RenderOptions{})!
 	assert f.rgb() == expected
 }
+
+fn test_only_scenes_with_all_shaders_thread_safe_use_tiles() ! {
+	shader := fn (fragment Fragment, base Color) Color {
+		return base.scale(1 / fragment.depth)
+	}
+	mesh := box(vec3(1, 1, 1))
+	safe := Material{ shader: shader, shader_thread_safe: true }
+	mut scene := Scene{ objects: [
+		Object{ id: 7, mesh: mesh, material: safe },
+		Object{ id: 8, mesh: mesh, material: Material{ shader: shader } },
+	] }
+	mut f := new_frame(97, 81)!
+	f.enable_stats(true)
+	camera := look_at(vec3(0, 0, 2), Vec3{}, Lens{})
+	options := RenderOptions{ depth_prepass: true }
+	f.set_workers(4)!
+	f.render(&scene, camera, options)!
+	assert f.tiles.first.len == 0
+	expected := f.rgb().clone()
+	stats := f.render_stats()
+	scene.objects[1].material = safe
+	f.render(&scene, camera, options)!
+	assert f.tiles.first.len > 0
+	assert f.rgb() == expected
+	assert f.pick(48, 40)?.object_id == 7
+	assert f.render_stats().shaded_pixels == stats.shaded_pixels
+}

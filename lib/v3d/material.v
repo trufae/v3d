@@ -23,6 +23,7 @@ pub:
 	bump       BumpMap
 	reflection Reflection
 	shader     ?Shader
+	shader_thread_safe bool // Allow workers to call this shader concurrently, in any order.
 	specular   f32 // Blinn-Phong highlight strength, zero disables.
 	roughness  f32 = 0.5
 	unlit      bool

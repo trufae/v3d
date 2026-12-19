@@ -7,7 +7,7 @@ const max_tile_jobs = 16384
 const max_tile_refs = 65536
 
 // set_workers includes the calling thread. One (the default) bypasses binning.
-// Immediate draws and scenes with shader callbacks always run serially.
+// Immediate draws stay serial. Scene shaders must all opt in via Material.shader_thread_safe.
 pub fn (mut f Frame) set_workers(count int) ! {
 	if count < 1 || count > 64 { return error('expected 1 to 64 workers') }
 	$if wasm32_emscripten {

@@ -144,7 +144,7 @@ struct BlendedTriangle {
 }
 
 fn (mut f Frame) draw_objects(scene &Scene, context &RenderContext, options RenderOptions) {
-	if f.workers > 1 && !scene.objects.any(it.material.shader != none) {
+	if f.workers > 1 && !scene.objects.any(it.material.shader != none && !it.material.shader_thread_safe) {
 		f.start_tiles(scene.objects.len)
 	}
 	mut blended := []BlendedTriangle{}
