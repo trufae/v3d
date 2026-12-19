@@ -73,7 +73,9 @@ fn event(e &gg.Event, mut app App) {
 						} else {
 							.nearest
 						}
-						gg.set_window_title(viewer_title(app.window.filter))
+						if !isnil(app.context) {
+							gg.set_window_title(viewer_title(app.window.filter))
+						}
 						app.redraw.window_dirty = true
 					}
 				}
