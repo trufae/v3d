@@ -108,7 +108,10 @@ fn (mut f Frame) draw_surface(t Triangle, surface &Surface, context &RenderConte
 	if f.collect_stats && (clipped || outside != 0) { f.stats.clipped_triangles++ }
 	mut points := [clipped_capacity]ScreenVertex{}
 	for i in 0 .. count {
-		p := f.view.screen(vertices[i].view) or { return }
+		mut p := f.view.screen(vertices[i].view) or { return }
+		$if v3d_fixed_edges ? || v3d_step_edges ? {
+			p = snap_projection(p, f.width, f.height)
+		}
 		points[i] = ScreenVertex{vertices[i].vertex, p, if f.view.orthographic { f32(1) } else { 1.0 / p.depth }}
 	}
 	tangents := if context.depth_only {
@@ -141,7 +144,11 @@ fn owns_edge(a Projection, b Projection, area f32) bool {
 
 fn (mut f Frame) raster_triangle(a ScreenVertex, b ScreenVertex, c ScreenVertex, surface &Surface, tangents TangentFrame, context &RenderContext) {
 	pa, pb, pc := a.point, b.point, c.point
-	area := edge(pa, pb, pc.x, pc.y)
+	area := $if v3d_fixed_edges ? || v3d_step_edges ? {
+		f32(grid_edge(edge_point(pa), edge_point(pb), edge_point(pc))) * edge_unit
+	} $else {
+		edge(pa, pb, pc.x, pc.y)
+	}
 	if math.abs(area) < 1e-6 {
 		return
 	}
@@ -169,14 +176,28 @@ fn (mut f Frame) raster_region(a ScreenVertex, b ScreenVertex, c ScreenVertex, a
 	inv_area := 1 / area
 	blend := surface.material.blended()
 	reflector := surface.material.reflection.mode == .planar && surface.reflection_strength > 0
+	mut steps := EdgeSteps{}
+	$if v3d_fixed_edges ? || v3d_step_edges ? {
+		steps = edge_steps(pa, pb, pc, inv_area, left, top)
+	}
 	for y in top .. bottom {
+		mut row := $if v3d_fixed_edges ? || v3d_step_edges ? {
+			steps.row.advance(steps.dy)
+		} $else { EdgeValues{} }
 		for x in left .. right {
-			px, py := f32(x) + 0.5, f32(y) + 0.5
-			wa := edge(pb, pc, px, py) * inv_area
-			wb := edge(pc, pa, px, py) * inv_area
-			wc := edge(pa, pb, px, py) * inv_area
-			if wa < 0 || wb < 0 || wc < 0 {
-				continue
+			mut wa, mut wb, mut wc := f32(0), f32(0), f32(0)
+			$if v3d_fixed_edges ? || v3d_step_edges ? {
+				sample := row.advance(steps.dx)
+				if sample.a < 0 || sample.b < 0 || sample.c < 0 { continue }
+				wa = f32(sample.a) * steps.scale
+				wb = f32(sample.b) * steps.scale
+				wc = f32(sample.c) * steps.scale
+			} $else {
+				px, py := f32(x) + 0.5, f32(y) + 0.5
+				wa = edge(pb, pc, px, py) * inv_area
+				wb = edge(pc, pa, px, py) * inv_area
+				wc = edge(pa, pb, px, py) * inv_area
+				if wa < 0 || wb < 0 || wc < 0 { continue }
 			}
 			if blend && ((wa == 0 && !owns_edge(pb, pc, area)) || (wb == 0 && !owns_edge(pc, pa, area))
 				|| (wc == 0 && !owns_edge(pa, pb, area))) { continue }
