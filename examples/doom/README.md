@@ -34,6 +34,8 @@ make -C examples/doom run-wad-window WAD_JUMP=0
 
 Set `IWAD=/path/to/doom.wad` for a local IWAD and use `WAD_ARGS` to pass extra arguments. Set `WAD_START=''` to start at the title screen.
 
+The WAD renderer uses up to six CPU workers, including the calling thread. Set `VJOBS=1` to render on a single thread, for example `VJOBS=1 make -C examples/doom run-wad-window`.
+
 The WAD frontends use the engine's silent host.
 
 ## Play in VTK

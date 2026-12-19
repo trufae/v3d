@@ -1,6 +1,7 @@
 module main
 
 import math
+import runtime
 import v3d
 
 // ViewState mirrors the values the engine reports for the player's eyes.
@@ -93,12 +94,15 @@ mut:
 
 fn new_renderer(paths []string, width int, height int) !DoomRenderer {
 	set := open_wads(paths)!
+	mut frame := v3d.new_frame(width, height)!
+	// At 320×200, more than six workers spend extra time on dispatch.
+	frame.set_workers(math.min(runtime.nr_jobs(), 6))!
 	return DoomRenderer{
 		set:         set
 		textures:    load_textures(set)!
 		thing_buf:   []f32{len: thing_capacity * 5}
 		thing_names: []u8{len: thing_capacity * thing_name_size}
-		frame:       v3d.new_frame(width, height)!
+		frame:       frame
 		scene:       v3d.Scene{
 			background: v3d.color(0.0, 0.0, 0.0)
 		}
@@ -302,6 +306,7 @@ fn (renderer &DoomRenderer) material_for(part Part, light int, reflection f32) v
 		unlit:      !renderer.settings.lights || sky || fixture
 		no_shadow:  sky
 		shader:     doom_dim
+		shader_thread_safe: true
 		alpha_test: if part.cutout { f32(0.5) } else { f32(0) }
 		reflection: v3d.Reflection{ mode: .planar, strength: reflection }
 	}
@@ -410,6 +415,7 @@ fn sprite_material(texture v3d.Texture, light int, casts_shadow bool) v3d.Materi
 		unlit:      true
 		no_shadow:  !casts_shadow
 		shader:     doom_dim
+		shader_thread_safe: true
 		alpha_test: 0.5
 	}
 }
