@@ -1,4 +1,5 @@
 V ?= v
+CFABRIC ?= cfabric
 VFLAGS ?= -prod
 FRAMES ?= 344
 SNAPSHOT ?= build/relay-drift.png
@@ -47,7 +48,7 @@ WAD_SHA256 := 1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771
 
 .DEFAULT_GOAL := all
 .DELETE_ON_ERROR:
-.PHONY: all run bench snapshot check check-wad run-wad run-wad-window wad-snapshot wad-bench wad-bench-edges vtk-doom doom-vtk
+.PHONY: all run bench snapshot check check-wad run-wad run-wad-window wad-snapshot wad-bench wad-bench-edges vtk-doom doom-vtk doom-cfabric
 
 include $(ROOT)/app/vtk.mk
 
@@ -147,3 +148,17 @@ wad-bench wad-bench-edges:
 		echo "$$app"; "./$$app" --bench "$(FRAMES)" \
 			-iwad "$(abspath $(IWAD))" -warp 1 1 -nomonsters -config bench.cfg $(WAD_ARGS); \
 	done
+
+# CFabric builds the V frontends directly from source and links the engine
+# objects with the host linker. --grow-buffers lifts its 1 MiB static source
+# buffer, which vlib's generated modules exceed.
+CFABRIC_FLAGS ?= --grow-buffers
+CFABRIC_APP := $(BUILD)/cfabric-doom
+
+$(CFABRIC_APP): $(WAD_OBJECTS) $(WAD_SOURCES) $(WINDOW_SOURCES) $(TERMINAL_SOURCES) Makefile
+	$(CFABRIC) $(CFABRIC_FLAGS) -o "$@" wad/main.c.v \
+		$(WAD_INCLUDES) -L"$(abspath $(BUILD))" \
+		$(foreach object,$(WAD_OBJECTS),-l:$(notdir $(object)))
+
+doom-cfabric: $(CFABRIC_APP) $(IWAD)
+	cd "$(BUILD)" && ./$(notdir $<) -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)
