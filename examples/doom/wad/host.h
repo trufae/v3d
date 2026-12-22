@@ -13,6 +13,9 @@ void v3d_doom_on_quit(void (*callback)(void));
 
 void v3d_doom_start(int argc, char **argv);
 
+// CFabric imports functions but treats C globals as integer constants.
+static inline uint32_t *v3d_doom_framebuffer(void) { return DG_ScreenBuffer; }
+
 // Implemented in state.c, which reads the engine's globals for the v3d scene.
 int v3d_doom_map_name(unsigned char *out, int capacity);
 int v3d_doom_view(float *out);

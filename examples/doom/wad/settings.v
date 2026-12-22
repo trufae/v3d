@@ -13,7 +13,7 @@ enum DoomSetting {
 	jump
 }
 
-const settings_rows = if jump_supported { 6 } else { 5 }
+const settings_rows = 5 + int(jump_supported)
 
 struct DoomSettings {
 mut:
@@ -70,15 +70,16 @@ fn C.v3d_doom_can_pause() int
 
 fn (mut menu DoomMenu) toggle() {
 	menu.open = !menu.open
-	if !menu.open {
-		if menu.paused {
-			doom_clock.start()
-			menu.paused = false
-		}
-	} else if C.v3d_doom_can_pause() != 0 {
-		doom_clock.pause()
+	// CFabric needs a local mutable receiver for the stopwatch methods.
+	mut clock := doom_clock
+	if menu.open && C.v3d_doom_can_pause() != 0 {
+		clock.pause()
 		menu.paused = true
+	} else if !menu.open && menu.paused {
+		clock.start()
+		menu.paused = false
 	}
+	doom_clock = clock
 }
 
 fn (mut menu DoomMenu) key(code tui.KeyCode) bool {

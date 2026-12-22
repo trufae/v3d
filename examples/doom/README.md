@@ -5,14 +5,17 @@
 The terminal and native window use v3d to render the level. The example rebuilds the subsector outlines from the WAD's BSP and submits walls, floors and ceilings with their WAD textures and sector light levels. Doom's C engine runs the game and supplies the camera, sector state, sprites and status bar. It also supplies the title screen, menus, automap and intermissions.
 
 ```sh
-make -C examples/doom run-wad          # play in the terminal through stiv
+make -C examples/doom run-wad          # play in the terminal through Vit
+make -C examples/doom doom-cfabric     # build with CFabric and play in the Vit terminal
 make -C examples/doom run-wad-window   # the same scene in a native gg window
 make -C examples/doom wad-snapshot     # one v3d frame to build/doom-scene.png
 make -C examples/doom wad-bench FRAMES=96  # time the WAD renderer without a window
 make -C examples/doom check-wad        # test the controls in E1M1 without a window
 ```
 
-Both play targets download and verify Doom 1.9 shareware on first use, then start E1M1. **Press P or left-click to fire.** Hold either for continuous fire with automatic weapons.
+The play targets download and verify Doom 1.9 shareware on first use, then start E1M1. **Press P or left-click to fire.** Hold either for continuous fire with automatic weapons.
+
+`doom-cfabric` compiles the V renderer and Vit frontend with CFabric and links the same C game engine. It needs V’s standard library. The build adapts a temporary copy of `term.ui` for CFabric and leaves the installed library untouched. Use `run-wad-window`, `wad-snapshot` or `wad-bench` for the other modes.
 
 - In the native window, left-click also captures the mouse. Right-click to capture it without firing. Move the mouse to turn and look up or down. Esc opens Doom's menu and releases the mouse. Ctrl also fires and Shift runs.
 - In the terminal and VTK, drag with the left button to look while firing. F also fires and R runs. Press **M** once for mosaic, then again for Braille, ASCII and back to half blocks. Builds with older versions of Vit skip mosaic. Ctrl-C quits the terminal version.

@@ -149,16 +149,22 @@ wad-bench wad-bench-edges:
 			-iwad "$(abspath $(IWAD))" -warp 1 1 -nomonsters -config bench.cfg $(WAD_ARGS); \
 	done
 
-# CFabric builds the V frontends directly from source and links the engine
+# CFabric builds the Vit console frontend directly and links the engine
 # objects with the host linker. --grow-buffers lifts its 1 MiB static source
 # buffer, which vlib's generated modules exceed.
 CFABRIC_FLAGS ?= --grow-buffers
-CFABRIC_APP := $(BUILD)/cfabric-doom
+CFABRIC_APP := $(BUILD)/cfabric-doom$(WAD_SUFFIX)
 
-$(CFABRIC_APP): $(WAD_OBJECTS) $(WAD_SOURCES) $(WINDOW_SOURCES) $(TERMINAL_SOURCES) Makefile
-	$(CFABRIC) $(CFABRIC_FLAGS) -o "$@" wad/main.c.v \
-		$(WAD_INCLUDES) -L"$(abspath $(BUILD))" \
-		$(foreach object,$(WAD_OBJECTS),-l:$(notdir $(object)))
+CFABRIC_WAD := $(filter-out wad/entry_% wad/window_% wad/vtk_% %_test.v,$(wildcard wad/*.v))
+CFABRIC_SOURCES := $(CFABRIC_WAD) $(wildcard wad/*.h cfabric/* $(ROOT)/lib/v3d/*.v) $(TERMINAL_SOURCES)
+
+$(CFABRIC_APP): $(WAD_OBJECTS) $(CFABRIC_SOURCES) Makefile
+	@set -e; \
+		stage=$$(mktemp -d "$(abspath $(BUILD))/cfabric.XXXXXX"); \
+		trap 'rm -rf "$$stage"' 0; \
+		V="$(V)" sh cfabric/stage.sh "$$stage" "$(abspath $(VIT_DIR))" $(CFABRIC_WAD); \
+		$(CFABRIC) $(CFABRIC_FLAGS) $(if $(WAD_SUFFIX),-D v3d_doom_no_jump) --exe -o "$@" \
+			$(WAD_INCLUDES) $(WAD_OBJECTS) "$$stage/wad/main.c.v"
 
 doom-cfabric: $(CFABRIC_APP) $(IWAD)
 	cd "$(BUILD)" && ./$(notdir $<) -iwad "$(abspath $(IWAD))" $(WAD_START) $(WAD_ARGS)

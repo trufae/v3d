@@ -7,7 +7,7 @@ import time
 import v3d
 
 const usage = "v3d-doom - Doom rendered as a v3d scene
-  --terminal           play in the terminal through stiv (default)
+  --terminal           play in the terminal through Vit (default)
   --window             play in a native window, rendered by v3d
   --snapshot PATH      render one v3d frame to a PNG file
   --bench FRAMES       time level rendering at 320×200 without a display

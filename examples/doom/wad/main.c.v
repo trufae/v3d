@@ -12,7 +12,7 @@ fn C.doomgeneric_Tick()
 // Doom keeps argv for its lifetime, so the host hands it stable C copies.
 fn C.strdup(text &char) &char
 
-__global C.DG_ScreenBuffer &u32
+fn C.v3d_doom_framebuffer() &u32
 
 __global (
 	doom_args        []string
@@ -185,8 +185,9 @@ fn push_doom_key(code u8, down bool) {
 }
 
 fn read_framebuffer(mut rgb []u8) {
+	pixels := C.v3d_doom_framebuffer()
 	for i in 0 .. rgb.len / 3 {
-		pixel := unsafe { C.DG_ScreenBuffer[i] }
+		pixel := unsafe { pixels[i] }
 		rgb[i * 3] = u8(pixel >> 16)
 		rgb[i * 3 + 1] = u8(pixel >> 8)
 		rgb[i * 3 + 2] = u8(pixel)
